@@ -49,6 +49,12 @@ def _normalize_math(s: str) -> str:
     s = s.replace("\\,", "").replace("\\!", "").replace("\\;", "")
     s = s.replace("\\dfrac", "\\frac").replace("\\tfrac", "\\frac")
     s = re.sub(r"\\text\{([^}]*)\}", r"\1", s)
+    # Normalize shorthand fractions like \frac{270}7 or \frac12 -> \frac{270}{7}
+    s = re.sub(r"\\frac\{([^}]+)\}(\d)", r"\\frac{\1}{\2}", s)
+    s = re.sub(r"\\frac(\d)\{([^}]+)\}", r"\\frac{\1}{\2}", s)
+    s = re.sub(r"\\frac(\d)(\d)", r"\\frac{\1}{\2}", s)
+    # Strip trailing unit words / degree signs
+    s = re.sub(r"(?:degrees?|deg|\^\\circ|°)\s*$", "", s, flags=re.IGNORECASE)
     s = re.sub(r"\s+", "", s)
     s = s.rstrip(".")
     return s

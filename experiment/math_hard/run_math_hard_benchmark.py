@@ -19,6 +19,7 @@ from sentence_transformers import SentenceTransformer
 from mas_framework.graph.graph import Graph, TestGraph
 from mas_framework.llm.llm_registry import LLMRegistry
 import mas_framework.llm.gpt_chat  # noqa: F401
+import mas_framework.prompt.hard_benchmarks_prompt_set  # noqa: F401
 from mas_framework.tools.reader.readers import JSONLReader
 from mas_framework.utils.globals import PromptTokens, CompletionTokens
 
@@ -104,7 +105,7 @@ async def run_graph_collection(records, configs, out_dir, llm_name, batch_size=4
         kwargs = get_kwargs(mode, agent_num)
         kwargs["node_kwargs"] = [{"role": r} for r in random.choices(available_roles, k=agent_num)]
         graph = Graph(
-            domain="gsm8k",
+            domain="math_hard",
             llm_name=llm_name,
             agent_names=["MathSolver"] * agent_num,
             decision_method="FinalRefer",
@@ -119,7 +120,7 @@ async def run_graph_collection(records, configs, out_dir, llm_name, batch_size=4
                 g_copy = copy.deepcopy(graph)
                 inp = {"task": rec["task"]}
                 fg = g_copy.to_pyg_graph(inp)
-                tg = TestGraph(domain="gsm8k", llm_name=llm_name, decision_method="FinalRefer", pyg_data=fg)
+                tg = TestGraph(domain="math_hard", llm_name=llm_name, decision_method="FinalRefer", pyg_data=fg)
                 tasks.append((tg.arun(inp, 1), rec, fg, b * batch_size + idx))
             outs = await asyncio.gather(*[t[0] for t in tasks], return_exceptions=True)
             for out, (_, rec, fg, ridx) in zip(outs, tasks):
@@ -211,7 +212,7 @@ async def eval_arg_designer(dataset_name, records, llm_name, eval_batch_size=8, 
             nodes_list.append(g.number_of_nodes())
             edges_list.append(g.number_of_edges())
             pyg = convert_to_pyg_graph(g, rec["task"])
-            tg = TestGraph(domain="gsm8k", llm_name=llm_name, decision_method="FinalRefer", pyg_data=pyg)
+            tg = TestGraph(domain="math_hard", llm_name=llm_name, decision_method="FinalRefer", pyg_data=pyg)
             tasks.append((tg.arun({"task": rec["task"]}, 1), rec))
         outs = await asyncio.gather(*[t[0] for t in tasks], return_exceptions=True)
         for out, (_, rec) in zip(outs, tasks):
@@ -246,7 +247,7 @@ async def eval_arg_designer(dataset_name, records, llm_name, eval_batch_size=8, 
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--llm_name", default="qwen-flash")
-    parser.add_argument("--mode", choices=["baselines", "arg_designer", "eval_only", "all"], default="all")
+    parser.add_argument("--mode", choices=["baselines", "arg_designer", "eval_only", "eval_math500_only", "all"], default="all")
     args = parser.parse_args()
 
     set_seed(42)
@@ -315,6 +316,9 @@ async def main():
     if args.mode == "eval_only":
         await eval_arg_designer("aime2025", aime25, args.llm_name, eval_batch_size=8, ef=True)
         await eval_arg_designer("math500_l5", test_m500, args.llm_name, eval_batch_size=8, ef=True)
+
+    if args.mode == "eval_math500_only":
+        await eval_arg_designer("math500_l5_fixed", test_m500, args.llm_name, eval_batch_size=8, ef=True)
 
 
 if __name__ == "__main__":

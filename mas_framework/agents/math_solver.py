@@ -23,7 +23,7 @@ class MathSolver(Node):
         spatial_str = ""
         temporal_str = ""
         user_prompt = self.prompt_set.get_answer_prompt(question=raw_inputs["task"],role=self.role)
-        if self.role == "Math Solver":
+        if self.role == "Math Solver" and self.domain == "gsm8k":
             user_prompt += "(Hint: The answer is near to"
             for id, info in spatial_info.items():
                 user_prompt += " "+gsm_get_predict(info["output"])
