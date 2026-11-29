@@ -33,7 +33,7 @@ class Args:
         self.parser.add_argument('--max_head_and_tail', type=int, default=10)
         self.parser.add_argument('--is_dag', action='store_true', help='Process directed acyclic graphs')
         self.parser.add_argument('--batch_size', type=int, default=2, help='batchsize')
-        self.parser.add_argument('--num_workers', type=int, default=1, help='number of workers for dataloader')
+        self.parser.add_argument('--num_workers', type=int, default=0, help='number of workers for dataloader')
         self.parser.add_argument('--epochs', type=int, default=51, help='epochs')
 
         self.parser.add_argument('--lr', type=float, default=5e-4, help='learning rate')

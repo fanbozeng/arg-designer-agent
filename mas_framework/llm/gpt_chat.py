@@ -1,18 +1,20 @@
+import os
 import aiohttp
 from typing import List, Union, Optional
 from tenacity import retry, wait_random_exponential, stop_after_attempt
 from typing import Dict, Any
-from dotenv import load_dotenv
+from dotenv import load_dotenv, find_dotenv
 
 from mas_framework.llm.format import Message
 from mas_framework.llm.price import cost_count
 from mas_framework.llm.llm import LLM
 from mas_framework.llm.llm_registry import LLMRegistry
+from mas_framework.utils.globals import PromptTokens, CompletionTokens
 
 
-load_dotenv()
-MINE_BASE_URL = ""
-MINE_API_KEY = ""
+load_dotenv(find_dotenv(usecwd=True) or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env")))
+MINE_BASE_URL = os.getenv("BASE_URL") or os.getenv("OPENAI_BASE_URL") or ""
+MINE_API_KEY = os.getenv("API_KEY") or os.getenv("OPENAI_API_KEY") or ""
 from openai import OpenAI, AsyncOpenAI
 
 
@@ -24,9 +26,20 @@ async def achat(
         temperature: Optional[float] = 0.2,
         num_comps: Optional[int] = 1,
 ):
-    client = AsyncOpenAI(base_url=MINE_BASE_URL, api_key=MINE_API_KEY, )
-    chat_completion = await client.chat.completions.create(messages=msg, model=model, max_tokens=max_tokens,
-                                                           temperature=temperature)
+    client = AsyncOpenAI(base_url=MINE_BASE_URL, api_key=MINE_API_KEY)
+    enable_thinking = os.getenv("ENABLE_THINKING", "false").lower() == "true"
+    extra_body = {"enable_thinking": enable_thinking} if "qwen" in model.lower() else None
+    chat_completion = await client.chat.completions.create(
+        messages=msg,
+        model=model,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        extra_body=extra_body,
+    )
+
+    if getattr(chat_completion, "usage", None) is not None:
+        PromptTokens.instance().value += int(chat_completion.usage.prompt_tokens or 0)
+        CompletionTokens.instance().value += int(chat_completion.usage.completion_tokens or 0)
 
     response = chat_completion.choices[0].message.content
     return response

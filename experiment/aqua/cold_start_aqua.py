@@ -15,12 +15,12 @@ sys.stdout.reconfigure(encoding='utf-8')
 
 from mas_framework.graph.graph import Graph, TestGraph
 from mas_framework.tools.reader.readers import JSONLReader
-from experiments.cold_start import get_kwargs, save_graph_with_features
-from SimpleAR.aqua.aqua_prompt_set_adapter import ROLE_DESCRIPTION
+from experiment.utils import get_kwargs, save_graph_with_features
+from experiment.aqua.aqua_prompt_set import ROLE_DESCRIPTION
 from datasets.aqua_dataset import aqua_data_process, aqua_get_predict
-import SimpleAR.prompt.AQuA_prompt_set
+import experiment.prompt.AQuA_prompt_set
 
-OUTPUT_DIR = "/root/ARG-Designer/experiment/ColdStartData_Aqua"
+OUTPUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ColdStartData_Aqua"))
 TASK_SPLIT_FILE = "./task_split_aqua.json"
 BASE_RATE = 0.4
 

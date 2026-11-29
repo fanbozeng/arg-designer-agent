@@ -24,12 +24,12 @@ from sentence_transformers import SentenceTransformer
 from experiment import process_dataset as gdata
 from mas_framework.graph.graph import Graph, TestGraph
 from mas_framework.tools.reader.readers import JSONLReader
-from experiments.cold_start import get_kwargs
 from datasets.aqua_dataset import aqua_data_process, aqua_get_predict
 from experiment.aqua.aqua_prompt_set import ROLE_DESCRIPTION
+import experiment.prompt.AQuA_prompt_set  # noqa: F401
 
-FINETUNE_DATA_DIR = "/root/ARG-Designer/experiment/FinetuneData_Aqua"
-COLD_START_DIR = "/root/ARG-Designer/experiment/ColdStartData_Aqua"
+FINETUNE_DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "FinetuneData_Aqua"))
+COLD_START_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ColdStartData_Aqua"))
 TASK_SPLIT_FILE = "./task_split_aqua.json"
 
 
@@ -42,6 +42,8 @@ def parse_cli_args():
     parser.add_argument('--pretrain_lr', type=float, default=5e-5)
 
     parser.add_argument('--pruning_ratio', type=float, default=0.25)
+    parser.add_argument('--limit_generation_samples', type=int, default=9999)
+    parser.add_argument('--skip_pruned_gen', action='store_true')
     parser.add_argument('--replay_ratio', type=float, default=0.3)
 
     parser.add_argument('--finetune_epochs', type=int, default=100)
@@ -130,7 +132,7 @@ def run_pretraining(args):
 
     with open(os.path.join(pretrain_args.experiment_path, "configuration.txt"), 'w') as f:
         json.dump(pretrain_args.__dict__, f, indent=2)
-    simple_ar_model = SimpleARModel(pretrain_args, data_statistics).to(pretrain_args.device)
+    simple_ar_model = ARGDesigner(pretrain_args, data_statistics).to(pretrain_args.device)
     train(pretrain_args, simple_ar_model, dataloader_train, dataloader_validate)
 
     print("=" * 20 + " Stage 1 Complete " + "=" * 20)
@@ -214,7 +216,7 @@ async def generate_pruned_data(args, dataset_subset, model_path, output_dir):
                     successful_efficient_graphs += 1
                     file_name = f"eff_q{metadata['record_idx']}_g0_solved.pt"
                     torch.save(metadata['pyg_data'], os.path.join(output_dir, file_name))
-    print(f"Stage 2a done, {count} graphs saved")
+    print(f"Stage 2a done, {successful_efficient_graphs} graphs saved")
 
 
 async def generate_simple_data(args, dataset_subset, output_dir):
@@ -283,7 +285,6 @@ async def evaluate_and_save_aqua_simple(graph: Graph, dataset, args, current_mod
                 total_solved += 1
                 name = "_".join(map(str, ['aqua', metadata['record_idx'], current_mode, current_agent_num, 'True']))
                 filepath = os.path.join(output_dir, f'{name}.pt')
-                from experiments.cold_start import save_graph_with_features
                 save_graph_with_features(metadata['flow_graph'], filepath,
                                          {"mode": current_mode, "agent_nums": current_agent_num,
                                           "is_correct": is_solved, "question": metadata['question']})
@@ -319,8 +320,8 @@ def run_finetuning(model_path, config_path, finetune_data_dir, args):
     dataloader_finetune = torch.utils.data.DataLoader(dataset_finetune, batch_size=finetune_args.batch_size,
                                                       shuffle=True, collate_fn=lambda x: x)
 
-    simple_ar_model = SimpleARModel(finetune_args, data_statistics).to(finetune_args.device)
-    checkpoint = torch.load(os.path.join(model_path, 'best_model.pth'))
+    simple_ar_model = ARGDesigner(finetune_args, data_statistics).to(finetune_args.device)
+    checkpoint = torch.load(os.path.join(model_path, 'best_model.pth'), map_location=finetune_args.device, weights_only=False)
     simple_ar_model.load_state_dict(checkpoint['model_state_dict'])
     print("Loaded pretrained weights, starting finetuning...")
     train(finetune_args, simple_ar_model, dataloader_finetune)
@@ -368,7 +369,8 @@ async def main():
     finetune_dataset_subset = [full_dataset[i] for i in task_split['finetune_tasks_indices']]
     print(f"\nLoaded {len(finetune_dataset_subset)} tasks (from training set) for Aqua finetune data generation.")
 
-    await generate_pruned_data(cli_args, finetune_dataset_subset, pretrained_model_path, finetune_data_output_dir)
+    if not cli_args.skip_pruned_gen:
+        await generate_pruned_data(cli_args, finetune_dataset_subset, pretrained_model_path, finetune_data_output_dir)
     await generate_simple_data(cli_args, finetune_dataset_subset, finetune_data_output_dir)
     generate_replay_data(cli_args, finetune_data_output_dir)
     await loop.run_in_executor(None, run_finetuning, pretrained_model_path, config_file_path, finetune_data_output_dir,

@@ -27,8 +27,8 @@ from mas_framework.tools.reader.readers import JSONLReader
 from datasets.gsm8k_dataset import gsm_data_process, gsm_get_predict
 from experiment.gsm8k.gsm8k_prompt_set import ROLE_DESCRIPTION
 
-FINETUNE_DATA_DIR = "/root/ARG-Designer/experiment/FinetuneData_gsm8k"
-COLD_START_DIR = "/root/ARG-Designer/experiment/ColdStartData_gsm8k"
+FINETUNE_DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "FinetuneData_gsm8k"))
+COLD_START_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ColdStartData_gsm8k"))
 TASK_SPLIT_FILE = "./task_split_gsm8k.json"
 
 

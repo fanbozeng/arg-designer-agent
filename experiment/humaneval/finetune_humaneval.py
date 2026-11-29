@@ -27,8 +27,8 @@ from mas_framework.tools.reader.readers import JSONLReader
 from mas_framework.tools.coding.python_executor import PyExecutor
 from experiment.humaneval.humaneval_prompt_set import ROLE_DESCRIPTION
 
-FINETUNE_DATA_DIR = "/root/ARG-Designer/experiment/FinetuneData_humaneval"
-COLD_START_DIR = "/root/ARG-Designer/experiment/ColdStartData_humaneval"
+FINETUNE_DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "FinetuneData_humaneval"))
+COLD_START_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ColdStartData_humaneval"))
 TASK_SPLIT_FILE = "./task_split_humaneval.json"
 
 def parse_cli_args():
@@ -317,7 +317,7 @@ def run_finetuning(model_path, config_path, finetune_data_dir, args):
     dl = torch.utils.data.DataLoader(ds, batch_size=finetune_args.batch_size, shuffle=True, collate_fn=lambda x: x)
 
     model = ARGDesigner(finetune_args, stats).to(finetune_args.device)
-    checkpoint = torch.load(os.path.join(model_path, 'best_model.pth'))
+    checkpoint = torch.load(os.path.join(model_path, 'best_model.pth'), map_location=finetune_args.device, weights_only=False)
     model.load_state_dict(checkpoint['model_state_dict'])
     print("Loaded pretrained weights; starting finetuning...")
     train(finetune_args, model, dl)

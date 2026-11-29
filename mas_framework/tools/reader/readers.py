@@ -20,19 +20,30 @@ import json
 import os
 import pandas as pd
 import charset_normalizer
-import docx
-import markdown
-import PyPDF2
-import openpyxl
 import yaml
 import zipfile
 import subprocess
 from pathlib import Path
 from abc import ABC, abstractmethod
 from typing import Union, Any, Optional
-from bs4 import BeautifulSoup
-from pylatexenc.latex2text import LatexNodes2Text
-from pptx import Presentation
+
+for _opt_mod in ("docx", "markdown", "PyPDF2", "openpyxl"):
+    try:
+        globals()[_opt_mod] = __import__(_opt_mod)
+    except ImportError:
+        globals()[_opt_mod] = None
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None
+try:
+    from pylatexenc.latex2text import LatexNodes2Text
+except ImportError:
+    LatexNodes2Text = None
+try:
+    from pptx import Presentation
+except ImportError:
+    Presentation = None
 
 # from mas_framework.llm import VisualLLMRegistry
 from mas_framework.utils.log import logger

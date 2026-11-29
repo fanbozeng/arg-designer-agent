@@ -11,12 +11,22 @@ __pycache__/
 
 # Experiment outputs & checkpoints
 logs/
+res_logs/
 result/
 results/
 checkpoints/
+experiment/ColdStartData_*/
+experiment/FinetuneData_*/
+experiment/*/output/
+experiment/*/res_logs/
+experiment/*/*_eval_results.jsonl
+experiment/*/records_*.csv
+experiment/*/task_split_*.json
+experiment/baseline_summary.jsonl
 *.pt
 *.pth
 *.ckpt
+*.pkl
 
 # OS / IDE
 .DS_Store
