@@ -20,6 +20,7 @@ experiment/FinetuneData_*/
 experiment/*/output/
 experiment/*/res_logs/
 experiment/*/*_eval_results.jsonl
+experiment/*/*_summary.jsonl
 experiment/*/records_*.csv
 experiment/*/task_split_*.json
 experiment/baseline_summary.jsonl
