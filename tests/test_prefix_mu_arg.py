@@ -14,8 +14,8 @@ import torch.nn.functional as F
 from prefix_mu_arg.canonical import (
     Trajectory,
     canonicalize_dag,
-    group_split_by_task_id,
 )
+from prefix_mu_arg.data_utils import group_split_by_task_id
 from prefix_mu_arg.executor import FrontierDAGExecutor
 from prefix_mu_arg.model import FDAGNNEncoder, LambdaAdaLN, OrthoCovModule, PrefixMUARGModel
 from prefix_mu_arg.prefix_tree import (
@@ -169,10 +169,8 @@ class TestPrefixMUARG(unittest.TestCase):
 
         for _ in range(250):
             opt.zero_grad()
-            zt, z0 = m_bi.encode_task(h_bi, mx_bi)
-            re = m_bi.encode_roles(roles_bi)
-            cl = m_bi.encode_lambda(0.0, zt.device, zt.dtype)
-            np_, mp_ = m_bi.step_distributions(zt, mx_bi, z0, re, [0, 0], [(0, 1)], cl)
+            ctx = m_bi.encode_context(h_bi, mx_bi, roles_bi, 0.0)
+            np_, mp_ = m_bi.step_distributions(ctx, [0, 0], [(0, 1)])
             assert mp_ is not None
             joint = torch.cat([np_[1:2], (np_[0] * mp_[0])], dim=0).clamp(min=1e-12)
             loss = -(target_joint * torch.log(joint)).sum()
@@ -181,10 +179,8 @@ class TestPrefixMUARG(unittest.TestCase):
 
         m_bi.eval()
         with torch.no_grad():
-            zt, z0 = m_bi.encode_task(h_bi, mx_bi)
-            re = m_bi.encode_roles(roles_bi)
-            cl = m_bi.encode_lambda(0.0, zt.device, zt.dtype)
-            np_, mp_ = m_bi.step_distributions(zt, mx_bi, z0, re, [0, 0], [(0, 1)], cl)
+            ctx = m_bi.encode_context(h_bi, mx_bi, roles_bi, 0.0)
+            np_, mp_ = m_bi.step_distributions(ctx, [0, 0], [(0, 1)])
             p_m = mp_[0]
             # Mask indices: 0='00', 1='10'(bit0), 2='01'(bit1), 3='11'
             self.assertLess(abs(float(p_m[1].item()) - 0.495), 0.05)
@@ -195,22 +191,29 @@ class TestPrefixMUARG(unittest.TestCase):
 
         # (4c) Candidate-restricted OOC behavior check:
         # ref = [STOP:0.01, 00:0.49, 10:0.245, 01:0.245, 11:0.01]; evaluated subset = {STOP, 10, 01}
-        # Normalized on subset -> [0.02, 0.49, 0.49] == target!
         ref_joint = torch.tensor([0.01, 0.49, 0.245, 0.245, 0.01])
         sub_idx = [0, 2, 3]
         sub_target = torch.tensor([0.02, 0.49, 0.49])
         p_sub = ref_joint[sub_idx] / ref_joint[sub_idx].sum()
-        # Exact KL(sub_target || p_sub) == 0, yet full-space argmax is index 1 ('00')!
         kl_sub = float((sub_target * (torch.log(sub_target) - torch.log(p_sub))).sum().item())
         self.assertAlmostEqual(kl_sub, 0.0, places=6)
-        self.assertEqual(int(torch.argmax(ref_joint).item()), 1)  # Confirms why pilot tracks OOC rate
+        self.assertEqual(int(torch.argmax(ref_joint).item()), 1)
 
-        # (4d) Joint greedy decode counterexample: STOP=0.40, (r=0, m=1)=0.31, (r=0, m=2)=0.29
-        # Marginal role prob is 0.60 > 0.40, yet joint greedy MUST pick STOP!
-        stop_p = 0.40
-        joint_exp = torch.tensor([[0.0, 0.31, 0.29, 0.0]])
-        best_exp_p = float(joint_exp.max().item())
-        self.assertGreaterEqual(stop_p, best_exp_p)
+        # (4d) Genuine greedy_decode test on counterexample: STOP=0.40, (r=0, m=1)=0.31, (r=0, m=2)=0.29
+        # Marginal role prob is 0.60 > 0.40, yet PrefixMUARGModel.greedy_decode MUST stop at N=1!
+        m_gd = PrefixMUARGModel(d_input=16, d_model=32, max_nodes=5)
+        m_gd.eval()
+
+        def fake_step_dist(ctx_, prefix_roles_, prefix_edges_, disable_reverse_msg=False):
+            if len(prefix_roles_) == 0:
+                return torch.tensor([1.0]), None
+            node_p = torch.tensor([0.60, 0.40])  # [role 0 marginal=0.60, STOP=0.40]
+            mask_p = torch.tensor([[0.0, 0.31 / 0.60, 0.29 / 0.60, 0.0]])  # joint: 0.31, 0.29
+            return node_p, mask_p
+
+        m_gd.step_distributions = fake_step_dist  # type: ignore[method-assign]
+        traj_gd = m_gd.greedy_decode(h_bi, mx_bi, roles_bi, lam=0.05)
+        self.assertEqual(traj_gd.num_nodes, 1)
 
     # 5. Zero-initialized LambdaAdaLN identity across distinct lambdas
     def test_zero_init_adaln_identity(self):
@@ -235,10 +238,8 @@ class TestPrefixMUARG(unittest.TestCase):
         raw_roles = torch.randn(2, 16)  # R=2
 
         # Same params -> KL == 0.0
-        zt, z0 = m_p.encode_task(h_tok, m_x)
-        re = m_p.encode_roles(raw_roles)
-        cl = m_p.encode_lambda(0.05, zt.device, zt.dtype)
-        np_p, mp_p = m_p.step_distributions(zt, m_x, z0, re, [0, 1], [(0, 1)], cl)
+        ctx_p = m_p.encode_context(h_tok, m_x, raw_roles, 0.05)
+        np_p, mp_p = m_p.step_distributions(ctx_p, [0, 1], [(0, 1)])
         kl_zero = float(PrefixMUARGModel.step_joint_kl(np_p, mp_p, np_p, mp_p).item())
         self.assertAlmostEqual(kl_zero, 0.0, places=6)
 
@@ -247,10 +248,8 @@ class TestPrefixMUARG(unittest.TestCase):
             for p in m_q.parameters():
                 p.add_(torch.randn_like(p) * 0.2)
 
-        zt_q, z0_q = m_q.encode_task(h_tok, m_x)
-        re_q = m_q.encode_roles(raw_roles)
-        cl_q = m_q.encode_lambda(0.05, zt_q.device, zt_q.dtype)
-        np_q, mp_q = m_q.step_distributions(zt_q, m_x, z0_q, re_q, [0, 1], [(0, 1)], cl_q)
+        ctx_q = m_q.encode_context(h_tok, m_x, raw_roles, 0.05)
+        np_q, mp_q = m_q.step_distributions(ctx_q, [0, 1], [(0, 1)])
         assert mp_p is not None and mp_q is not None
 
         # Closed-form chain-rule KL
@@ -329,6 +328,15 @@ class TestPrefixMUARG(unittest.TestCase):
         self.assertEqual(traj_low.roles[0], 1)   # Small lambda -> Role B
         self.assertEqual(traj_high.roles[0], 0)  # Large lambda -> Role A
 
+        # (7d) Guard: expanding a MAX_NODES prefix must raise ValueError and preserve status
+        t_max = PrefixTree("max_guard", max_nodes=2)
+        m1 = t_max.add_prefix((), (0, 0), score=0.5, cost=0.1, status=NodeStatus.EXPANDED)
+        m2 = t_max.add_prefix(m1, (1, 1), score=0.8, cost=0.2)
+        self.assertEqual(t_max.nodes[m2].status, NodeStatus.MAX_NODES)
+        with self.assertRaises(ValueError):
+            t_max.add_prefix(m2, (0, 1), score=1.0, cost=0.3)
+        self.assertEqual(t_max.nodes[m2].status, NodeStatus.MAX_NODES)
+
     # 8. Frontier-leaf-only decision wiring & N=1 Solo Bypass
     def test_frontier_leaf_decision_wiring(self):
         decision_calls = []
@@ -370,12 +378,19 @@ class TestPrefixMUARG(unittest.TestCase):
         self.assertEqual(len(tr_ids) + len(va_ids), 40)
         self.assertEqual(len(va_ids), 8)
 
-    # 10. Static check: greedy_decode accepts ZERO training/label/oracle arguments
+    # 10. Static check: entire inference call chain accepts ZERO training/label/oracle arguments
     def test_no_inference_leakage_static_check(self):
-        sig = inspect.signature(PrefixMUARGModel.greedy_decode)
-        params = set(sig.parameters.keys())
         forbidden = {"gold", "answer", "reward", "score", "cost", "is_correct", "tokens", "tree", "y"}
-        self.assertEqual(params & forbidden, set())
+        inference_chain = [
+            PrefixMUARGModel.greedy_decode,
+            PrefixMUARGModel.encode_context,
+            PrefixMUARGModel.step_distributions,
+            FDAGNNEncoder.forward,
+            OrthoCovModule.forward,
+        ]
+        for fn in inference_chain:
+            params = set(inspect.signature(fn).parameters.keys())
+            self.assertEqual(params & forbidden, set(), f"Forbidden supervision arg in {fn}: {params & forbidden}")
 
 
 if __name__ == "__main__":

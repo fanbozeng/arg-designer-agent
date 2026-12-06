@@ -17,7 +17,7 @@ from prefix_mu_arg.canonical import (
 )
 from prefix_mu_arg.model import PrefixMUARGModel
 
-# Step action: ("STOP", -1) or (role_id, mask_int). At t=0, mask_int == 0.
+# Step action: STOP_ACTION = (-1, -1) or (role_id, mask_int) where mask_int == 0 at t=0.
 StepAction = Tuple[int, int]
 STOP_ACTION: StepAction = (-1, -1)
 
@@ -73,6 +73,8 @@ class PrefixTree:
         """Add child prefix parent_key + (action,) preserving exact ordered parent-child link."""
         if parent_key not in self.nodes:
             raise KeyError(f"Parent prefix {parent_key} not found in PrefixTree.")
+        if len(parent_key) >= self.max_nodes or self.nodes[parent_key].status == NodeStatus.MAX_NODES:
+            raise ValueError(f"Cannot expand prefix {parent_key} at or beyond max_nodes={self.max_nodes}.")
         role_id, mask_int = action
         if len(parent_key) == 0 and mask_int != 0:
             raise ValueError("Root expansion at t=0 must have mask_int == 0.")
@@ -111,30 +113,39 @@ class PrefixTree:
         return out
 
 
+def _backup_children(
+    node: PrefixNode,
+    v_star: Dict[TrajectoryKey, float],
+    q_star: Dict[TrajectoryKey, Dict[StepAction, float]],
+    best_terminal_traj: Dict[TrajectoryKey, Dict[StepAction, TrajectoryKey]],
+    q_map: Dict[StepAction, float],
+    term_map: Dict[StepAction, TrajectoryKey],
+    best_v: float,
+) -> float:
+    for act, child_key in node.children.items():
+        val = v_star[child_key]
+        q_map[act] = val
+        c_best_act = max(q_star[child_key].items(), key=lambda kv: kv[1])[0]
+        term_map[act] = best_terminal_traj[child_key][c_best_act]
+        if val > best_v:
+            best_v = val
+    return best_v
+
+
 def bellman_backup(tree: PrefixTree, lam: float) -> BellmanResult:
     """Exact bottom-up finite-horizon Bellman backup preserving winning terminal trajectories."""
     v_star: Dict[TrajectoryKey, float] = {}
     q_star: Dict[TrajectoryKey, Dict[StepAction, float]] = {}
     best_terminal_traj: Dict[TrajectoryKey, Dict[StepAction, TrajectoryKey]] = {}
 
-    # Sort all nodes by depth descending (leaves -> root)
     sorted_keys = sorted(tree.nodes.keys(), key=len, reverse=True)
 
     for key in sorted_keys:
         node = tree.nodes[key]
         if len(key) == 0:
-            # Empty root t=0: ONLY role actions, NO STOP
             q_map: Dict[StepAction, float] = {}
             term_map: Dict[StepAction, TrajectoryKey] = {}
-            best_v = -float("inf")
-            for act, child_key in node.children.items():
-                val = v_star[child_key]
-                q_map[act] = val
-                # Best terminal trajectory of child_key
-                c_best_act = max(q_star[child_key].items(), key=lambda kv: kv[1])[0]
-                term_map[act] = best_terminal_traj[child_key][c_best_act]
-                if val > best_v:
-                    best_v = val
+            best_v = _backup_children(node, v_star, q_star, best_terminal_traj, q_map, term_map, -float("inf"))
             q_star[key] = q_map
             best_terminal_traj[key] = term_map
             v_star[key] = best_v if node.children else 0.0
@@ -147,13 +158,7 @@ def bellman_backup(tree: PrefixTree, lam: float) -> BellmanResult:
         best_v = v_stop
 
         if node.status == NodeStatus.EXPANDED and len(node.children) > 0:
-            for act, child_key in node.children.items():
-                val = v_star[child_key]
-                q_map[act] = val
-                c_best_act = max(q_star[child_key].items(), key=lambda kv: kv[1])[0]
-                term_map[act] = best_terminal_traj[child_key][c_best_act]
-                if val > best_v:
-                    best_v = val
+            best_v = _backup_children(node, v_star, q_star, best_terminal_traj, q_map, term_map, best_v)
 
         v_star[key] = best_v
         q_star[key] = q_map
@@ -172,7 +177,6 @@ def prefix_listwise_loss(
     lam: float,
     tau_temp: float = 0.1,
     beta_kl: float = 0.05,
-    candidate_restricted: bool = True,
 ) -> Tuple[torch.Tensor, Dict[str, float]]:
     """Compute Prefix-MU-ARG loss: candidate-restricted Listwise CE + full-space chain-rule KL."""
     b_res = bellman_backup(tree, lam)
@@ -181,36 +185,28 @@ def prefix_listwise_loss(
         zero = torch.tensor(0.0, device=h_tok.device, dtype=h_tok.dtype, requires_grad=True)
         return zero, {"ce": 0.0, "kl": 0.0, "num_prefixes": 0}
 
-    z_tok, z_0 = model.encode_task(h_tok, m_x)
-    all_role_embs = model.encode_roles(raw_role_embs)
-    c_lam = model.encode_lambda(lam, z_tok.device, z_tok.dtype)
-    R = all_role_embs.shape[0]
+    ctx = model.encode_context(h_tok, m_x, raw_role_embs, lam)
+    R = ctx.all_role_embs.shape[0]
     eps = 1e-12
 
     with torch.no_grad():
-        ref_z_tok, ref_z_0 = ref_model.encode_task(h_tok, m_x)
-        ref_role_embs = ref_model.encode_roles(raw_role_embs)
-        ref_c_lam = ref_model.encode_lambda(lam, ref_z_tok.device, ref_z_tok.dtype)
+        ref_ctx = ref_model.encode_context(h_tok, m_x, raw_role_embs, lam)
 
-    total_ce = torch.tensor(0.0, device=z_tok.device, dtype=z_tok.dtype)
-    total_kl = torch.tensor(0.0, device=z_tok.device, dtype=z_tok.dtype)
+    total_ce = torch.tensor(0.0, device=ctx.z_tok.device, dtype=ctx.z_tok.dtype)
+    total_kl = torch.tensor(0.0, device=ctx.z_tok.device, dtype=ctx.z_tok.dtype)
 
     for key in prefixes:
         t = len(key)
         prefix_roles = [r for r, _ in key]
         prefix_edges = trajectory_to_edges(key)
 
-        node_p, mask_p = model.step_distributions(
-            z_tok, m_x, z_0, all_role_embs, prefix_roles, prefix_edges, c_lam
-        )
+        node_p, mask_p = model.step_distributions(ctx, prefix_roles, prefix_edges)
         with torch.no_grad():
-            ref_node_p, ref_mask_p = ref_model.step_distributions(
-                ref_z_tok, m_x, ref_z_0, ref_role_embs, prefix_roles, prefix_edges, ref_c_lam
-            )
+            ref_node_p, ref_mask_p = ref_model.step_distributions(ref_ctx, prefix_roles, prefix_edges)
 
         q_map = b_res.q_star[key]
         actions = list(q_map.keys())
-        q_vals = torch.tensor([q_map[a] for a in actions], device=z_tok.device, dtype=z_tok.dtype)
+        q_vals = torch.tensor([q_map[a] for a in actions], device=ctx.z_tok.device, dtype=ctx.z_tok.dtype)
         weights = F.softmax(q_vals / tau_temp, dim=0)
 
         act_probs: List[torch.Tensor] = []
@@ -224,11 +220,8 @@ def prefix_listwise_loss(
                 act_probs.append(node_p[a[0]] * mask_p[a[0], a[1]])
 
         p_vec = torch.stack(act_probs).clamp(min=eps)
-        if candidate_restricted:
-            p_cond = p_vec / p_vec.sum().clamp(min=eps)
-            ce = -(weights * torch.log(p_cond.clamp(min=eps))).sum()
-        else:
-            ce = -(weights * torch.log(p_vec)).sum()
+        p_cond = p_vec / p_vec.sum().clamp(min=eps)
+        ce = -(weights * torch.log(p_cond.clamp(min=eps))).sum()
 
         kl = PrefixMUARGModel.step_joint_kl(node_p, mask_p, ref_node_p, ref_mask_p)
         total_ce = total_ce + ce

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import List, Optional, Sequence, Tuple
 
 import torch
 import torch.nn as nn
@@ -13,8 +14,25 @@ from prefix_mu_arg.canonical import (
     Trajectory,
     dag_topological_coords,
     mask_int_to_list,
-    trajectory_to_edges,
 )
+
+
+@dataclass
+class EncodedContext:
+    """Bundled task, role, and lambda representations shared across autoregressive steps."""
+
+    z_tok: torch.Tensor
+    m_x: torch.Tensor
+    z_0: torch.Tensor
+    all_role_embs: torch.Tensor
+    c_lam: torch.Tensor
+
+
+def _append_mask_edges(prefix_edges: List[Tuple[int, int]], t: int, mask_int: int) -> None:
+    """Append directed edges (u, t) for every active bit u in mask_int."""
+    for u in range(t):
+        if (mask_int >> u) & 1:
+            prefix_edges.append((u, t))
 
 
 def _sinusoidal_lambda_encoding(lam: torch.Tensor, dim: int = 64, lam_scale: float = 0.05) -> torch.Tensor:
@@ -71,6 +89,24 @@ class FDAGNNLayer(nn.Module):
             nn.Linear(d_model * 2, d_model),
         )
 
+    def _neighbor_attention(
+        self,
+        h: torch.Tensor,
+        nbrs: Sequence[Sequence[int]],
+        q_proj: nn.Linear,
+        k_proj: nn.Linear,
+        v_proj: nn.Linear,
+    ) -> torch.Tensor:
+        out = torch.zeros_like(h)
+        q, k, v = q_proj(h), k_proj(h), v_proj(h)
+        for u, n_list in enumerate(nbrs):
+            if n_list:
+                idx = torch.tensor(n_list, device=h.device, dtype=torch.long)
+                scores = (k[idx] @ q[u]) * self.scale
+                attn = F.softmax(scores, dim=0)
+                out[u] = (attn.unsqueeze(-1) * v[idx]).sum(dim=0)
+        return out
+
     def forward(
         self,
         h: torch.Tensor,
@@ -79,7 +115,7 @@ class FDAGNNLayer(nn.Module):
         disable_reverse_msg: bool = False,
     ) -> torch.Tensor:
         """h: [t, d], edges: list of (u, v) with u < v, c_lam: [d] -> [t, d]."""
-        t, d = h.shape
+        t = h.shape[0]
         m_fwd = torch.zeros_like(h)
         m_rev = torch.zeros_like(h)
 
@@ -89,23 +125,9 @@ class FDAGNNLayer(nn.Module):
             for u, v in edges:
                 in_nbrs[v].append(u)
                 out_nbrs[u].append(v)
-
-            qf, kf, vf = self.q_fwd(h), self.k_fwd(h), self.v_fwd(h)
-            for u in range(t):
-                if in_nbrs[u]:
-                    idx = torch.tensor(in_nbrs[u], device=h.device, dtype=torch.long)
-                    scores = (kf[idx] @ qf[u]) * self.scale  # [deg]
-                    attn = F.softmax(scores, dim=0)
-                    m_fwd[u] = (attn.unsqueeze(-1) * vf[idx]).sum(dim=0)
-
+            m_fwd = self._neighbor_attention(h, in_nbrs, self.q_fwd, self.k_fwd, self.v_fwd)
             if not disable_reverse_msg:
-                qr, kr, vr = self.q_rev(h), self.k_rev(h), self.v_rev(h)
-                for u in range(t):
-                    if out_nbrs[u]:
-                        idx = torch.tensor(out_nbrs[u], device=h.device, dtype=torch.long)
-                        scores = (kr[idx] @ qr[u]) * self.scale
-                        attn = F.softmax(scores, dim=0)
-                        m_rev[u] = (attn.unsqueeze(-1) * vr[idx]).sum(dim=0)
+                m_rev = self._neighbor_attention(h, out_nbrs, self.q_rev, self.k_rev, self.v_rev)
 
         h_norm = self.adaln(h + m_fwd + m_rev, c_lam)
         return h + self.ffn(h_norm)
@@ -220,30 +242,26 @@ class OrthoCovModule(nn.Module):
 
     def forward(
         self,
-        z_tok: torch.Tensor,
-        m_x: torch.Tensor,
-        z_0: torch.Tensor,
-        all_role_embs: torch.Tensor,
+        ctx: EncodedContext,
         prefix_role_embs: torch.Tensor,
         g_bar: torch.Tensor,
         f_bar: torch.Tensor,
-        c_lam: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Return (q_t [d], d_rem [d], delta_t scalar)."""
         t = prefix_role_embs.shape[0]
         if t == 0:
-            z_rem = z_tok
+            z_rem = ctx.z_tok
         else:
-            proj = self._project_rows(z_tok, prefix_role_embs, self.eta)
-            z_rem = z_tok - proj * torch.sigmoid(self.w_ret)
+            proj = self._project_rows(ctx.z_tok, prefix_role_embs, self.eta)
+            z_rem = ctx.z_tok - proj * torch.sigmoid(self.w_ret)
 
-        delta_t = self.compute_delta_t(z_0, all_role_embs, prefix_role_embs)
-        q_t = self.q_adaln(z_0 + g_bar + f_bar, c_lam)  # [d]
+        delta_t = self.compute_delta_t(ctx.z_0, ctx.all_role_embs, prefix_role_embs)
+        q_t = self.q_adaln(ctx.z_0 + g_bar + f_bar, ctx.c_lam)  # [d]
 
         keys = self.w_k(z_rem)  # [L_x, d]
         vals = self.w_v(z_rem)  # [L_x, d]
         scores = (keys @ q_t) * self.scale  # [L_x]
-        scores = scores.masked_fill(m_x <= 0.5, -1e9)
+        scores = scores.masked_fill(ctx.m_x <= 0.5, -1e9)
         attn = F.softmax(scores, dim=0)  # [L_x]
         d_rem = (attn.unsqueeze(-1) * vals).sum(dim=0)  # [d]
         return q_t, d_rem, delta_t
@@ -316,15 +334,24 @@ class PrefixMUARGModel(nn.Module):
         lam_t = lam if isinstance(lam, torch.Tensor) else torch.tensor(float(lam), device=device, dtype=dtype)
         return self.lam_mlp(_sinusoidal_lambda_encoding(lam_t, dim=self.lam_dim))
 
+    def encode_context(
+        self,
+        h_tok: torch.Tensor,
+        m_x: torch.Tensor,
+        raw_role_embs: torch.Tensor,
+        lam: float | torch.Tensor,
+    ) -> EncodedContext:
+        """Encode task tokens, normalized roles, and lambda once into an EncodedContext."""
+        z_tok, z_0 = self.encode_task(h_tok, m_x)
+        all_role_embs = self.encode_roles(raw_role_embs)
+        c_lam = self.encode_lambda(lam, z_tok.device, z_tok.dtype)
+        return EncodedContext(z_tok=z_tok, m_x=m_x, z_0=z_0, all_role_embs=all_role_embs, c_lam=c_lam)
+
     def step_distributions(
         self,
-        z_tok: torch.Tensor,
-        m_x: torch.Tensor,
-        z_0: torch.Tensor,
-        all_role_embs: torch.Tensor,
+        ctx: EncodedContext,
         prefix_roles: Sequence[int],
         prefix_edges: Sequence[Tuple[int, int]],
-        c_lam: torch.Tensor,
         disable_reverse_msg: bool = False,
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
         """Compute step-t node/STOP distribution and (for t >= 1) per-role 2^t mask distributions.
@@ -335,8 +362,8 @@ class PrefixMUARGModel(nn.Module):
             mask_probs: None if t == 0 or t == max_nodes; else [R, 2^t] categorical mask probs.
         """
         t = len(prefix_roles)
-        R = all_role_embs.shape[0]
-        dev, dtype = all_role_embs.device, all_role_embs.dtype
+        R = ctx.all_role_embs.shape[0]
+        dev, dtype = ctx.all_role_embs.device, ctx.all_role_embs.dtype
 
         if t >= self.max_nodes:
             node_probs = torch.zeros(R + 1, device=dev, dtype=dtype)
@@ -347,15 +374,15 @@ class PrefixMUARGModel(nn.Module):
             prefix_embs = torch.empty((0, self.d_model), device=dev, dtype=dtype)
         else:
             idx = torch.tensor(prefix_roles, device=dev, dtype=torch.long)
-            prefix_embs = all_role_embs[idx]
+            prefix_embs = ctx.all_role_embs[idx]
 
-        h_nodes, g_bar, f_bar, _ = self.gnn(prefix_embs, prefix_edges, c_lam, disable_reverse_msg=disable_reverse_msg)
-        q_t, d_rem, delta_t = self.orthocov(z_tok, m_x, z_0, all_role_embs, prefix_embs, g_bar, f_bar, c_lam)
-        u_dec = self.dec_adaln(self.dec_proj(torch.cat([q_t, d_rem], dim=-1)), c_lam)  # [d]
+        h_nodes, g_bar, f_bar, _ = self.gnn(prefix_embs, prefix_edges, ctx.c_lam, disable_reverse_msg=disable_reverse_msg)
+        q_t, d_rem, delta_t = self.orthocov(ctx, prefix_embs, g_bar, f_bar)
+        u_dec = self.dec_adaln(self.dec_proj(torch.cat([q_t, d_rem], dim=-1)), ctx.c_lam)  # [d]
 
         # Role logits: [R]
-        ortho_roles = self.orthocov.orthogonal_residual_vecs(all_role_embs, prefix_embs)  # [R, d]
-        role_logits = ((all_role_embs @ u_dec) + self.kappa * (ortho_roles @ d_rem)) * self.scale  # [R]
+        ortho_roles = self.orthocov.orthogonal_residual_vecs(ctx.all_role_embs, prefix_embs)  # [R, d]
+        role_logits = ((ctx.all_role_embs @ u_dec) + self.kappa * (ortho_roles @ d_rem)) * self.scale  # [R]
 
         if t == 0:
             return F.softmax(role_logits, dim=-1), None
@@ -364,7 +391,7 @@ class PrefixMUARGModel(nn.Module):
         stop_logit = (
             torch.dot(u_dec, self.e_stop) * self.scale
             + self.w_delta * (1.0 - delta_t)
-            + self.w_stop_lam(c_lam).squeeze(-1)
+            + self.w_stop_lam(ctx.c_lam).squeeze(-1)
             + self.b_stop.squeeze(-1)
         )
         node_logits = torch.cat([role_logits, stop_logit.unsqueeze(0)], dim=0)  # [R + 1]
@@ -380,12 +407,12 @@ class PrefixMUARGModel(nn.Module):
         h_mask = mask_mat @ h_nodes  # [2^t, d]
         card_idx = mask_mat.sum(dim=-1).long()  # [2^t]
         src_feat = self.mask_src(h_mask) + self.card_emb(card_idx)  # [2^t, d]
-        dst_feat = self.mask_dst(all_role_embs)  # [R, d]
+        dst_feat = self.mask_dst(ctx.all_role_embs)  # [R, d]
         ctx_feat = self.mask_ctx(u_dec)  # [d]
 
         # Broadcast to [R, 2^t, d]
         combined = src_feat.unsqueeze(0) + dst_feat.unsqueeze(1) + ctx_feat.view(1, 1, -1)
-        mask_logits = self.mask_out(F.gelu(self.mask_adaln(combined, c_lam))).squeeze(-1)  # [R, 2^t]
+        mask_logits = self.mask_out(F.gelu(self.mask_adaln(combined, ctx.c_lam))).squeeze(-1)  # [R, 2^t]
         mask_probs = F.softmax(mask_logits, dim=-1)  # [R, 2^t]
         return node_probs, mask_probs
 
@@ -398,33 +425,25 @@ class PrefixMUARGModel(nn.Module):
         lam: float,
     ) -> torch.Tensor:
         """Exact closed-form log pi_theta(tau | x, lam) for ordered trajectory tau."""
-        z_tok, z_0 = self.encode_task(h_tok, m_x)
-        all_role_embs = self.encode_roles(raw_role_embs)
-        c_lam = self.encode_lambda(lam, z_tok.device, z_tok.dtype)
-        R = all_role_embs.shape[0]
+        ctx = self.encode_context(h_tok, m_x, raw_role_embs, lam)
+        R = ctx.all_role_embs.shape[0]
         eps = 1e-12
 
-        log_p = torch.tensor(0.0, device=z_tok.device, dtype=z_tok.dtype)
+        log_p = torch.tensor(0.0, device=ctx.z_tok.device, dtype=ctx.z_tok.dtype)
         prefix_roles: List[int] = []
         prefix_edges: List[Tuple[int, int]] = []
 
         for t, (r_t, m_t) in enumerate(traj.steps):
-            node_probs, mask_probs = self.step_distributions(
-                z_tok, m_x, z_0, all_role_embs, prefix_roles, prefix_edges, c_lam
-            )
+            node_probs, mask_probs = self.step_distributions(ctx, prefix_roles, prefix_edges)
             log_p = log_p + torch.log(node_probs[r_t].clamp(min=eps))
             if t >= 1:
                 assert mask_probs is not None
                 log_p = log_p + torch.log(mask_probs[r_t, m_t].clamp(min=eps))
-                for u in range(t):
-                    if (m_t >> u) & 1:
-                        prefix_edges.append((u, t))
+                _append_mask_edges(prefix_edges, t, m_t)
             prefix_roles.append(r_t)
 
         if traj.num_nodes < self.max_nodes:
-            node_probs, _ = self.step_distributions(
-                z_tok, m_x, z_0, all_role_embs, prefix_roles, prefix_edges, c_lam
-            )
+            node_probs, _ = self.step_distributions(ctx, prefix_roles, prefix_edges)
             log_p = log_p + torch.log(node_probs[R].clamp(min=eps))
         return log_p
 
@@ -438,10 +457,8 @@ class PrefixMUARGModel(nn.Module):
         generator: Optional[torch.Generator] = None,
     ) -> Tuple[Trajectory, float]:
         """Sample an ordered trajectory tau ~ pi_theta(. | x, lam) and return (tau, sum_log_prob)."""
-        z_tok, z_0 = self.encode_task(h_tok, m_x)
-        all_role_embs = self.encode_roles(raw_role_embs)
-        c_lam = self.encode_lambda(lam, z_tok.device, z_tok.dtype)
-        R = all_role_embs.shape[0]
+        ctx = self.encode_context(h_tok, m_x, raw_role_embs, lam)
+        R = ctx.all_role_embs.shape[0]
         eps = 1e-12
 
         steps: List[Tuple[int, int]] = []
@@ -450,9 +467,7 @@ class PrefixMUARGModel(nn.Module):
         total_lp = 0.0
 
         for t in range(self.max_nodes):
-            node_probs, mask_probs = self.step_distributions(
-                z_tok, m_x, z_0, all_role_embs, prefix_roles, prefix_edges, c_lam
-            )
+            node_probs, mask_probs = self.step_distributions(ctx, prefix_roles, prefix_edges)
             a_node = int(torch.multinomial(node_probs, 1, generator=generator).item())
             total_lp += float(torch.log(node_probs[a_node].clamp(min=eps)).item())
             if t >= 1 and a_node == R:  # STOP
@@ -463,9 +478,7 @@ class PrefixMUARGModel(nn.Module):
                 assert mask_probs is not None
                 m_t = int(torch.multinomial(mask_probs[a_node], 1, generator=generator).item())
                 total_lp += float(torch.log(mask_probs[a_node, m_t].clamp(min=eps)).item())
-                for u in range(t):
-                    if (m_t >> u) & 1:
-                        prefix_edges.append((u, t))
+                _append_mask_edges(prefix_edges, t, m_t)
             steps.append((a_node, m_t))
             prefix_roles.append(a_node)
 
@@ -480,19 +493,15 @@ class PrefixMUARGModel(nn.Module):
         lam: float,
     ) -> Trajectory:
         """Inference-only joint-action greedy decoding (zero access to gold/reward/cost)."""
-        z_tok, z_0 = self.encode_task(h_tok, m_x)
-        all_role_embs = self.encode_roles(raw_role_embs)
-        c_lam = self.encode_lambda(lam, z_tok.device, z_tok.dtype)
-        R = all_role_embs.shape[0]
+        ctx = self.encode_context(h_tok, m_x, raw_role_embs, lam)
+        R = ctx.all_role_embs.shape[0]
 
         steps: List[Tuple[int, int]] = []
         prefix_roles: List[int] = []
         prefix_edges: List[Tuple[int, int]] = []
 
         for t in range(self.max_nodes):
-            node_probs, mask_probs = self.step_distributions(
-                z_tok, m_x, z_0, all_role_embs, prefix_roles, prefix_edges, c_lam
-            )
+            node_probs, mask_probs = self.step_distributions(ctx, prefix_roles, prefix_edges)
             if t == 0:
                 r0 = int(torch.argmax(node_probs).item())
                 steps.append((r0, 0))
@@ -509,9 +518,7 @@ class PrefixMUARGModel(nn.Module):
                     break
                 steps.append((best_r, best_m))
                 prefix_roles.append(best_r)
-                for u in range(t):
-                    if (best_m >> u) & 1:
-                        prefix_edges.append((u, t))
+                _append_mask_edges(prefix_edges, t, best_m)
 
         return Trajectory(tuple(steps))
 

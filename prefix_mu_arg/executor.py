@@ -69,13 +69,3 @@ class FrontierDAGExecutor:
             "decision_inputs": frontier_outputs,
             "worker_outputs": outputs,
         }
-
-
-def connect_frontier_leaves_only(test_graph: Any) -> List[str]:
-    """Wire ONLY terminal frontier leaves (len(spatial_successors) == 0) to test_graph.decision_node."""
-    leaf_ids: List[str] = []
-    for node_id, node in test_graph.nodes.items():
-        if len(node.spatial_successors) == 0:
-            node.add_successor(test_graph.decision_node, "spatial")
-            leaf_ids.append(node_id)
-    return leaf_ids

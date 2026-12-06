@@ -4,12 +4,13 @@ from prefix_mu_arg.canonical import (
     Trajectory,
     canonicalize_dag,
     dag_topological_coords,
-    group_split_by_task_id,
     mask_int_to_list,
     mask_list_to_int,
     trajectory_to_edges,
 )
+from prefix_mu_arg.data_utils import group_split_by_task_id
 from prefix_mu_arg.model import (
+    EncodedContext,
     FDAGNNEncoder,
     LambdaAdaLN,
     OrthoCovModule,

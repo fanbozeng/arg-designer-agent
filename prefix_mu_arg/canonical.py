@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import itertools
-import random
 from dataclasses import dataclass
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import List, Sequence, Tuple
 
 # Ordered trajectory key: tuple of (role_id, incoming_edge_mask_int) for t = 0..N-1 (mask_0 == 0).
 TrajectoryKey = Tuple[Tuple[int, int], ...]
@@ -137,20 +136,3 @@ def dag_topological_coords(
             depth[v] = 1 + max(depth[u] for u in preds[v])
     frontier = [1 if out_deg[u] == 0 else 0 for u in range(n)]
     return in_deg, out_deg, depth, frontier
-
-
-def group_split_by_task_id(
-    items: Sequence[Dict[str, Any]],
-    val_ratio: float = 0.2,
-    seed: int = 42,
-    task_id_key: str = "task_id",
-) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Split items into (train, val) strictly grouped by TaskId so no task leaks across splits."""
-    unique_ids = sorted({item[task_id_key] for item in items})
-    rng = random.Random(seed)
-    rng.shuffle(unique_ids)
-    n_val = max(1, int(round(len(unique_ids) * val_ratio))) if len(unique_ids) > 1 else 0
-    val_ids = set(unique_ids[:n_val])
-    train_items = [it for it in items if it[task_id_key] not in val_ids]
-    val_items = [it for it in items if it[task_id_key] in val_ids]
-    return train_items, val_items
