@@ -474,7 +474,7 @@ class TestGraph(ABC):
 
         roles = [d['role'] for d in pyg_data.x]
         constraints = [d.get('constraint') for d in pyg_data.x]
-        if self.domain in ('mmlu', 'mmlu_pro'):
+        if self.domain in ('mmlu', 'mmlu_pro', 'hotpotqa'):
             agent_type = 'AnalyzeAgent'
         elif self.domain == 'humaneval':
             agent_type = 'CodeWriting'
@@ -490,7 +490,7 @@ class TestGraph(ABC):
                 'domain': self.domain,
                 'llm_name': self.llm_name
             }
-            if self.domain in ('mmlu', 'mmlu_pro'):
+            if self.domain in ('mmlu', 'mmlu_pro', 'hotpotqa'):
                 agent_kwargs['constraint'] = actual_constraint
             agent = AgentRegistry.get(
                 agent_type,
