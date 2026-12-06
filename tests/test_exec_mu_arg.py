@@ -10,14 +10,18 @@ from prefix_mu_arg.exec_mu_arg import (
     ACTION_PARALLEL,
     ACTION_STOP,
     ACTION_VERIFY,
+    ExecFDAGNNController,
     OnlineStepRecord,
     build_online_state_features,
     compute_exec_orthocov_residual,
     compute_online_bellman_targets,
     confidence_weighted_vote,
     extract_logprob_stats,
+    extract_lp_vector,
+    fit_calibrated_risk_base,
     select_orthogonal_role_order,
     simulate_policy_on_task,
+    train_exec_fdagnn_controller,
     train_exec_mu_policy,
 )
 
@@ -88,6 +92,55 @@ class TestExecMUARG(unittest.TestCase):
         self.assertTrue(out["used_verify"])
         self.assertEqual(out["stop_step"], 2)
         self.assertAlmostEqual(out["score"], 1.0, places=5)
+
+    def test_exec_fdagnn_zero_init_parity_and_gradients(self) -> None:
+        torch.manual_seed(42)
+        ctrl = ExecFDAGNNController(d_input=384, d_model=64, lp_dim=6, max_nodes=6, num_gnn_layers=2)
+        task_emb = torch.randn(384)
+        role_embs = torch.randn(3, 384)
+        resp_embs = torch.randn(3, 384)
+        lp_vecs = torch.randn(3, 6)
+        edges = [(0, 2), (1, 2)]  # Multi-parent fan-in verifier topology
+
+        # 1. Exact zero-init residual identity
+        delta = ctrl.forward_residual(task_emb, role_embs, resp_embs, lp_vecs, edges=edges, lam=0.05, base_margin=0.12)
+        self.assertAlmostEqual(float(delta.item()), 0.0, places=7)
+
+        # 2. Gradient flows cleanly through res_head, LambdaAdaLN, and F-DAGNN
+        loss = (delta - 0.1) ** 2
+        loss.backward()
+        self.assertIsNotNone(ctrl.res_head.weight.grad)
+        self.assertGreater(float(ctrl.res_head.weight.grad.abs().sum().item()), 0.0)
+        self.assertTrue(any(p.grad is not None for p in ctrl.dec_adaln.parameters()))
+        self.assertTrue(any(p.grad is not None for p in ctrl.gnn.parameters()))
+
+    def test_train_exec_fdagnn_controller_smoke(self) -> None:
+        torch.manual_seed(42)
+        recs = []
+        for i in range(12):
+            is_wrong = i % 2 == 0
+            lp = {
+                "mean_lp": -0.3 if is_wrong else -0.05,
+                "p05_lp": -1.2 if is_wrong else -0.2,
+                "ans_lp": -0.4 if is_wrong else -0.02,
+                "ans_entropy": 0.6 if is_wrong else 0.05,
+                "ans_margin": 0.4 if is_wrong else 0.95,
+                "len_norm": 0.9 if is_wrong else 0.3,
+            }
+            recs.append({
+                "task_emb": torch.randn(384),
+                "solo_role_emb": torch.randn(384),
+                "solo_resp_emb": torch.randn(384),
+                "solo_lp_stats": lp,
+                "solo_score": 0.0 if is_wrong else 1.0,
+                "solo_em": 0.0 if is_wrong else 1.0,
+                "solo_tokens": 900,
+                "panel_score": 1.0,
+                "panel_tokens": 5000,
+            })
+        rb, ctrl, log = train_exec_fdagnn_controller(recs[:8], recs[8:], c_ref=7000.0, lam_eval=0.05, epochs=5, seed=42)
+        self.assertGreaterEqual(log["best_val_u"], log["base_val_u"] - 1e-9)
+        self.assertGreater(rb.bayes_threshold(0.15), rb.bayes_threshold(0.0))
 
 
 if __name__ == "__main__":

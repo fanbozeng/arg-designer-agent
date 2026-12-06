@@ -524,3 +524,289 @@ def train_exec_mu_policy(
     model.eval()
     return model, feat_mean, feat_std, {"best_val_u": round(best_val_u, 5), "best_epoch": best_ep, "n_samples": len(xs)}
 
+
+
+# ---------------------------------------------------------------------------
+# 6. Unified V2 Architecture: F-DAGNN + Exec-OrthoCov + LambdaAdaLN
+#    with Zero-Initialized Calibrated Risk Residual Controller
+# ---------------------------------------------------------------------------
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+from prefix_mu_arg.model import FDAGNNEncoder, LambdaAdaLN, _sinusoidal_lambda_encoding
+
+LP_FEATURE_KEYS = ("mean_lp", "p05_lp", "ans_lp", "ans_entropy", "ans_margin", "len_norm")
+
+
+def extract_lp_vector(lp_stats: Dict[str, float]) -> np.ndarray:
+    """Return fixed 6-dim live execution uncertainty vector from logprob stats."""
+    return np.array([float(lp_stats[k]) for k in LP_FEATURE_KEYS], dtype=np.float32)
+
+
+@dataclass
+class CalibratedRiskBase:
+    """Calibrated Solo-error risk model + closed-form Bayes-optimal escalation threshold tau*(lam)."""
+
+    scaler: StandardScaler
+    clf: LogisticRegression
+    rho: float
+    gamma: float
+    delta_c: float
+
+    def predict_error_prob(self, lp_vec: np.ndarray) -> float:
+        x = self.scaler.transform(lp_vec.reshape(1, -1))
+        return float(self.clf.predict_proba(x)[0, 1])
+
+    def bayes_threshold(self, lam: float) -> float:
+        denom = max(self.rho + self.gamma, 1e-6)
+        return float((self.gamma + float(lam) * self.delta_c) / denom)
+
+    def base_margin(self, lp_vec: np.ndarray, lam: float) -> float:
+        """Positive => escalate to Cognitive Parallel + Verifier; Negative => STOP at Solo."""
+        return self.predict_error_prob(lp_vec) - self.bayes_threshold(lam)
+
+
+def fit_calibrated_risk_base(
+    records: Sequence[Dict[str, Any]],
+    c_ref: float,
+    reg_c: float = 0.5,
+    seed: int = 42,
+) -> CalibratedRiskBase:
+    """Fit L2-regularized Solo-error probability model & Laplace-smoothed (rho, gamma, delta_c) strictly on train/val."""
+    xs = np.stack([extract_lp_vector(r["solo_lp_stats"]) for r in records], axis=0)
+    ys = np.array([1 if float(r["solo_em"]) < 0.5 else 0 for r in records], dtype=np.int64)
+
+    scaler = StandardScaler().fit(xs)
+    # Guard against degenerate single-class split in tiny subsets
+    if len(set(ys.tolist())) < 2:
+        ys_fit = ys.copy()
+        ys_fit[0] = 1 - ys_fit[0]
+        clf = LogisticRegression(C=reg_c, random_state=seed).fit(scaler.transform(xs), ys_fit)
+    else:
+        clf = LogisticRegression(C=reg_c, random_state=seed).fit(scaler.transform(xs), ys)
+
+    wrong_gains: List[float] = []
+    right_losses: List[float] = []
+    dcs: List[float] = []
+    for r in records:
+        ssc, fsc = float(r["solo_score"]), float(r["panel_score"])
+        stk, ftk = float(r["solo_tokens"]), float(r["panel_tokens"])
+        dcs.append((ftk - stk) / max(float(c_ref), 1.0))
+        if float(r["solo_em"]) < 0.5:
+            wrong_gains.append(max(0.0, fsc - ssc))
+        else:
+            right_losses.append(max(0.0, ssc - fsc))
+
+    rho = (sum(wrong_gains) + 0.5) / (len(wrong_gains) + 2.0)
+    gamma = (sum(right_losses) + 0.2) / (len(right_losses) + 2.0)
+    delta_c = float(np.mean(dcs)) if dcs else 1.0
+    return CalibratedRiskBase(scaler=scaler, clf=clf, rho=rho, gamma=gamma, delta_c=delta_c)
+
+
+class ExecFDAGNNController(nn.Module):
+    """Unified V2 Execution-Aware Graph Controller fusing F-DAGNN + Exec-OrthoCov + LambdaAdaLN.
+
+    At initialization, the residual output head is strictly zero-initialized (weight=0, bias=0),
+    guaranteeing exact mathematical parity with the CalibratedRiskBase before fine-tuning.
+    """
+
+    def __init__(
+        self,
+        d_input: int = 384,
+        d_model: int = 128,
+        lp_dim: int = 6,
+        max_nodes: int = 6,
+        num_gnn_layers: int = 2,
+        lam_dim: int = 64,
+        dropout: float = 0.2,
+    ):
+        super().__init__()
+        self.d_input = d_input
+        self.d_model = d_model
+        self.lam_dim = lam_dim
+
+        # Live node fusion: role_emb + response_emb + logprobs -> d_model
+        self.task_proj = nn.Sequential(nn.Linear(d_input, d_model), nn.LayerNorm(d_model))
+        self.role_proj = nn.Linear(d_input, d_model)
+        self.resp_proj = nn.Linear(d_input, d_model)
+        self.lp_proj = nn.Sequential(nn.Linear(lp_dim, d_model), nn.GELU(), nn.Linear(d_model, d_model))
+        self.node_norm = nn.LayerNorm(d_model)
+
+        # V1 core modules reused directly: Lambda sinusoidal MLP + bidirectional F-DAGNN + LambdaAdaLN
+        self.lam_mlp = nn.Sequential(nn.Linear(lam_dim, d_model), nn.GELU(), nn.Linear(d_model, d_model))
+        self.gnn = FDAGNNEncoder(d_model=d_model, max_nodes=max_nodes, num_layers=num_gnn_layers)
+
+        # Decision fusion: [z_0, g_bar, f_bar, delta_exec, task_resp_sim, base_margin] -> LambdaAdaLN -> zero-init residual
+        self.fuse_proj = nn.Linear(d_model * 3 + 3, d_model)
+        self.dec_adaln = LambdaAdaLN(d_model)
+        self.dropout = nn.Dropout(dropout)
+        self.res_head = nn.Linear(d_model, 1)
+        nn.init.zeros_(self.res_head.weight)
+        nn.init.zeros_(self.res_head.bias)
+
+    def forward_residual(
+        self,
+        task_emb: torch.Tensor,
+        node_role_embs: torch.Tensor,
+        node_resp_embs: torch.Tensor,
+        node_lp_vecs: torch.Tensor,
+        edges: Sequence[Tuple[int, int]],
+        lam: float,
+        base_margin: float,
+        use_orthocov: bool = True,
+    ) -> torch.Tensor:
+        """Compute zero-initialized residual escalation correction Delta_theta(G_t, s_t; lam)."""
+        dev, dtype = task_emb.device, task_emb.dtype
+        lam_t = torch.tensor(float(lam), device=dev, dtype=dtype)
+        c_lam = self.lam_mlp(_sinusoidal_lambda_encoding(lam_t, dim=self.lam_dim))
+
+        z_0 = self.task_proj(task_emb)  # [d]
+        x_nodes = self.node_norm(
+            self.role_proj(node_role_embs) + self.resp_proj(node_resp_embs) + self.lp_proj(node_lp_vecs)
+        )  # [t, d]
+        _, g_bar, f_bar, _ = self.gnn(x_nodes, edges, c_lam)
+
+        # Live Exec-OrthoCov residual over actual response embeddings
+        if use_orthocov:
+            resp_units = [F.normalize(node_resp_embs[i].unsqueeze(0), p=2, dim=-1).squeeze(0) for i in range(node_resp_embs.shape[0])]
+            delta_exec = compute_exec_orthocov_residual(resp_units)
+            t_unit = F.normalize(task_emb.unsqueeze(0), p=2, dim=-1).squeeze(0)
+            task_resp_sim = float(torch.dot(resp_units[-1], t_unit).item())
+        else:
+            delta_exec = 0.0
+            task_resp_sim = 0.0
+
+        scalars = torch.tensor([delta_exec, task_resp_sim, float(base_margin)], device=dev, dtype=dtype)
+        h = self.fuse_proj(torch.cat([z_0, g_bar, f_bar, scalars], dim=-1))
+        h = self.dropout(F.gelu(self.dec_adaln(h, c_lam)))
+        # Bounded smooth residual correction in (-0.35, +0.35)
+        return 0.35 * torch.tanh(self.res_head(h).squeeze(-1))
+
+    @torch.no_grad()
+    def decide_escalate(
+        self,
+        risk_base: CalibratedRiskBase,
+        task_emb: torch.Tensor,
+        node_role_embs: torch.Tensor,
+        node_resp_embs: torch.Tensor,
+        node_lp_vecs: torch.Tensor,
+        edges: Sequence[Tuple[int, int]],
+        lam: float,
+        use_orthocov: bool = True,
+    ) -> Tuple[bool, float, float]:
+        """Return (should_escalate, final_margin, residual_delta)."""
+        self.eval()
+        lp_np = node_lp_vecs[0].detach().cpu().numpy()
+        base_m = risk_base.base_margin(lp_np, lam)
+        delta = float(
+            self.forward_residual(
+                task_emb, node_role_embs, node_resp_embs, node_lp_vecs, edges, lam, base_m, use_orthocov=use_orthocov
+            ).item()
+        )
+        final_m = base_m + delta
+        return (final_m >= 0.0), final_m, delta
+
+
+def train_exec_fdagnn_controller(
+    train_records: Sequence[Dict[str, Any]],
+    val_records: Sequence[Dict[str, Any]],
+    c_ref: float,
+    lam_eval: float = 0.05,
+    lam_grid: Sequence[float] = (0.0, 0.05, 0.15),
+    epochs: int = 25,
+    lr: float = 5e-4,
+    weight_decay: float = 2e-2,
+    use_orthocov: bool = True,
+    seed: int = 42,
+) -> Tuple[CalibratedRiskBase, ExecFDAGNNController, Dict[str, Any]]:
+    """Two-stage robust training: (1) CalibratedRiskBase on train+val; (2) Zero-init F-DAGNN residual on train, gated on val."""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+    # Stage 1: Fit calibrated risk base on all available train+val records (low-variance, 6 features)
+    all_tv = list(train_records) + list(val_records)
+    risk_base = fit_calibrated_risk_base(all_tv, c_ref=c_ref, reg_c=0.5, seed=seed)
+
+    # Stage 2: Zero-init ExecFDAGNNController residual fine-tuning
+    controller = ExecFDAGNNController(d_input=384, d_model=128, lp_dim=6, max_nodes=6, num_gnn_layers=2)
+    best_state = copy.deepcopy(controller.state_dict())
+
+    def eval_val_utility(ctrl: ExecFDAGNNController) -> float:
+        us = []
+        for r in val_records:
+            esc, _, _ = ctrl.decide_escalate(
+                risk_base,
+                r["task_emb"],
+                r["solo_role_emb"].unsqueeze(0),
+                r["solo_resp_emb"].unsqueeze(0),
+                torch.from_numpy(extract_lp_vector(r["solo_lp_stats"])).unsqueeze(0),
+                edges=[],
+                lam=lam_eval,
+                use_orthocov=use_orthocov,
+            )
+            if esc:
+                us.append(float(r["panel_score"]) - lam_eval * float(r["panel_tokens"]) / float(c_ref))
+            else:
+                us.append(float(r["solo_score"]) - lam_eval * float(r["solo_tokens"]) / float(c_ref))
+        return float(np.mean(us))
+
+    base_val_u = eval_val_utility(controller)
+    best_val_u = base_val_u
+    best_ep = 0
+
+    opt = torch.optim.AdamW(controller.parameters(), lr=lr, weight_decay=weight_decay)
+    for ep in range(1, epochs + 1):
+        controller.train()
+        opt.zero_grad()
+        total_loss = torch.tensor(0.0)
+        count = 0
+        for idx, r in enumerate(train_records):
+            lam = lam_grid[(ep + idx) % len(lam_grid)]
+            u_solo = float(r["solo_score"]) - lam * float(r["solo_tokens"]) / float(c_ref)
+            u_panel = float(r["panel_score"]) - lam * float(r["panel_tokens"]) / float(c_ref)
+            diff = u_panel - u_solo
+            target = torch.tensor(1.0 if diff > 0.0 else 0.0)
+            weight = max(abs(diff), 0.01)
+
+            lp_v = extract_lp_vector(r["solo_lp_stats"])
+            base_m = risk_base.base_margin(lp_v, lam)
+            delta = controller.forward_residual(
+                r["task_emb"],
+                r["solo_role_emb"].unsqueeze(0),
+                r["solo_resp_emb"].unsqueeze(0),
+                torch.from_numpy(lp_v).unsqueeze(0),
+                edges=[],
+                lam=lam,
+                base_margin=base_m,
+                use_orthocov=use_orthocov,
+            )
+            # Logit scaled around 0 so final_m >= 0 <-> p >= 0.5
+            logit = 6.0 * (torch.tensor(base_m, dtype=delta.dtype) + delta)
+            bce = F.binary_cross_entropy_with_logits(logit, target)
+            # Small L2 anchor on residual delta to prevent drift on small datasets
+            total_loss = total_loss + weight * bce + 0.1 * (delta * delta)
+            count += 1
+
+        loss = total_loss / max(count, 1)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(controller.parameters(), 1.0)
+        opt.step()
+
+        vu = eval_val_utility(controller)
+        if vu > best_val_u + 1e-6:
+            best_val_u = vu
+            best_state = copy.deepcopy(controller.state_dict())
+            best_ep = ep
+
+    controller.load_state_dict(best_state)
+    controller.eval()
+    return risk_base, controller, {
+        "rho": round(risk_base.rho, 4),
+        "gamma": round(risk_base.gamma, 4),
+        "delta_c": round(risk_base.delta_c, 4),
+        "tau_star_eval": round(risk_base.bayes_threshold(lam_eval), 4),
+        "base_val_u": round(base_val_u, 5),
+        "best_val_u": round(best_val_u, 5),
+        "best_epoch": best_ep,
+    }
