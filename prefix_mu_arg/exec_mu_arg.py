@@ -28,6 +28,28 @@ ACTION_PARALLEL = 1
 ACTION_VERIFY = 2
 ACTION_NAMES = {ACTION_STOP: "STOP", ACTION_PARALLEL: "EXPAND_PARALLEL", ACTION_VERIFY: "EXPAND_VERIFY"}
 
+# Domain-general equal-capability Cognitive-Strategy Role Pool (Role 0 stays Knowlegable Expert anchor)
+COGNITIVE_HELPER_ROLES: Dict[str, str] = {
+    "Formal Deductive Reasoner": (
+        "You solve problems strictly from formal definitions, laws, and step-by-step deductive reasoning. "
+        "Never skip intermediate derivations or rely on intuition alone. Verify every calculation and logical "
+        "transition explicitly before concluding."
+    ),
+    "Alternative-Path Solver": (
+        "You solve problems by deliberately using an independent alternative method—such as process of elimination, "
+        "counterexamples, boundary-value substitution, or backward verification—so your derivation does not share "
+        "the same blind spots as a standard forward attempt."
+    ),
+    "Trap & Edge-Case Auditor": (
+        "You are a careful analytical problem solver who first inspects the question for subtle traps, negations, "
+        "unit conversions, scope qualifiers, and common misconceptions, then derives the rigorously verified answer."
+    ),
+    "First-Principles Synthesizer": (
+        "You break complex problems down to their fundamental first principles, isolate the core causal or "
+        "mathematical relationship from distracting details, and build the exact solution cleanly from the ground up."
+    ),
+}
+
 
 # ---------------------------------------------------------------------------
 # 1. Logprobs Confidence & Answer-Span Entropy Extraction

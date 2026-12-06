@@ -44,6 +44,7 @@ from experiment.run_pilot_stage_a import (
 from experiment.run_pilot_stage_b import paired_bootstrap_ci
 from prefix_mu_arg.data_utils import group_split_by_task_id
 from prefix_mu_arg.exec_mu_arg import (
+    COGNITIVE_HELPER_ROLES,
     OnlineStepRecord,
     build_online_state_features,
     confidence_weighted_vote,
@@ -147,31 +148,41 @@ async def execute_task_pool(
     rec: Dict[str, Any],
     role_order: List[int],
     id_to_role: Dict[int, str],
+    role_descs: Dict[str, str],
     include_sc_extra: bool,
+    reuse_pool: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Execute 5 orthogonal parallel experts (+ 4 SC extra on test) + targeted verifiers on disagreement."""
     task_text = format_task(benchmark, rec)
     anchor_role = id_to_role[role_order[0]]
 
-    # 1. Run all 5 heterogeneous parallel experts (+ 4 SC extra if test) concurrently!
+    reuse_anchor = reuse_pool["het_nodes"][0] if reuse_pool is not None else None
+    reuse_sc = reuse_pool["sc_extra"] if (reuse_pool is not None and include_sc_extra) else None
+
     het_coros = []
-    for r_id in role_order:
+    het_rids_to_call = role_order[1:] if reuse_anchor is not None else role_order
+    for r_id in het_rids_to_call:
         r_name = id_to_role[r_id]
-        sys_p = f"You are a {r_name}. {MMLU_ROLES[r_name].strip()}"
+        sys_p = f"You are a {r_name}. {role_descs[r_name].strip()}"
         het_coros.append(runner.call(sys_p, task_text))
 
     sc_coros = []
-    if include_sc_extra:
-        sys_anchor = f"You are a {anchor_role}. {MMLU_ROLES[anchor_role].strip()}"
+    if include_sc_extra and reuse_sc is None:
+        sys_anchor = f"You are a {anchor_role}. {role_descs[anchor_role].strip()}"
         for _ in range(4):
             sc_coros.append(runner.call(sys_anchor, task_text))
 
-    all_res = await asyncio.gather(*(het_coros + sc_coros))
-    het_raw = all_res[: len(role_order)]
-    sc_raw = all_res[len(role_order) :]
+    all_res = await asyncio.gather(*(het_coros + sc_coros)) if (het_coros or sc_coros) else []
+    het_raw = all_res[: len(het_coros)]
+    sc_raw = all_res[len(het_coros) :]
 
     het_nodes = []
-    for r_id, res in zip(role_order, het_raw):
+    if reuse_anchor is not None:
+        anchor_copy = dict(reuse_anchor)
+        anchor_copy["role_id"] = role_order[0]
+        anchor_copy["role_name"] = anchor_role
+        het_nodes.append(anchor_copy)
+    for r_id, res in zip(het_rids_to_call, het_raw):
         g = parse_and_grade(benchmark, res["text"], rec)
         het_nodes.append({
             "role_id": r_id,
@@ -182,15 +193,18 @@ async def execute_task_pool(
             **g,
         })
 
-    sc_extra = []
-    for res in sc_raw:
-        g = parse_and_grade(benchmark, res["text"], rec)
-        sc_extra.append({
-            "text": res["text"],
-            "total_tokens": res["total_tokens"],
-            "lp_stats": res["lp_stats"],
-            **g,
-        })
+    if reuse_sc is not None:
+        sc_extra = list(reuse_sc)
+    else:
+        sc_extra = []
+        for res in sc_raw:
+            g = parse_and_grade(benchmark, res["text"], rec)
+            sc_extra.append({
+                "text": res["text"],
+                "total_tokens": res["total_tokens"],
+                "lp_stats": res["lp_stats"],
+                **g,
+            })
 
     # 2. Targeted Multi-Parent Verification ONLY at steps t in {2,3,4,5} where het_nodes[:t] disagree
     ver_sys = (
@@ -223,7 +237,7 @@ async def execute_task_pool(
                 **g,
             }
 
-    total_api = len(het_nodes) + len(sc_extra) + len(ver_results)
+    total_api = len(het_coros) + len(sc_coros) + len(ver_results)
     return {
         "task_id": task_id,
         "role_order": role_order,
@@ -314,6 +328,8 @@ async def run_domain_exp03(
     lam_eval: float,
     concurrency: int,
     seed: int,
+    role_pool: str = "persona",
+    reuse_solo_from: Optional[str] = None,
 ) -> Dict[str, Any]:
     dom_dir = out_dir / benchmark
     dom_dir.mkdir(parents=True, exist_ok=True)
@@ -324,13 +340,18 @@ async def run_domain_exp03(
     )
     c_ref = float(exp02_reexec["c_ref_train32"])
 
-    role_names = sorted(MMLU_ROLES.keys())
+    if role_pool == "cognitive":
+        role_descs = {"Knowlegable Expert": MMLU_ROLES["Knowlegable Expert"], **COGNITIVE_HELPER_ROLES}
+        role_names = ["Knowlegable Expert"] + list(COGNITIVE_HELPER_ROLES.keys())
+    else:
+        role_descs = dict(MMLU_ROLES)
+        role_names = sorted(role_descs.keys())
     role_to_id = {r: i for i, r in enumerate(role_names)}
     id_to_role = {i: r for i, r in enumerate(role_names)}
     anchor_id = role_to_id["Knowlegable Expert"]
 
     encoder = FrozenMiniLMTokenEncoder()
-    raw_role_embs = encoder.encode_role_descriptions([f"{r}: {MMLU_ROLES[r].strip()}" for r in role_names]).cpu()
+    raw_role_embs = encoder.encode_role_descriptions([f"{r}: {role_descs[r].strip()}" for r in role_names]).cpu()
 
     data_path = (
         GDESIGNER_ROOT / "datasets/new_benchmarks/hotpotqa_200.jsonl"
@@ -360,6 +381,17 @@ async def run_domain_exp03(
         task_embs_unit[tid] = F.normalize(mean_emb.unsqueeze(0), p=2, dim=-1).squeeze(0)
         role_orders[tid] = select_orthogonal_role_order(mean_emb, raw_role_embs, anchor_role_id=anchor_id, max_nodes=5)
 
+    # Optional reuse of Solo anchor + SC rollouts from an existing run
+    reuse_pools: Dict[str, Dict[str, Any]] = {}
+    if reuse_solo_from:
+        rp_path = Path(reuse_solo_from) / benchmark / "exec_pools.jsonl"
+        if rp_path.exists():
+            for line in rp_path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    obj = json.loads(line)
+                    reuse_pools[obj["task_id"]] = obj
+            print(f"[{benchmark}] Loaded {len(reuse_pools)} reuse pools (Solo+SC) from {rp_path}", flush=True)
+
     # Crash-safe JSONL cache for train/val/test execution pools
     cache_path = dom_dir / "exec_pools.jsonl"
     pools: Dict[str, Dict[str, Any]] = {}
@@ -370,7 +402,7 @@ async def run_domain_exp03(
                 pools[obj["task_id"]] = obj
 
     pending = [(x, sp) for x, sp in all_split_items if x["task_id"] not in pools]
-    print(f"\n[{benchmark}] Cached pools: {len(pools)}/200 | Pending: {len(pending)}", flush=True)
+    print(f"\n[{benchmark}] ({role_pool}) Cached pools: {len(pools)}/200 | Pending: {len(pending)}", flush=True)
 
     runner = AsyncLogprobLLMRunner(model=llm_name, temperature=0.2, max_tokens=1000, concurrency=concurrency)
     t0 = time.time()
@@ -384,7 +416,9 @@ async def run_domain_exp03(
             rec=x["rec"],
             role_order=role_orders[tid],
             id_to_role=id_to_role,
+            role_descs=role_descs,
             include_sc_extra=(sp == "test"),
+            reuse_pool=reuse_pools.get(tid),
         )
         pool["split"] = sp
         pools[tid] = pool
@@ -608,6 +642,8 @@ async def main_async(args: argparse.Namespace) -> None:
             lam_eval=args.lam,
             concurrency=args.concurrency,
             seed=args.seed,
+            role_pool=args.role_pool,
+            reuse_solo_from=args.reuse_solo_from,
         )
 
     gate: Dict[str, Any] = {}
@@ -673,6 +709,8 @@ def main() -> None:
     parser.add_argument("--lam", type=float, default=0.05)
     parser.add_argument("--concurrency", type=int, default=12)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--role_pool", choices=["persona", "cognitive"], default="persona")
+    parser.add_argument("--reuse_solo_from", type=str, default=None, help="Reuse Solo anchor + SC rollouts from prior out_dir")
     args = parser.parse_args()
     asyncio.run(main_async(args))
 
