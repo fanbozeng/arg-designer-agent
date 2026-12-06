@@ -369,6 +369,26 @@ class TestPrefixMUARG(unittest.TestCase):
         self.assertEqual(tr3["frontier_leaves"], [1, 2])
         self.assertEqual(ans3, "AGG:1,2")
 
+        # (8d) Canonical execution order invariance: [B=1, A=0] vs [A=0, B=1] produce IDENTICAL prompts!
+        log_ba, log_ab = [], []
+
+        def make_rec_ex(log_list):
+            def wf(idx, rid, task, preds):
+                msg = (idx, rid, task, tuple(sorted(preds.items())))
+                log_list.append(("W", msg))
+                return f"out_{idx}_r{rid}"
+
+            def df(task, fouts):
+                msg = (task, tuple(fouts.items()))
+                log_list.append(("D", msg))
+                return "FINAL"
+
+            return FrontierDAGExecutor(wf, df)
+
+        make_rec_ex(log_ba).run(Trajectory(((1, 0), (0, 0))), "same_q")
+        make_rec_ex(log_ab).run(Trajectory(((0, 0), (1, 0))), "same_q")
+        self.assertEqual(log_ba, log_ab)
+
     # 9. TaskId grouped split zero leakage
     def test_task_id_grouped_split_zero_leakage(self):
         items = [{"task_id": f"task_{i}", "graph_idx": j} for i in range(40) for j in range(4)]
