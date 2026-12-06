@@ -24,6 +24,7 @@ from prefix_mu_arg.prefix_tree import (
     PrefixTree,
     bellman_backup,
     prefix_listwise_loss,
+    warm_start_mle_loss,
 )
 
 
@@ -189,31 +190,25 @@ class TestPrefixMUARG(unittest.TestCase):
             best_m = int(torch.argmax(p_m).item())
             self.assertIn(best_m, (1, 2))
 
-        # (4c) Candidate-restricted OOC behavior check:
-        # ref = [STOP:0.01, 00:0.49, 10:0.245, 01:0.245, 11:0.01]; evaluated subset = {STOP, 10, 01}
-        ref_joint = torch.tensor([0.01, 0.49, 0.245, 0.245, 0.01])
-        sub_idx = [0, 2, 3]
-        sub_target = torch.tensor([0.02, 0.49, 0.49])
-        p_sub = ref_joint[sub_idx] / ref_joint[sub_idx].sum()
-        kl_sub = float((sub_target * (torch.log(sub_target) - torch.log(p_sub))).sum().item())
-        self.assertAlmostEqual(kl_sub, 0.0, places=6)
-        self.assertEqual(int(torch.argmax(ref_joint).item()), 1)
-
-        # (4d) Genuine greedy_decode test on counterexample: STOP=0.40, (r=0, m=1)=0.31, (r=0, m=2)=0.29
-        # Marginal role prob is 0.60 > 0.40, yet PrefixMUARGModel.greedy_decode MUST stop at N=1!
+        # (4c) Genuine greedy_decode test at t=2 (2 predecessors, 2^2=4 masks):
+        # STOP=0.40, (r=0, m=1)=0.31, (r=0, m=2)=0.29 -> marginal role=0.60 > 0.40, yet joint greedy MUST stop at N=2!
         m_gd = PrefixMUARGModel(d_input=16, d_model=32, max_nodes=5)
         m_gd.eval()
 
         def fake_step_dist(ctx_, prefix_roles_, prefix_edges_, disable_reverse_msg=False):
-            if len(prefix_roles_) == 0:
+            t_cur = len(prefix_roles_)
+            if t_cur == 0:
                 return torch.tensor([1.0]), None
+            if t_cur == 1:
+                return torch.tensor([0.95, 0.05]), torch.tensor([[0.0, 1.0]])  # 2^1 = 2 masks
+            # t_cur == 2: 2^2 = 4 masks
             node_p = torch.tensor([0.60, 0.40])  # [role 0 marginal=0.60, STOP=0.40]
             mask_p = torch.tensor([[0.0, 0.31 / 0.60, 0.29 / 0.60, 0.0]])  # joint: 0.31, 0.29
             return node_p, mask_p
 
         m_gd.step_distributions = fake_step_dist  # type: ignore[method-assign]
         traj_gd = m_gd.greedy_decode(h_bi, mx_bi, roles_bi, lam=0.05)
-        self.assertEqual(traj_gd.num_nodes, 1)
+        self.assertEqual(traj_gd.num_nodes, 2)
 
     # 5. Zero-initialized LambdaAdaLN identity across distinct lambdas
     def test_zero_init_adaln_identity(self):
@@ -337,6 +332,12 @@ class TestPrefixMUARG(unittest.TestCase):
             t_max.add_prefix(m2, (0, 1), score=1.0, cost=0.3)
         self.assertEqual(t_max.nodes[m2].status, NodeStatus.MAX_NODES)
 
+        # (7e) Warm-Start decision-step normalized MLE loss check: D(tau) = 2*N - 1 + I[N < max_nodes]
+        traj_3 = Trajectory(((0, 0), (1, 1), (0, 2)))  # N=3 < max_nodes=5 -> D=6
+        ws_loss = float(warm_start_mle_loss(m_sw, h_tok, m_x, roles, traj_3, lam=0.05).item())
+        raw_lp = float(m_sw.trajectory_log_prob(h_tok, m_x, roles, traj_3, lam=0.05).item())
+        self.assertAlmostEqual(ws_loss, -raw_lp / 6.0, places=6)
+
     # 8. Frontier-leaf-only decision wiring & N=1 Solo Bypass
     def test_frontier_leaf_decision_wiring(self):
         decision_calls = []
@@ -383,6 +384,7 @@ class TestPrefixMUARG(unittest.TestCase):
         forbidden = {"gold", "answer", "reward", "score", "cost", "is_correct", "tokens", "tree", "y"}
         inference_chain = [
             PrefixMUARGModel.greedy_decode,
+            PrefixMUARGModel.greedy_decode_text,
             PrefixMUARGModel.encode_context,
             PrefixMUARGModel.step_distributions,
             FDAGNNEncoder.forward,

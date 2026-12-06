@@ -508,6 +508,11 @@ class PrefixMUARGModel(nn.Module):
                 prefix_roles.append(r0)
             else:
                 assert mask_probs is not None
+                expected_masks = 1 << t
+                if mask_probs.shape[1] != expected_masks:
+                    raise ValueError(
+                        f"mask_probs has {mask_probs.shape[1]} masks at step t={t}, expected {expected_masks}."
+                    )
                 stop_p = float(node_probs[R].item())
                 joint_probs = node_probs[:R].unsqueeze(-1) * mask_probs  # [R, 2^t]
                 best_flat = int(torch.argmax(joint_probs).item())
@@ -521,6 +526,18 @@ class PrefixMUARGModel(nn.Module):
                 _append_mask_edges(prefix_edges, t, best_m)
 
         return Trajectory(tuple(steps))
+
+    @torch.no_grad()
+    def greedy_decode_text(
+        self,
+        task_text: str,
+        lam: float,
+        encoder: "FrozenMiniLMTokenEncoder",
+        raw_role_embs: torch.Tensor,
+    ) -> Trajectory:
+        """End-to-end text-to-DAG inference entry (zero access to gold/reward/cost)."""
+        h_tok, m_x = encoder.encode_task_tokens(task_text, device=raw_role_embs.device)
+        return self.greedy_decode(h_tok, m_x, raw_role_embs, lam)
 
     @staticmethod
     def step_joint_kl(
@@ -543,3 +560,52 @@ class PrefixMUARGModel(nn.Module):
         q_m = mask_probs_q.clamp(min=eps)
         kl_mask_per_role = (p_m * (torch.log(p_m) - torch.log(q_m))).sum(dim=-1)  # [R]
         return kl_node + (node_probs_p[:R] * kl_mask_per_role).sum()
+
+
+class FrozenMiniLMTokenEncoder:
+    """Frozen all-MiniLM-L6-v2 extractor returning pre-pooling token states H_tok [L_x, 384] and mask."""
+
+    def __init__(self, model_name: str = "sentence-transformers/all-MiniLM-L6-v2", max_length: int = 256):
+        self.model_name = model_name
+        self.max_length = max_length
+        self._st_model = None
+
+    def _ensure_loaded(self) -> None:
+        if self._st_model is None:
+            from sentence_transformers import SentenceTransformer
+
+            self._st_model = SentenceTransformer(self.model_name)
+            self._st_model.eval()
+
+    @torch.no_grad()
+    def encode_task_tokens(
+        self, task_text: str, device: Optional[torch.device] = None
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Return pre-pooling token hidden states [L_x, 384] and attention mask [L_x]."""
+        self._ensure_loaded()
+        assert self._st_model is not None
+        tokenizer = self._st_model.tokenizer
+        transformer = self._st_model[0].auto_model
+        dev = device or next(transformer.parameters()).device
+        encoded = tokenizer(
+            task_text,
+            return_tensors="pt",
+            truncation=True,
+            max_length=self.max_length,
+            padding=False,
+        )
+        encoded = {k: v.to(next(transformer.parameters()).device) for k, v in encoded.items()}
+        outputs = transformer(**encoded)
+        h_tok = outputs.last_hidden_state.squeeze(0).to(dev)  # [L_x, 384]
+        m_x = encoded["attention_mask"].squeeze(0).float().to(dev)  # [L_x]
+        return h_tok, m_x
+
+    @torch.no_grad()
+    def encode_role_descriptions(
+        self, role_descriptions: Sequence[str], device: Optional[torch.device] = None
+    ) -> torch.Tensor:
+        """Encode role description texts -> [R, 384] frozen embeddings."""
+        self._ensure_loaded()
+        assert self._st_model is not None
+        embs = self._st_model.encode(list(role_descriptions), convert_to_tensor=True)
+        return embs.to(device) if device is not None else embs

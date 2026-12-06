@@ -113,30 +113,26 @@ class PrefixTree:
         return out
 
 
-def _backup_children(
-    node: PrefixNode,
-    v_star: Dict[TrajectoryKey, float],
-    q_star: Dict[TrajectoryKey, Dict[StepAction, float]],
-    best_terminal_traj: Dict[TrajectoryKey, Dict[StepAction, TrajectoryKey]],
-    q_map: Dict[StepAction, float],
-    term_map: Dict[StepAction, TrajectoryKey],
-    best_v: float,
-) -> float:
-    for act, child_key in node.children.items():
-        val = v_star[child_key]
-        q_map[act] = val
-        c_best_act = max(q_star[child_key].items(), key=lambda kv: kv[1])[0]
-        term_map[act] = best_terminal_traj[child_key][c_best_act]
-        if val > best_v:
-            best_v = val
-    return best_v
-
-
 def bellman_backup(tree: PrefixTree, lam: float) -> BellmanResult:
     """Exact bottom-up finite-horizon Bellman backup preserving winning terminal trajectories."""
     v_star: Dict[TrajectoryKey, float] = {}
     q_star: Dict[TrajectoryKey, Dict[StepAction, float]] = {}
     best_terminal_traj: Dict[TrajectoryKey, Dict[StepAction, TrajectoryKey]] = {}
+
+    def _backup_children(
+        node: PrefixNode,
+        q_map: Dict[StepAction, float],
+        term_map: Dict[StepAction, TrajectoryKey],
+        best_v: float,
+    ) -> float:
+        for act, child_key in node.children.items():
+            val = v_star[child_key]
+            q_map[act] = val
+            c_best_act = max(q_star[child_key].items(), key=lambda kv: kv[1])[0]
+            term_map[act] = best_terminal_traj[child_key][c_best_act]
+            if val > best_v:
+                best_v = val
+        return best_v
 
     sorted_keys = sorted(tree.nodes.keys(), key=len, reverse=True)
 
@@ -145,7 +141,7 @@ def bellman_backup(tree: PrefixTree, lam: float) -> BellmanResult:
         if len(key) == 0:
             q_map: Dict[StepAction, float] = {}
             term_map: Dict[StepAction, TrajectoryKey] = {}
-            best_v = _backup_children(node, v_star, q_star, best_terminal_traj, q_map, term_map, -float("inf"))
+            best_v = _backup_children(node, q_map, term_map, -float("inf"))
             q_star[key] = q_map
             best_terminal_traj[key] = term_map
             v_star[key] = best_v if node.children else 0.0
@@ -158,13 +154,31 @@ def bellman_backup(tree: PrefixTree, lam: float) -> BellmanResult:
         best_v = v_stop
 
         if node.status == NodeStatus.EXPANDED and len(node.children) > 0:
-            best_v = _backup_children(node, v_star, q_star, best_terminal_traj, q_map, term_map, best_v)
+            best_v = _backup_children(node, q_map, term_map, best_v)
 
         v_star[key] = best_v
         q_star[key] = q_map
         best_terminal_traj[key] = term_map
 
     return BellmanResult(v_star=v_star, q_star=q_star, best_terminal_traj=best_terminal_traj)
+
+
+def warm_start_mle_loss(
+    model: PrefixMUARGModel,
+    h_tok: torch.Tensor,
+    m_x: torch.Tensor,
+    raw_role_embs: torch.Tensor,
+    best_traj: Trajectory,
+    lam: float,
+) -> torch.Tensor:
+    """Decision-step normalized Warm-Start NLL: -log pi_theta(tau | x, lam) / D(tau).
+
+    D(tau) = 2*N - 1 + I[N < max_nodes] (N node choices + (N-1) mask choices + STOP if N < max_nodes).
+    """
+    n = best_traj.num_nodes
+    num_decisions = 2 * n - 1 + (1 if n < model.max_nodes else 0)
+    log_p = model.trajectory_log_prob(h_tok, m_x, raw_role_embs, best_traj, lam)
+    return -log_p / float(num_decisions)
 
 
 def prefix_listwise_loss(
