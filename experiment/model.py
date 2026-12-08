@@ -11,6 +11,7 @@ import torch.nn.functional as F
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 from torch.utils.data._utils.collate import default_collate as collate
 import random
+from prefix_mu_arg.model import FDAGNNEncoder, OrthoCovModule
 
 EPS = 1e-9
 
@@ -330,6 +331,31 @@ class ARGDesigner(nn.Module):
             batch_first=True
         )
 
+        # Module 1 (Optional): Structure-Aware Prefix DAG Encoder (F-DAGNN + OrthoCov)
+        self.use_struct_dec = bool(getattr(args, 'use_struct_dec', False))
+        if self.use_struct_dec:
+            d_struct = int(getattr(args, 'struct_d_model', 64))
+            self.d_struct = d_struct
+            self.struct_node_proj = nn.Linear(self.embedding_dim, d_struct)
+            self.struct_task_proj = nn.Linear(self.embedding_dim, d_struct)
+            self.struct_gnn = FDAGNNEncoder(
+                d_model=d_struct,
+                max_nodes=max(10, int(data_statistics.get("max_num_nodes", 10))),
+                num_layers=1,
+            )
+            self.struct_orthocov = OrthoCovModule(d_model=d_struct, eta=1e-3)
+            self.struct_drop = nn.Dropout(0.2)
+            self.struct_out_proj = nn.Sequential(
+                nn.Linear(d_struct * 3 + 1, self.embedding_dim),
+                nn.LayerNorm(self.embedding_dim),
+                nn.GELU(),
+                nn.Dropout(0.2),
+                nn.Linear(self.embedding_dim, self.embedding_dim),
+            )
+            # Small-scale residual init for low-variance structural refinement with immediate step-1 gradients
+            nn.init.normal_(self.struct_out_proj[-1].weight, mean=0.0, std=0.01)
+            nn.init.zeros_(self.struct_out_proj[-1].bias)
+
         self.task_node_attention = nn.Sequential(
             nn.Linear(self.embedding_dim * 2, self.embedding_dim),
             nn.Tanh(),
@@ -406,6 +432,32 @@ class ARGDesigner(nn.Module):
             print(f"Warning: role '{role}' not found, using default '{default_role}'")
         return 0
 
+    def _extract_prefix_edges_from_x(self, x_row: torch.Tensor, prefix_len: int):
+        """Extract directed prefix edges (u, v) with 0 <= u < v < prefix_len from encoded adj matrix."""
+        edges = []
+        len_nv = self.len_node_vec
+        len_ev = self.len_edge_vec
+        max_k = self.num_nodes_to_consider
+        for v in range(1, prefix_len):
+            for dist in range(min(v, max_k)):
+                if x_row[v, len_nv + dist * len_ev].item() > 0.5:
+                    u = v - dist - 1
+                    if 0 <= u < v:
+                        edges.append((u, v))
+        return edges
+
+    def _aggregate_prefix_struct(self, prev_embs: torch.Tensor, prefix_edges, t_emb: torch.Tensor) -> torch.Tensor:
+        """Module 1: Bidirectional F-DAGNN + OrthoCov residual aggregation over partial DAG G_{<i}."""
+        base_anchor = prev_embs.mean(dim=0)
+        x_nodes = self.struct_drop(self.struct_node_proj(prev_embs))  # [i, d_struct]
+        z_0 = self.struct_task_proj(t_emb)  # [d_struct]
+        c_zero = torch.zeros(self.d_struct, device=prev_embs.device, dtype=prev_embs.dtype)
+        _, g_bar, f_bar, _ = self.struct_gnn(x_nodes, prefix_edges, c_zero)
+        r_rem = self.struct_orthocov.orthogonal_residual_vecs(z_0.unsqueeze(0), x_nodes).squeeze(0)
+        delta_t = torch.linalg.norm(r_rem) / (torch.linalg.norm(z_0) + 1e-8)
+        fused = torch.cat([g_bar, f_bar, r_rem, delta_t.unsqueeze(0)], dim=-1)
+        return base_anchor + self.struct_out_proj(fused)
+
     def forward(self, batch_graphs, task_embedding=None):
         batch_size = len(batch_graphs)
         role_accuracy = 0.0
@@ -444,9 +496,15 @@ class ARGDesigner(nn.Module):
             for i in range(1, x_len[b].item()):
                 prev_embs = role_embeddings[b, :i, :]
                 if prev_embs.size(0) > 0:
-                    _, h_agg = self.prev_nodes_aggregator(prev_embs.unsqueeze(0))
-                    h_node = h_agg.squeeze(0).squeeze(0)
-                    t_emb = task_embedding[b] if task_embedding is not None else torch.zeros_like(h_node)
+                    t_emb = task_embedding[b] if task_embedding is not None else torch.zeros(
+                        self.embedding_dim, device=prev_embs.device, dtype=prev_embs.dtype
+                    )
+                    if self.use_struct_dec:
+                        prefix_edges = self._extract_prefix_edges_from_x(x[b], i)
+                        h_node = self._aggregate_prefix_struct(prev_embs, prefix_edges, t_emb)
+                    else:
+                        _, h_agg = self.prev_nodes_aggregator(prev_embs.unsqueeze(0))
+                        h_node = h_agg.squeeze(0).squeeze(0)
                     gate = torch.sigmoid(torch.sum(h_node * t_emb) / self.embedding_dim)
                     if hasattr(self, 'ablation_variant') and self.ablation_variant:
                         if self.ablation_variant == 'no_task':
@@ -478,54 +536,57 @@ class ARGDesigner(nn.Module):
         x_pred_node = torch.matmul(x_pred_node, role_embedding.t())
         x_pred_node = torch.softmax(x_pred_node, dim=-1)
         x_len = x_len.cpu()
-        edge_mat_packed = pack_padded_sequence(
-            x[:, :, len_node_vec: min(x_len_max - 1, num_nodes_to_consider) * len_edge_vec + len_node_vec],
-            x_len, batch_first=True)
-        edge_mat, edge_batch_size = edge_mat_packed.data, edge_mat_packed.batch_sizes
 
-        idx = torch.arange(edge_mat.size(0)-1, -1, -1, device=self.args.device)
-        edge_mat = edge_mat.index_select(0, idx)
-        edge_mat = edge_mat.view(edge_mat.size(0), min(x_len_max - 1, num_nodes_to_consider), len_edge_vec)
-        edge_level_input = torch.cat((
-            torch.zeros(sum(x_len), 1, len_edge_vec, device=self.args.device),
-            edge_mat
-        ), dim=1)
-        edge_level_input[:, 0, len_edge_vec - 2] = 1
+        has_any_edges = int(x_len_max) > 1
+        if has_any_edges:
+            edge_mat_packed = pack_padded_sequence(
+                x[:, :, len_node_vec: min(x_len_max - 1, num_nodes_to_consider) * len_edge_vec + len_node_vec],
+                x_len, batch_first=True)
+            edge_mat, edge_batch_size = edge_mat_packed.data, edge_mat_packed.batch_sizes
 
-        x_edge_len = []
-        x_edge_len_bin = torch.bincount(x_len)
-        for i in range(len(x_edge_len_bin) - 1, 0, -1):
-            count_temp = torch.sum(x_edge_len_bin[i:]).item()
-            x_edge_len.extend([min(i, num_nodes_to_consider + 1)] * count_temp)
-        x_edge_len = torch.tensor(x_edge_len, device=self.args.device)
+            idx = torch.arange(edge_mat.size(0)-1, -1, -1, device=self.args.device)
+            edge_mat = edge_mat.index_select(0, idx)
+            edge_mat = edge_mat.view(edge_mat.size(0), min(x_len_max - 1, num_nodes_to_consider), len_edge_vec)
+            edge_level_input = torch.cat((
+                torch.zeros(sum(x_len), 1, len_edge_vec, device=self.args.device),
+                edge_mat
+            ), dim=1)
+            edge_level_input[:, 0, len_edge_vec - 2] = 1
 
-        hidden_edge = self.embedding_node_to_edge(node_level_output[:, :-1, :])
-        hidden_edge = pack_padded_sequence(hidden_edge, x_len, batch_first=True).data
-        hidden_edge = hidden_edge.index_select(0, idx)
-        x_edge_len = x_edge_len.cpu()
-        h_edge = hidden_edge.unsqueeze(0)
+            x_edge_len = []
+            x_edge_len_bin = torch.bincount(x_len)
+            for i in range(len(x_edge_len_bin) - 1, 0, -1):
+                count_temp = torch.sum(x_edge_len_bin[i:]).item()
+                x_edge_len.extend([min(i, num_nodes_to_consider + 1)] * count_temp)
+            x_edge_len = torch.tensor(x_edge_len, device=self.args.device)
 
-        edge_level_input = self.edge_project(edge_level_input)
-        edge_level_output, _ = self.edge_gru(edge_level_input, h_edge)
+            hidden_edge = self.embedding_node_to_edge(node_level_output[:, :-1, :])
+            hidden_edge = pack_padded_sequence(hidden_edge, x_len, batch_first=True).data
+            hidden_edge = hidden_edge.index_select(0, idx)
+            x_edge_len = x_edge_len.cpu()
+            h_edge = hidden_edge.unsqueeze(0)
 
-        x_pred_edge = self.output_edge(edge_level_output)
+            edge_level_input = self.edge_project(edge_level_input)
+            edge_level_output, _ = self.edge_gru(edge_level_input, h_edge)
+
+            x_pred_edge = self.output_edge(edge_level_output)
+            x_pred_edge = pack_padded_sequence(x_pred_edge, x_edge_len, batch_first=True)
+            x_pred_edge, _ = pad_packed_sequence(x_pred_edge, batch_first=True)
+
+            x_edge = torch.cat((
+                edge_mat,
+                torch.zeros(sum(x_len), 1, len_edge_vec, device=self.args.device)
+            ), dim=1)
+            x_edge[torch.arange(sum(x_len)), x_edge_len - 1, len_edge_vec - 1] = 1
 
         x_pred_node = pack_padded_sequence(x_pred_node, x_len + 1, batch_first=True)
         x_pred_node, _ = pad_packed_sequence(x_pred_node, batch_first=True)
-        x_pred_edge = pack_padded_sequence(x_pred_edge, x_edge_len, batch_first=True)
-        x_pred_edge, _ = pad_packed_sequence(x_pred_edge, batch_first=True)
 
         x_node = torch.cat((
             x[:, :, :len_node_vec],
             torch.zeros(batch_size, 1, len_node_vec, device=self.args.device)
         ), dim=1)
         x_node[torch.arange(batch_size), x_len, len_node_vec - 1] = 1
-
-        x_edge = torch.cat((
-            edge_mat,
-            torch.zeros(sum(x_len), 1, len_edge_vec, device=self.args.device)
-        ), dim=1)
-        x_edge[torch.arange(sum(x_len)), x_edge_len - 1, len_edge_vec - 1] = 1
 
         batch_accuracies = []
         for b in range(batch_size):
@@ -545,17 +606,20 @@ class ARGDesigner(nn.Module):
             role_accuracy = sum(batch_accuracies) / len(batch_accuracies)
 
         loss_node = F.binary_cross_entropy(x_pred_node, x_node, reduction='none')
-        loss_edge = F.binary_cross_entropy(x_pred_edge, x_edge, reduction='none')
         loss_node = loss_node.sum(dim=[1, 2])
 
-        edge_batch_size_cum = torch.cat([torch.tensor([0], device=self.args.device),
-                                         torch.cumsum(edge_batch_size, dim=0).to(self.args.device)])
-        edge_indices = [(edge_batch_size_cum + shift)[:length]
-                        for shift, length in enumerate(x_len)]
-        loss_edge = torch.cat([
-            loss_edge.index_select(0, indices).sum().view(1)
-            for indices in edge_indices
-        ])
+        if has_any_edges:
+            loss_edge = F.binary_cross_entropy(x_pred_edge, x_edge, reduction='none')
+            edge_batch_size_cum = torch.cat([torch.tensor([0], device=self.args.device),
+                                             torch.cumsum(edge_batch_size, dim=0).to(self.args.device)])
+            edge_indices = [(edge_batch_size_cum + shift)[:length]
+                            for shift, length in enumerate(x_len)]
+            loss_edge = torch.cat([
+                loss_edge.index_select(0, indices).sum().view(1)
+                for indices in edge_indices
+            ])
+        else:
+            loss_edge = torch.zeros_like(loss_node)
 
         alpha = 0.2
         loss = alpha * loss_node + (1 - alpha) * loss_edge
@@ -632,10 +696,26 @@ class ARGDesigner(nn.Module):
                 current_node_input = torch.zeros(batch_size, 1, feature_len, device=self.args.device)
                 if i > 0:
                     for b in range(batch_size):
+                        if finished_flags[b]:
+                            continue
                         prev_embs = torch.stack(node_embeddings[b], dim=0)
-                        _, h_agg = self.prev_nodes_aggregator(prev_embs.unsqueeze(0))
-                        h_node_hist = h_agg.squeeze(0).squeeze(0)
-                        t_emb = t_proc[b] if task_embedding is not None else torch.zeros_like(h_node_hist)
+                        t_emb = (
+                            (t_proc[b] if t_proc.dim() == 2 else t_proc)
+                            if task_embedding is not None
+                            else torch.zeros(self.embedding_dim, device=prev_embs.device, dtype=prev_embs.dtype)
+                        )
+                        if self.use_struct_dec:
+                            prefix_edges = []
+                            for v_idx in range(1, len(node_embeddings[b])):
+                                for j_idx in range(min(self.num_nodes_to_consider, v_idx)):
+                                    if x_pred_edge[b, v_idx, j_idx] == HAS_EDGE_TOKEN:
+                                        u_idx = v_idx - j_idx - 1
+                                        if 0 <= u_idx < v_idx:
+                                            prefix_edges.append((u_idx, v_idx))
+                            h_node_hist = self._aggregate_prefix_struct(prev_embs, prefix_edges, t_emb)
+                        else:
+                            _, h_agg = self.prev_nodes_aggregator(prev_embs.unsqueeze(0))
+                            h_node_hist = h_agg.squeeze(0).squeeze(0)
                         gate = torch.sigmoid(torch.sum(h_node_hist * t_emb) / self.embedding_dim)
                         if getattr(self, 'ablation_variant', None) == 'no_task':
                             gate = torch.zeros_like(gate)
