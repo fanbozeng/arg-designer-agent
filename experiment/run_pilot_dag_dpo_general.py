@@ -279,6 +279,7 @@ async def main() -> None:
     parser.add_argument("--min_nodes", type=int, default=2)
     parser.add_argument("--lam", type=float, default=0.05)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--out_tag", default="pilot")
     args = parser.parse_args()
 
     os.environ["LLM_TEMPERATURE"] = "1.0"
@@ -312,6 +313,11 @@ async def main() -> None:
     cands_by_task = await collect_cold_start_pool(
         args.benchmark, cfg, train_data, sentence_model, role_emb_map, work_dir / "cold_start_pool.pt"
     )
+    if args.min_nodes > 1:
+        cands_by_task = {
+            tid: [c for c in cs if c.graph.number_of_nodes() >= args.min_nodes]
+            for tid, cs in cands_by_task.items()
+        }
     pos_cands, pref_pairs, c_ref = build_preference_pairs(
         cands_by_task, lam=args.lam, min_margin=0.015, max_pairs_per_task=6
     )
@@ -407,7 +413,7 @@ async def main() -> None:
         "n_eval": len(eval_data),
         "results": eval_results,
     }
-    out_path = work_dir / f"pilot_summary_min{args.min_nodes}.json"
+    out_path = work_dir / f"{args.out_tag}_summary_min{args.min_nodes}.json"
     out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"\n================ {args.benchmark.upper()} 4-ROW ABLATION SUMMARY ================", flush=True)
