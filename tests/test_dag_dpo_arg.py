@@ -12,7 +12,13 @@ import numpy as np
 import torch
 
 from experiment.model import ARGDesigner
-from experiment.train_dag_dpo import GraphCandidate, build_preference_pairs, train_dag_dpo
+from experiment.train_dag_dpo import (
+    GraphCandidate,
+    augment_dag_topological_orders,
+    build_preference_pairs,
+    run_5fold_cv_select,
+    train_dag_dpo,
+)
 
 
 def _make_dummy_args(tmp_path: Path, use_struct_dec: bool) -> Tuple[SimpleNamespace, dict, dict]:
@@ -146,3 +152,56 @@ def test_module2_preference_pairs_and_four_ablations(tmp_path: Path):
         if use_m2:
             assert "dpo_final" in res
             assert res["dpo_final"]["pair_acc"] >= 0.75, f"DPO failed to separate pos/neg: {res}"
+
+
+def test_tier1_lexicographic_dpop_dag_aug_and_5fold_cv(tmp_path: Path):
+    """Verify Tier 1: DAG permutation augmentation, 10:1 lexicographic weighting, DPOP, and 5-fold CV."""
+    args, stats, embs = _make_dummy_args(tmp_path, use_struct_dec=True)
+
+    # 1. DAG topological-order augmentation: Star-4 has 3 parallel leaves -> 3! = 6 valid orders
+    g_star = _make_graph(["RoleA", "RoleB", "RoleC", "RoleD"], [(0, 1), (0, 2), (0, 3)], embs)
+    augs = augment_dag_topological_orders(g_star, max_perms=3, seed=42)
+    assert len(augs) == 3
+    for h in augs:
+        assert h.number_of_nodes() == 4 and h.number_of_edges() == 3
+        assert all(u < v for u, v in h.edges())
+        assert nx.is_directed_acyclic_graph(h)
+
+    # Pure chain has only 1 valid order -> should NOT artificially duplicate
+    g_chain = _make_graph(["RoleA", "RoleB", "RoleC"], [(0, 1), (1, 2)], embs)
+    assert len(augment_dag_topological_orders(g_chain, max_perms=3, seed=42)) == 1
+
+    # 2. Lexicographic 10:1 main/aux weighting + DPOP + 5-fold CV
+    g_compact = _make_graph(["RoleA", "RoleB"], [(0, 1)], embs)
+    g_wrong = _make_graph(["RoleC", "RoleD", "RoleC"], [(0, 1), (1, 2)], embs)
+    cands_by_task = {}
+    for i in range(10):
+        t_emb = torch.randn(384)
+        cands_by_task[f"task_{i}"] = [
+            GraphCandidate(f"task_{i}", g_compact, t_emb, score=1.0, total_tokens=500),
+            GraphCandidate(f"task_{i}", g_star, t_emb, score=1.0, total_tokens=2000),
+            GraphCandidate(f"task_{i}", g_wrong, t_emb, score=0.0, total_tokens=1500),
+        ]
+
+    pos_cands, pairs, _ = build_preference_pairs(
+        cands_by_task, lam=0.05, min_margin=0.02, lexicographic=True, w_main=1.0, w_aux=0.1, dag_aug_perms=3
+    )
+    corr_ws = [p.weight for p in pairs if p.pair_type == "correctness"]
+    pars_ws = [p.weight for p in pairs if p.pair_type == "parsimony"]
+    assert corr_ws and pars_ws
+    assert min(corr_ws) >= 0.5 and max(pars_ws) <= 0.1 + 1e-6, f"Bad lex weights: {corr_ws[:3]} vs {pars_ws[:3]}"
+
+    # 3. 5-fold CV selects valid hyperparameters without errors
+    cv = run_5fold_cv_select(
+        cands_by_task,
+        model_factory=lambda: ARGDesigner(args, dict(stats)),
+        hparam_grid=[{"beta": 0.15, "lr_dpo": 1e-4, "lam_pop": 0.3}],
+        eval_epochs=(2, 4),
+        n_folds=5,
+        lexicographic=True,
+        dag_aug_perms=2,
+        sft_epochs=3,
+        seed=42,
+    )
+    assert "best" in cv and cv["best"]
+    assert "val_chosen_delta" in cv["best"] and "val_main_acc" in cv["best"]
