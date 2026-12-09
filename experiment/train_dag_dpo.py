@@ -192,7 +192,10 @@ def build_preference_pairs(
                 ptype = "correctness" if (score_gap > 1e-6) else "parsimony"
                 w = float(max(0.1, min(1.5, gap)))
 
-            # Attach augmented positive topological variants when available
+            # Attach augmented positive topological variants with 1/K weight normalization
+            # so multi-branch graphs (e.g. Star-4) are not over-weighted relative to chains.
+            k_aug = max(1, len(pos_aug_graphs))
+            w_norm = float(w) / float(k_aug)
             for g_pos_var in pos_aug_graphs:
                 task_pairs.append(
                     GraphPreferencePair(
@@ -200,7 +203,7 @@ def build_preference_pairs(
                         pos_graph=g_pos_var,
                         neg_graph=cand.graph,
                         task_embedding=best_pos.task_embedding,
-                        weight=w,
+                        weight=w_norm,
                         utility_gap=max(gap, score_gap),
                         pair_type=ptype,
                     )
