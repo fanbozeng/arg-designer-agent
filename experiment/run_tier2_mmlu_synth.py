@@ -339,6 +339,9 @@ async def main() -> None:
     a.use_struct_dec = True
     a.struct_d_model = 64
     stats = {"max_num_nodes": 5, "min_num_nodes": 2, "num_node_labels": len(role_to_id) + 2, "num_edge_labels": 1, "agent_nums": 4}
+    # Seed before construction as well as inside train_dag_dpo: initialization
+    # happens before the trainer's own seed reset.
+    torch.manual_seed(42)
     model = ARGDesigner(a, stats)
 
     tr_stats = train_dag_dpo(
@@ -346,21 +349,39 @@ async def main() -> None:
         pos_cands,
         pref_pairs,
         use_graph_dpo=True,
-        sft_epochs=25,
+        sft_epochs=5,
         dpo_epochs=10,
-        lr_sft=1e-3,
+        lr_sft=3e-4,
         lr_dpo=5e-5,
         beta=0.15,
         alpha_dpo=1.0,
+        alpha_mle=0.1,
         lam_pop=0.5,
         batch_size=8,
         seed=42,
         verbose=True,
     )
 
+    # Keep the exact locally trained policy so zero-API decoder diagnostics can
+    # inspect its probabilities without retraining or repeating the benchmark.
+    checkpoint_path = out_dir / "v2_model_checkpoint.pt"
+    torch.save({
+        "model_state_dict": model.state_dict(),
+        "args": vars(a),
+        "data_statistics": stats,
+        "role_mapping": role_to_id,
+        "id_to_role": id_to_role,
+        "train_stats": tr_stats,
+    }, checkpoint_path)
+
     # 4. Evaluate on all 160 MMLU-Pro test tasks
-    ev_out = await eval_variant(b, cfg, "Full-v2 (Tier 1+2: Synth+Decontam)", model, eval_data, sentence_model)
+    per_task_path = out_dir / "v2_per_task_predictions.json"
+    ev_out = await eval_variant(
+        b, cfg, "Full-v2 (Tier 1+2: Synth+Decontam)", model, eval_data, sentence_model,
+        per_task_out_path=per_task_path,
+    )
     ev_out["train_stats"] = tr_stats
+    ev_out["checkpoint_path"] = str(checkpoint_path)
 
     summary = {
         "benchmark": b,
