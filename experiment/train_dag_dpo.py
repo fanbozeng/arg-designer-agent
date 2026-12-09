@@ -238,6 +238,7 @@ def compute_cost_aware_dpo_loss(
     alpha_mle: float = 0.1,
     dpo_pair_types: Optional[set[str]] = None,
     mle_pair_types: Optional[set[str]] = None,
+    loss_normalization: str = "weight_sum",
 ) -> Tuple[torch.Tensor, Dict[str, float]]:
     """Compute weighted MLE anchoring plus weighted DPOP-cDPO on a pair batch."""
     pos_graphs = [p.pos_graph for p in pairs_batch]
@@ -273,8 +274,15 @@ def compute_cost_aware_dpo_loss(
     )
     dpo_weights = weights * dpo_mask
     mle_weights = weights * mle_mask
-    loss_dpo = (dpo_weights * dpo_per_pair).sum() / dpo_weights.sum().clamp(min=1e-6)
-    loss_mle = (mle_weights * -pos_logp).sum() / mle_weights.sum().clamp(min=1e-6)
+    if loss_normalization == "weight_sum":
+        dpo_denominator = dpo_weights.sum().clamp(min=1e-6)
+        mle_denominator = mle_weights.sum().clamp(min=1e-6)
+    elif loss_normalization == "batch_size":
+        dpo_denominator = mle_denominator = float(max(len(pairs_batch), 1))
+    else:
+        raise ValueError(f"Unsupported loss normalization: {loss_normalization}")
+    loss_dpo = (dpo_weights * dpo_per_pair).sum() / dpo_denominator
+    loss_mle = (mle_weights * -pos_logp).sum() / mle_denominator
     total_loss = alpha_mle * loss_mle + alpha_dpo * loss_dpo
 
     raw_margin = pos_diff - neg_diff
@@ -316,6 +324,7 @@ def evaluate_dpo_on_val_pairs(
     alpha_mle: float = 0.1,
     dpo_pair_types: Optional[set[str]] = None,
     mle_pair_types: Optional[set[str]] = None,
+    loss_normalization: str = "weight_sum",
 ) -> Dict[str, float]:
     """Zero-API validation diagnostics: pair_acc, main_pair_acc, chosen_logp_delta, val_loss."""
     if not val_pairs:
@@ -323,12 +332,12 @@ def evaluate_dpo_on_val_pairs(
     model.eval()
     ref_model.eval()
     _, m = compute_cost_aware_dpo_loss(
-        model, ref_model, val_pairs, device=device, beta=beta, alpha_dpo=alpha_dpo, lam_pop=lam_pop, label_smoothing=label_smoothing, alpha_mle=alpha_mle, dpo_pair_types=dpo_pair_types, mle_pair_types=mle_pair_types
+        model, ref_model, val_pairs, device=device, beta=beta, alpha_dpo=alpha_dpo, lam_pop=lam_pop, label_smoothing=label_smoothing, alpha_mle=alpha_mle, dpo_pair_types=dpo_pair_types, mle_pair_types=mle_pair_types, loss_normalization=loss_normalization
     )
     main_pairs = [p for p in val_pairs if p.pair_type == "correctness"]
     if main_pairs:
         _, mm = compute_cost_aware_dpo_loss(
-            model, ref_model, main_pairs, device=device, beta=beta, alpha_dpo=alpha_dpo, lam_pop=lam_pop, label_smoothing=label_smoothing, alpha_mle=alpha_mle, dpo_pair_types=dpo_pair_types, mle_pair_types=mle_pair_types
+            model, ref_model, main_pairs, device=device, beta=beta, alpha_dpo=alpha_dpo, lam_pop=lam_pop, label_smoothing=label_smoothing, alpha_mle=alpha_mle, dpo_pair_types=dpo_pair_types, mle_pair_types=mle_pair_types, loss_normalization=loss_normalization
         )
         main_acc = mm["pair_acc"]
         main_chosen_delta = mm["chosen_logp_delta"]
@@ -368,6 +377,8 @@ def train_dag_dpo(
     dpo_pair_types: Optional[set[str]] = None,
     mle_pair_types: Optional[set[str]] = None,
     pair_batch_sampler: Optional[Callable[[Sequence[GraphPreferencePair], int, int], Sequence[Sequence[GraphPreferencePair]]]] = None,
+    loss_normalization: str = "weight_sum",
+    on_batch_complete: Optional[Callable[[int, int, Sequence[GraphPreferencePair], Dict[str, float], float], None]] = None,
 ) -> Dict[str, Any]:
     """Two-stage training: (1) Positive-Only SFT warmup; (2) Optional Cost-Aware DPOP-cDPO."""
     random.seed(seed)
@@ -408,6 +419,7 @@ def train_dag_dpo(
         "use_struct_dec": bool(getattr(model, "use_struct_dec", False)),
         "use_graph_dpo": bool(use_graph_dpo),
         "alpha_mle": float(alpha_mle),
+        "loss_normalization": loss_normalization,
         "n_pos": len(pos_list),
         "n_pairs": len(pref_pairs),
         "sft_final_loss": round(sft_last_loss, 4),
@@ -456,15 +468,18 @@ def train_dag_dpo(
                 alpha_mle=alpha_mle,
                 dpo_pair_types=dpo_pair_types,
                 mle_pair_types=mle_pair_types,
+                loss_normalization=loss_normalization,
             )
             if m["active_dpo_pairs"] == 0 and m["active_mle_pairs"] == 0:
                 continue
             if torch.isnan(loss):
                 continue
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            grad_norm_before_clip = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0).item())
             opt_dpo.step()
             ep_logs.append(m)
+            if on_batch_complete is not None:
+                on_batch_complete(ep, len(ep_logs), batch, m, grad_norm_before_clip)
         if ep_logs:
             last_metrics = {k: float(np.mean([x[k] for x in ep_logs])) for k in ep_logs[0]}
             active_dpo_total = sum(x["active_dpo_pairs"] for x in ep_logs)
@@ -488,6 +503,7 @@ def train_dag_dpo(
                 alpha_mle=alpha_mle,
                 dpo_pair_types=dpo_pair_types,
                 mle_pair_types=mle_pair_types,
+                loss_normalization=loss_normalization,
             )
 
         if on_epoch_complete is not None:

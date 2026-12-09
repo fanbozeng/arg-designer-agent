@@ -397,7 +397,27 @@ async def main() -> None:
             verbose=True,
         )
         print(f"  [TrainStats] {tr_stats}", flush=True)
-        ev_out = await eval_variant(args.benchmark, cfg, vname, model, eval_data, sentence_model)
+        variant_slug = (
+            vname.lower()
+            .replace(" ", "_")
+            .replace("/", "_")
+            .replace(":", "")
+            .replace("+", "plus")
+            .replace("(", "")
+            .replace(")", "")
+        )
+        per_task_path = work_dir / (
+            f"{args.out_tag}_per_task_min{args.min_nodes}_seed{args.seed}_{variant_slug}.json"
+        )
+        ev_out = await eval_variant(
+            args.benchmark,
+            cfg,
+            vname,
+            model,
+            eval_data,
+            sentence_model,
+            per_task_out_path=per_task_path,
+        )
         ev_out["train_stats"] = tr_stats
         eval_results.append(ev_out)
 
