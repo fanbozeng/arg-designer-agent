@@ -198,6 +198,7 @@ async def eval_variant(
     sentence_model: SentenceTransformer,
     llm_name: str = "qwen-flash",
     batch_size: int = 4,
+    per_task_out_path: Path | None = None,
 ) -> Dict[str, Any]:
     model.eval()
     reset_counters()
@@ -239,16 +240,31 @@ async def eval_variant(
                 pyg_data=pyg_data,
             )
             coros.append(tg.arun({"task": task_text}, num_rounds=cfg["num_rounds"]))
-            metas.append((rec, tid, node_counts[-1], edge_counts[-1], fallback))
+            metas.append((rec, tid, node_counts[-1], edge_counts[-1], fallback, None if fallback else g))
 
         results = await asyncio.gather(*coros, return_exceptions=True)
-        for (rec, tid, nn, ne, fb), res in zip(metas, results):
+        for (rec, tid, nn, ne, fb, graph), res in zip(metas, results):
             ans_text = "" if isinstance(res, Exception) else (res[0] if isinstance(res, list) and res else str(res))
-            acc, rew, _ = grade_record(benchmark, rec, ans_text, "eval")
+            acc, rew, detail = grade_record(benchmark, rec, ans_text, "eval")
             ev_acc += acc
             ev_rew += rew
             ev_total += 1
-            per_task.append({"task_id": tid, "acc": acc, "reward": rew, "nodes": nn, "edges": ne, "fallback": fb})
+            per_task.append({
+                **detail,
+                "task_id": tid,
+                "acc": acc,
+                "reward": rew,
+                "nodes": nn,
+                "edges": ne,
+                "roles": list(graph.graph.get("roles", [])) if graph is not None else [],
+                "fallback": fb,
+                "third_node_decision": graph.graph.get("third_node_decision") if graph is not None else None,
+            })
+        if per_task_out_path is not None:
+            per_task_out_path.parent.mkdir(parents=True, exist_ok=True)
+            per_task_out_path.write_text(
+                json.dumps(per_task, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
 
     c = read_counters()
     out = {
@@ -262,6 +278,8 @@ async def eval_variant(
         "elapsed_s": round(time.time() - t0, 1),
         **c,
     }
+    if per_task_out_path is not None:
+        out["per_task_results_path"] = str(per_task_out_path)
     print(
         f"[Eval {benchmark} | {name}] Acc/EM={out['acc']*100:.2f}% | Rew/F1={out['reward']*100:.2f}% | "
         f"Nodes={out['avg_nodes']:.2f}, Edges={out['avg_edges']:.2f} | "

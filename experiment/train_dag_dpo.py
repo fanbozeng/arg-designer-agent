@@ -235,8 +235,11 @@ def compute_cost_aware_dpo_loss(
     alpha_dpo: float = 1.0,
     lam_pop: float = 0.0,
     label_smoothing: float = 0.05,
+    alpha_mle: float = 0.1,
+    dpo_pair_types: Optional[set[str]] = None,
+    mle_pair_types: Optional[set[str]] = None,
 ) -> Tuple[torch.Tensor, Dict[str, float]]:
-    """Compute L_total = L_MLE(G+) + alpha_dpo * L_DPOP-cDPO(G+, G-) on a mini-batch of pairs."""
+    """Compute weighted MLE anchoring plus weighted DPOP-cDPO on a pair batch."""
     pos_graphs = [p.pos_graph for p in pairs_batch]
     neg_graphs = [p.neg_graph for p in pairs_batch]
     task_embs = _stack_task_embs([p.task_embedding for p in pairs_batch], device=device)
@@ -258,22 +261,45 @@ def compute_cost_aware_dpo_loss(
 
     eps = float(label_smoothing)
     dpo_per_pair = -(1.0 - eps) * F.logsigmoid(delta) - eps * F.logsigmoid(-delta)
-    loss_dpo = (weights * dpo_per_pair).sum() / weights.sum().clamp(min=1e-6)
-    loss_mle = -pos_logp.mean()
-    total_loss = loss_mle + alpha_dpo * loss_dpo
+    dpo_mask = torch.tensor(
+        [dpo_pair_types is None or pair.pair_type in dpo_pair_types for pair in pairs_batch],
+        device=device,
+        dtype=torch.bool,
+    )
+    mle_mask = torch.tensor(
+        [mle_pair_types is None or pair.pair_type in mle_pair_types for pair in pairs_batch],
+        device=device,
+        dtype=torch.bool,
+    )
+    dpo_weights = weights * dpo_mask
+    mle_weights = weights * mle_mask
+    loss_dpo = (dpo_weights * dpo_per_pair).sum() / dpo_weights.sum().clamp(min=1e-6)
+    loss_mle = (mle_weights * -pos_logp).sum() / mle_weights.sum().clamp(min=1e-6)
+    total_loss = alpha_mle * loss_mle + alpha_dpo * loss_dpo
 
     raw_margin = pos_diff - neg_diff
-    pair_acc = float((raw_margin > 0.0).float().mean().item())
-    chosen_delta = float(pos_diff.mean().item())
+    active_dpo_count = int(dpo_mask.sum().item())
+    active_mle_count = int(mle_mask.sum().item())
+    if active_dpo_count:
+        pair_acc = float((raw_margin[dpo_mask] > 0.0).float().mean().item())
+        chosen_delta = float(pos_diff[dpo_mask].mean().item())
+        dpo_margin = float(delta[dpo_mask].mean().item())
+    else:
+        pair_acc = 0.0
+        chosen_delta = 0.0
+        dpo_margin = 0.0
 
     return total_loss, {
         "total": float(total_loss.item()),
         "mle": float(loss_mle.item()),
+        "weighted_mle": float((alpha_mle * loss_mle).item()),
         "dpo": float(loss_dpo.item()),
-        "margin": float(delta.mean().item()),
+        "margin": dpo_margin,
         "pair_acc": pair_acc,
         "chosen_logp_delta": chosen_delta,
         "role_acc": float(role_acc),
+        "active_dpo_pairs": float(active_dpo_count),
+        "active_mle_pairs": float(active_mle_count),
     }
 
 
@@ -287,6 +313,9 @@ def evaluate_dpo_on_val_pairs(
     alpha_dpo: float = 1.0,
     lam_pop: float = 0.0,
     label_smoothing: float = 0.05,
+    alpha_mle: float = 0.1,
+    dpo_pair_types: Optional[set[str]] = None,
+    mle_pair_types: Optional[set[str]] = None,
 ) -> Dict[str, float]:
     """Zero-API validation diagnostics: pair_acc, main_pair_acc, chosen_logp_delta, val_loss."""
     if not val_pairs:
@@ -294,21 +323,24 @@ def evaluate_dpo_on_val_pairs(
     model.eval()
     ref_model.eval()
     _, m = compute_cost_aware_dpo_loss(
-        model, ref_model, val_pairs, device=device, beta=beta, alpha_dpo=alpha_dpo, lam_pop=lam_pop, label_smoothing=label_smoothing
+        model, ref_model, val_pairs, device=device, beta=beta, alpha_dpo=alpha_dpo, lam_pop=lam_pop, label_smoothing=label_smoothing, alpha_mle=alpha_mle, dpo_pair_types=dpo_pair_types, mle_pair_types=mle_pair_types
     )
     main_pairs = [p for p in val_pairs if p.pair_type == "correctness"]
     if main_pairs:
         _, mm = compute_cost_aware_dpo_loss(
-            model, ref_model, main_pairs, device=device, beta=beta, alpha_dpo=alpha_dpo, lam_pop=lam_pop, label_smoothing=label_smoothing
+            model, ref_model, main_pairs, device=device, beta=beta, alpha_dpo=alpha_dpo, lam_pop=lam_pop, label_smoothing=label_smoothing, alpha_mle=alpha_mle, dpo_pair_types=dpo_pair_types, mle_pair_types=mle_pair_types
         )
         main_acc = mm["pair_acc"]
+        main_chosen_delta = mm["chosen_logp_delta"]
     else:
         main_acc = m["pair_acc"]
+        main_chosen_delta = m["chosen_logp_delta"]
     return {
         "val_loss": m["total"],
         "val_pair_acc": m["pair_acc"],
         "val_main_acc": main_acc,
         "val_chosen_delta": m["chosen_logp_delta"],
+        "val_main_chosen_delta": main_chosen_delta,
     }
 
 
@@ -325,11 +357,17 @@ def train_dag_dpo(
     alpha_dpo: float = 1.0,
     lam_pop: float = 0.0,
     label_smoothing: float = 0.05,
+    alpha_mle: float = 0.1,
     batch_size: int = 8,
     seed: int = 42,
     verbose: bool = False,
     val_pairs: Optional[Sequence[GraphPreferencePair]] = None,
     eval_checkpoints: Optional[Sequence[int]] = None,
+    on_sft_complete: Optional[Callable[[torch.nn.Module], None]] = None,
+    on_epoch_complete: Optional[Callable[[torch.nn.Module, int, Dict[str, float], Optional[Dict[str, float]]], None]] = None,
+    dpo_pair_types: Optional[set[str]] = None,
+    mle_pair_types: Optional[set[str]] = None,
+    pair_batch_sampler: Optional[Callable[[Sequence[GraphPreferencePair], int, int], Sequence[Sequence[GraphPreferencePair]]]] = None,
 ) -> Dict[str, Any]:
     """Two-stage training: (1) Positive-Only SFT warmup; (2) Optional Cost-Aware DPOP-cDPO."""
     random.seed(seed)
@@ -369,10 +407,15 @@ def train_dag_dpo(
     stats: Dict[str, Any] = {
         "use_struct_dec": bool(getattr(model, "use_struct_dec", False)),
         "use_graph_dpo": bool(use_graph_dpo),
+        "alpha_mle": float(alpha_mle),
         "n_pos": len(pos_list),
         "n_pairs": len(pref_pairs),
         "sft_final_loss": round(sft_last_loss, 4),
     }
+
+    if on_sft_complete is not None:
+        model.eval()
+        on_sft_complete(model)
 
     if (not use_graph_dpo) or len(pref_pairs) == 0:
         model.eval()
@@ -391,10 +434,13 @@ def train_dag_dpo(
 
     for ep in range(1, dpo_epochs + 1):
         model.train()
-        random.shuffle(pair_list)
+        if pair_batch_sampler is None:
+            random.shuffle(pair_list)
+            pair_batches = [pair_list[i : i + batch_size] for i in range(0, len(pair_list), batch_size)]
+        else:
+            pair_batches = pair_batch_sampler(pair_list, ep, seed)
         ep_logs: List[Dict[str, float]] = []
-        for i in range(0, len(pair_list), batch_size):
-            batch = pair_list[i : i + batch_size]
+        for batch in pair_batches:
             if not batch:
                 continue
             opt_dpo.zero_grad()
@@ -407,7 +453,12 @@ def train_dag_dpo(
                 alpha_dpo=alpha_dpo,
                 lam_pop=lam_pop,
                 label_smoothing=label_smoothing,
+                alpha_mle=alpha_mle,
+                dpo_pair_types=dpo_pair_types,
+                mle_pair_types=mle_pair_types,
             )
+            if m["active_dpo_pairs"] == 0 and m["active_mle_pairs"] == 0:
+                continue
             if torch.isnan(loss):
                 continue
             loss.backward()
@@ -416,6 +467,13 @@ def train_dag_dpo(
             ep_logs.append(m)
         if ep_logs:
             last_metrics = {k: float(np.mean([x[k] for x in ep_logs])) for k in ep_logs[0]}
+            active_dpo_total = sum(x["active_dpo_pairs"] for x in ep_logs)
+            if active_dpo_total:
+                for metric_name in ("pair_acc", "chosen_logp_delta", "margin"):
+                    last_metrics[metric_name] = float(
+                        sum(x[metric_name] * x["active_dpo_pairs"] for x in ep_logs)
+                        / active_dpo_total
+                    )
 
         if val_pairs is not None and (eval_checkpoints is None or ep in eval_checkpoints or ep == dpo_epochs):
             val_history[ep] = evaluate_dpo_on_val_pairs(
@@ -427,7 +485,14 @@ def train_dag_dpo(
                 alpha_dpo=alpha_dpo,
                 lam_pop=lam_pop,
                 label_smoothing=label_smoothing,
+                alpha_mle=alpha_mle,
+                dpo_pair_types=dpo_pair_types,
+                mle_pair_types=mle_pair_types,
             )
+
+        if on_epoch_complete is not None:
+            model.eval()
+            on_epoch_complete(model, ep, last_metrics, val_history.get(ep))
 
         if verbose and (ep == 1 or ep % 5 == 0 or ep == dpo_epochs):
             print(

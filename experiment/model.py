@@ -678,6 +678,7 @@ class ARGDesigner(nn.Module):
             real_num_nodes = [max_num_node] * batch_size
             generated_roles = [[] for _ in range(batch_size)]
             sampled_node_ids = []
+            third_node_decisions = [None] * batch_size
             node_embeddings = [[] for _ in range(batch_size)]
 
             h_node = torch.zeros(1, batch_size, self.args.hidden_size_node_level_transformer,
@@ -744,6 +745,27 @@ class ARGDesigner(nn.Module):
                 if i < min_num_node:
                     probs[:, temp_end_idx] = 0
                 probs = probs / (probs.sum(dim=1, keepdim=True) + EPS)
+
+                # Record the decision distribution after the mandatory two-node prefix.
+                # i == 2 is the choice between STOP and adding the third node.
+                if i == 2:
+                    for active_pos, batch_pos in enumerate(active):
+                        role_probs = {
+                            role: float(probs[active_pos, role_idx].item())
+                            for role_idx, role in enumerate(selected_roles_names)
+                        }
+                        top_role = max(role_probs, key=role_probs.get)
+                        p_stop = float(probs[active_pos, temp_end_idx].item())
+                        third_node_decisions[batch_pos] = {
+                            "step": 3,
+                            "prefix_roles": list(generated_roles[batch_pos]),
+                            "p_stop": p_stop,
+                            "p_continue": float(1.0 - p_stop),
+                            "role_probs": role_probs,
+                            "top_role": top_role,
+                            "top_role_probability": role_probs[top_role],
+                            "argmax_would_stop": bool(p_stop >= role_probs[top_role]),
+                        }
 
                 sample_out = torch.multinomial(probs, 1).reshape(-1)
                 full_out = torch.full((batch_size,), temp_end_idx, device=self.args.device, dtype=torch.long)
@@ -853,6 +875,7 @@ class ARGDesigner(nn.Module):
                 G.graph['is_correct'] = False
                 G.graph['roles'] = generated_roles[b][:n_real]
                 G.graph['sampled_node_types'] = [int(sampled_node_ids[i][b]) for i in range(n_real)]
+                G.graph['third_node_decision'] = third_node_decisions[b]
                 generated_graphs.append(G)
 
         return generated_graphs
