@@ -1,0 +1,2 @@
+{"dataset": "aqua", "method": "vanilla", "llm_name": "Qwen/Qwen2.5-7B-Instruct", "total_tasks": 50, "solved_tasks": 26, "accuracy": 52.0, "prompt_tokens": 7269, "completion_tokens": 3630, "total_tokens": 10899, "elapsed_sec": 34.49}
+{"dataset": "aqua", "method": "cot", "llm_name": "Qwen/Qwen2.5-7B-Instruct", "total_tasks": 50, "solved_tasks": 40, "accuracy": 80.0, "prompt_tokens": 7769, "completion_tokens": 21737, "total_tokens": 29506, "elapsed_sec": 744.19}
