@@ -423,6 +423,18 @@ class ARGDesigner(nn.Module):
         end_embedding = torch.zeros(1, self.embedding_dim)
         full_embedding_matrix = torch.cat([base_role_embeddings, start_embedding, end_embedding], dim=0)
         self.register_buffer('full_embedding_matrix', full_embedding_matrix)
+        self.learnable_end_emb = bool(getattr(args, 'learnable_end_emb', False))
+        self.capture_logp_components = False
+        self._last_logp_components = None
+        if self.learnable_end_emb:
+            self.end_embedding_param = nn.Parameter(torch.randn(1, self.embedding_dim) * 0.02)
+
+    def _get_full_embedding_matrix(self):
+        if not self.learnable_end_emb:
+            return self.full_embedding_matrix
+        return torch.cat(
+            [self.full_embedding_matrix[:-1], self.end_embedding_param], dim=0
+        )
 
     def get_role_id(self, role):
         if role in self.role_to_id:
@@ -532,7 +544,7 @@ class ARGDesigner(nn.Module):
         node_level_output, h_node = self.node_gru(node_level_input, h_node)
 
         x_pred_node = self.output_node(node_level_output)
-        role_embedding = self.role_processor(self.full_embedding_matrix)
+        role_embedding = self.role_processor(self._get_full_embedding_matrix())
         x_pred_node = torch.matmul(x_pred_node, role_embedding.t())
         x_pred_node = torch.softmax(x_pred_node, dim=-1)
         x_len = x_len.cpu()
@@ -621,25 +633,36 @@ class ARGDesigner(nn.Module):
         else:
             loss_edge = torch.zeros_like(loss_node)
 
-        alpha = 0.2
+        alpha = float(getattr(self.args, 'node_loss_alpha', 0.2))
+        node_log_probs = -alpha * loss_node
+        edge_log_probs = -(1 - alpha) * loss_edge
         loss = alpha * loss_node + (1 - alpha) * loss_edge
         swapped_loss = torch.empty_like(loss)
         swapped_loss[sort_indices] = loss
 
+        swapped_node_log_probs = torch.empty_like(node_log_probs)
+        swapped_node_log_probs[sort_indices] = node_log_probs
+        swapped_edge_log_probs = torch.empty_like(edge_log_probs)
+        swapped_edge_log_probs[sort_indices] = edge_log_probs
+        if self.capture_logp_components:
+            self._last_logp_components = (swapped_node_log_probs, swapped_edge_log_probs)
+
         log_probs = -swapped_loss
         return log_probs, role_accuracy
 
-    def sample(self, num_samples=10, batch_size=1, task_embedding=None, question_id=None, vis=False):
+    def sample(self, num_samples=10, batch_size=1, task_embedding=None, question_id=None, vis=False, no_repeat_roles=False, temperature=1.0):
         role_embeddings_dict_full = self.precomputed_embeddings
         all_roles = list(role_embeddings_dict_full.keys())
         selected_roles_names = all_roles[:]
         role_embeddings_dict = {r: role_embeddings_dict_full[r] for r in selected_roles_names}
 
         selected_role_ids = [self.role_to_id[r] for r in selected_roles_names]
-        end_embedding = self.full_embedding_matrix[self.END_TOKEN].unsqueeze(0)
+        full_embedding_matrix = self._get_full_embedding_matrix()
+        end_embedding = full_embedding_matrix[self.END_TOKEN].unsqueeze(0)
         candidate_embs = torch.cat(
-            [self.full_embedding_matrix[selected_role_ids], end_embedding], dim=0)
+            [full_embedding_matrix[selected_role_ids], end_embedding], dim=0)
         temp_end_idx = len(selected_roles_names)
+        role_to_cand_idx = {r: idx for idx, r in enumerate(selected_roles_names)}
 
         min_num_node = self.data_statistics.get("min_num_nodes", 2)
         max_num_node = self.data_statistics.get("max_num_nodes", 10)
@@ -741,9 +764,15 @@ class ARGDesigner(nn.Module):
 
                 proc_cand = self.role_processor(candidate_embs)
                 scores = torch.matmul(pred_node_emb.squeeze(1), proc_cand.t())
-                probs = F.softmax(scores, dim=-1)
+                temp = max(float(temperature), EPS)
+                probs = F.softmax(scores / temp, dim=-1)
                 if i < min_num_node:
                     probs[:, temp_end_idx] = 0
+                if no_repeat_roles:
+                    for active_pos, batch_pos in enumerate(active):
+                        used_indices = [role_to_cand_idx[r] for r in generated_roles[batch_pos] if r in role_to_cand_idx]
+                        if used_indices and len(used_indices) < len(selected_roles_names):
+                            probs[active_pos, used_indices] = 0
                 probs = probs / (probs.sum(dim=1, keepdim=True) + EPS)
 
                 # Record the decision distribution after the mandatory two-node prefix.
