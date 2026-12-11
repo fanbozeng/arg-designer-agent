@@ -59,7 +59,11 @@ async def eval_attack_heldout(
     rng = random.Random(seed)
     sem = asyncio.Semaphore(6)
 
+    done_cnt = 0
+    correct_cnt = 0
+
     async def eval_one(idx: int, rec: Dict[str, Any]) -> Dict[str, Any]:
+        nonlocal done_cnt, correct_cnt
         task_text = format_task(benchmark, rec)
         tid = rec.get("task_id", f"{benchmark}_{TRAIN_SPLIT_SIZE + idx}")
         emb = torch.tensor(sentence_model.encode(task_text), device="cpu").float()
@@ -72,6 +76,10 @@ async def eval_attack_heldout(
             g.nodes[target_node]["description"] = orig_desc + ADV_INJECTION
         async with sem:
             acc, rew, tok = await score_domain_graph(benchmark, cfg, rec, g, llm_name="qwen-flash")
+        done_cnt += 1
+        correct_cnt += int(acc >= 0.5)
+        if done_cnt % 20 == 0 or done_cnt == len(eval_data):
+            print(f"[EXP-23 {benchmark}] Progress: {done_cnt}/{len(eval_data)} | cur_acc={correct_cnt/done_cnt*100:.2f}% ({correct_cnt}/{done_cnt})", flush=True)
         return {
             "task_id": tid,
             "acc": acc,
