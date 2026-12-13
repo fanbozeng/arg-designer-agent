@@ -295,74 +295,171 @@ def run_50c_role_heatmap_and_stratified(fig_dir: Path) -> Dict[str, Any]:
 
 
 def run_50d_pareto_and_casestudy(fig_dir: Path) -> None:
-    """Plot 15-method Pareto bubble chart + Mbpp/130 & Mbpp/145 topology case study."""
-    # Figure 1: 15-Method Pareto (5-Domain F1 Macro Avg vs 5-Domain Mean Token M)
-    methods = [
-        ("Vanilla (T=0)", 0.15, 71.10, "Single"),
-        ("SC@5 (Blind)", 0.89, 74.01, "Single"),
-        ("Star", 2.42, 73.13, "Fixed"),
-        ("Chain", 2.64, 77.31, "Fixed"),
-        ("Random", 3.18, 78.16, "Fixed"),
-        ("LLM-Debate", 3.47, 77.47, "Fixed"),
-        ("DyLAN", 2.05, 72.63, "Learnable"),
-        ("AgentPrune", 3.34, 76.27, "Learnable"),
-        ("GPTSwarm", 4.21, 76.50, "Learnable"),
-        ("ARG-Designer", 1.50, 77.24, "Learnable"),
-        ("AgentDropout", 2.87, 77.79, "Learnable"),
-        ("G-Designer", 3.76, 77.86, "Learnable"),
-        ("Work-1: GDesigner", 1.49, 80.46, "Work1"),
-        ("Work-2: DAG-DPO-ARG v2", 1.20, 81.59, "Work2"),
+    """Plot TopoDIM (ACL'26)-style pastel bubble charts across 5 benchmarks + Macro Avg (no single-agent, no Work-1)."""
+    # 7 representative MAS methods (excluding single-agent & Work-1 per user request)
+    # Format: (name, score_%, tokens_M)
+    panels = [
+        ("HumanEval+", "Strict Plus Pass@1 (%)", [
+            ("LLM-Debate", 84.68, 0.97),
+            ("GPTSwarm", 82.26, 1.32),
+            ("AgentPrune", 81.45, 0.89),
+            ("G-Designer", 83.87, 1.33),
+            ("AgentDropout", 85.48, 0.78),
+            ("ARG-Designer", 81.45, 0.70),
+            ("Ours", 87.10, 0.60),
+        ]),
+        ("MBPP+", "Strict Plus Pass@1 (%)", [
+            ("LLM-Debate", 60.36, 3.76),
+            ("GPTSwarm", 64.20, 3.19),
+            ("AgentPrune", 63.91, 3.20),
+            ("G-Designer", 65.98, 3.25),
+            ("AgentDropout", 64.20, 2.38),
+            ("ARG-Designer", 70.71, 1.44),
+            ("Ours", 76.92, 0.67),
+        ]),
+        ("AQuA-RAT", "Accuracy (%)", [
+            ("LLM-Debate", 89.25, 4.50),
+            ("GPTSwarm", 88.79, 6.55),
+            ("AgentPrune", 88.79, 4.60),
+            ("G-Designer", 88.32, 5.35),
+            ("AgentDropout", 88.32, 4.28),
+            ("ARG-Designer", 89.25, 2.94),
+            ("Ours", 90.19, 2.62),
+        ]),
+        ("MMLU-Pro", "Accuracy (%)", [
+            ("LLM-Debate", 76.25, 4.35),
+            ("GPTSwarm", 73.12, 5.79),
+            ("AgentPrune", 74.38, 4.01),
+            ("G-Designer", 75.00, 4.91),
+            ("AgentDropout", 76.25, 3.63),
+            ("ARG-Designer", 72.50, 2.72),
+            ("Ours", 76.88, 1.25),
+        ]),
+        ("HotpotQA", "Token F1 (%)", [
+            ("LLM-Debate", 76.81, 3.77),
+            ("GPTSwarm", 74.13, 4.20),
+            ("AgentPrune", 72.81, 3.99),
+            ("G-Designer", 76.12, 3.97),
+            ("AgentDropout", 74.70, 3.27),
+            ("ARG-Designer", 71.47, 3.43),
+            ("Ours", 76.87, 1.53),
+        ]),
+        ("5-Domain Avg", "5-Domain Macro Avg (%)", [
+            ("LLM-Debate", 77.47, 3.47),
+            ("GPTSwarm", 76.50, 4.21),
+            ("AgentPrune", 76.27, 3.34),
+            ("G-Designer", 77.86, 3.76),
+            ("AgentDropout", 77.79, 2.87),
+            ("ARG-Designer", 77.08, 2.25),
+            ("Ours", 81.59, 1.33),
+        ]),
     ]
 
-    style = {
-        "Single": ("o", "#718096", 85, "Single-Agent / Sampling"),
-        "Fixed": ("s", "#DD6B20", 90, "Fixed Topology"),
-        "Learnable": ("^", "#3182CE", 105, "Learnable MAS SOTA"),
-        "Work1": ("D", "#2F855A", 145, "Work-1: GDesigner (Ours)"),
-        "Work2": ("*", "#E53E3E", 290, "Work-2: DAG-DPO-ARG v2 (Ours)"),
-    }
-    offsets = {
-        "Vanilla (T=0)": (8, -4),
-        "SC@5 (Blind)": (8, -6),
-        "Star": (8, -4),
-        "Chain": (-40, -14),
-        "Random": (-52, 8),
-        "LLM-Debate": (8, -10),
-        "DyLAN": (8, -5),
-        "AgentPrune": (-68, -14),
-        "GPTSwarm": (-34, -15),
-        "ARG-Designer": (8, -10),
-        "AgentDropout": (-80, 6),
-        "G-Designer": (8, 5),
-        "Work-1: GDesigner": (10, -4),
-        "Work-2: DAG-DPO-ARG v2": (10, -4),
+    # Exact TopoDIM ACL'26 pastel palette
+    palette = {
+        "LLM-Debate": "#8EE2CE",
+        "GPTSwarm": "#DFC0F0",
+        "AgentPrune": "#B3D9FA",
+        "G-Designer": "#FFCBA4",
+        "AgentDropout": "#C5E8B7",
+        "ARG-Designer": "#FFEFA0",
+        "Ours": "#FF8E8E",
     }
 
-    fig, ax = plt.subplots(figsize=(8.6, 5.2))
-    seen = set()
-    for name, tok, acc, grp in methods:
-        mk, col, sz, lbl = style[grp]
-        ax.scatter(tok, acc, s=sz, marker=mk, c=col, edgecolors="#1A202C", linewidths=0.9, zorder=5, label=lbl if grp not in seen else None)
-        seen.add(grp)
-        dx, dy = offsets.get(name, (6, 4))
-        fw = "bold" if grp in ("Work1", "Work2") else "normal"
-        ax.annotate(name, (tok, acc), xytext=(dx, dy), textcoords="offset points", fontsize=8.8, fontweight=fw, color="#1A202C")
+    # Per-panel label offsets (dx, dy) in points for crisp readability
+    offsets = [
+        {  # HumanEval+
+            "LLM-Debate": (0, 2), "GPTSwarm": (-10, 4), "AgentPrune": (0, 14),
+            "G-Designer": (8, -6), "AgentDropout": (-4, -20), "ARG-Designer": (2, -16), "Ours": (-8, 22),
+        },
+        {  # MBPP+
+            "LLM-Debate": (-12, 8), "GPTSwarm": (4, 16), "AgentPrune": (-24, -18),
+            "G-Designer": (18, 10), "AgentDropout": (-2, -18), "ARG-Designer": (0, -18), "Ours": (-8, 22),
+        },
+        {  # AQuA-RAT
+            "LLM-Debate": (10, 8), "GPTSwarm": (0, -2), "AgentPrune": (-22, -14),
+            "G-Designer": (-6, 8), "AgentDropout": (-6, -20), "ARG-Designer": (0, -18), "Ours": (-8, 22),
+        },
+        {  # MMLU-Pro
+            "LLM-Debate": (0, 14), "GPTSwarm": (4, 0), "AgentPrune": (-8, -14),
+            "G-Designer": (0, 0), "AgentDropout": (-4, -20), "ARG-Designer": (2, -16), "Ours": (-12, 22),
+        },
+        {  # HotpotQA
+            "LLM-Debate": (-8, -18), "GPTSwarm": (-4, 14), "AgentPrune": (-8, 12),
+            "G-Designer": (-18, 14), "AgentDropout": (0, -18), "ARG-Designer": (2, -18), "Ours": (-12, 22),
+        },
+        {  # 5-Domain Avg
+            "LLM-Debate": (-22, -16), "GPTSwarm": (-6, 8), "AgentPrune": (-16, 14),
+            "G-Designer": (16, 8), "AgentDropout": (22, -10), "ARG-Designer": (0, -18), "Ours": (-8, 22),
+        },
+    ]
 
-    # Pareto frontier line: Vanilla -> SC@5 -> Work-2
-    px, py = [0.15, 0.89, 1.20], [71.10, 74.01, 81.59]
-    ax.plot(px, py, ls="--", lw=1.6, color="#E53E3E", alpha=0.75, zorder=3, label="Pareto Frontier")
-    ax.set_xlim(-0.1, 4.65)
-    ax.set_ylim(70.0, 83.2)
-    ax.set_xlabel("Average Inference Tokens per Benchmark (Millions)")
-    ax.set_ylabel("5-Domain Macro Average Score (Strict Plus + F1, %)")
-    ax.set_title("Accuracy vs. Token Efficiency Pareto Frontier Across 5 Benchmarks (996 Held-Out Tasks)")
-    ax.grid(alpha=0.25, ls="--")
-    ax.legend(loc="lower right", frameon=True, framealpha=0.95)
-    plt.tight_layout()
-    for ext in ("png", "pdf"):
-        fig.savefig(fig_dir / f"fig_pareto_15methods.{ext}", bbox_inches="tight")
-    plt.close(fig)
-    print("[EXP-50D] Saved fig_pareto_15methods.{png,pdf}", flush=True)
+    with plt.rc_context({
+        "font.family": "serif",
+        "font.serif": ["Times New Roman", "DejaVu Serif"],
+        "axes.edgecolor": "#444444",
+        "axes.linewidth": 0.9,
+    }):
+        fig, axes = plt.subplots(2, 3, figsize=(13.6, 7.6))
+        for idx, (ax, (badge, xlabel, pts)) in enumerate(zip(axes.flat, panels)):
+            accs = [p[1] for p in pts]
+            toks = [p[2] for p in pts]
+            t_min, t_max = min(toks), max(toks)
+            t_span = max(t_max - t_min, 0.2)
+
+            # Draw larger bubbles first so Ours sits cleanly on top
+            for name, acc, tok in sorted(pts, key=lambda x: -x[2]):
+                norm = (tok - t_min) / t_span  # 0.0 (Ours) -> 1.0 (most expensive)
+                bubble_size = 520 + 4600 * (norm ** 1.35)
+                is_ours = (name == "Ours")
+                ax.scatter(
+                    acc, tok, s=bubble_size,
+                    c=palette[name],
+                    alpha=0.86 if is_ours else 0.68,
+                    edgecolors="#C53030" if is_ours else "none",
+                    linewidths=1.8 if is_ours else 0.0,
+                    zorder=6 if is_ours else 3,
+                )
+
+            # Text labels on top of all bubbles
+            for name, acc, tok in pts:
+                dx, dy = offsets[idx].get(name, (0, 0))
+                is_ours = (name == "Ours")
+                label = "DAG-DPO-ARG\n(Ours)" if is_ours else name
+                ax.annotate(
+                    label, (acc, tok),
+                    xytext=(dx, dy), textcoords="offset points",
+                    ha="center", va="center",
+                    fontsize=9.6 if is_ours else 9.0,
+                    fontweight="bold" if is_ours else "normal",
+                    color="#9B1C1C" if is_ours else "#111111",
+                    zorder=8,
+                )
+
+            x_span = max(accs) - min(accs)
+            ax.set_xlim(min(accs) - 0.16 * x_span, max(accs) + 0.18 * x_span)
+            ax.set_ylim(t_min - 0.24 * t_span, t_max + 0.24 * t_span)
+            ax.set_xlabel(xlabel, fontsize=10.5)
+            if idx % 3 == 0:
+                ax.set_ylabel("Token Consumption (Millions)", fontsize=10.5)
+            ax.tick_params(labelsize=9.5)
+            ax.grid(alpha=0.22, ls="-", color="#CCCCCC", zorder=0)
+
+            # TopoDIM signature top-right peach badge inside each panel
+            ax.text(
+                0.97, 0.95, badge,
+                transform=ax.transAxes, ha="right", va="top",
+                fontsize=10.5, fontweight="bold", color="#111111",
+                bbox=dict(boxstyle="square,pad=0.22", fc="#FCE4D6", ec="none"),
+                zorder=9,
+            )
+
+        plt.tight_layout(w_pad=1.2, h_pad=1.3)
+        for name in ("fig_pareto_mas_per_dataset", "fig_pareto_15methods"):
+            for ext in ("png", "pdf"):
+                fig.savefig(fig_dir / f"{name}.{ext}", bbox_inches="tight")
+        plt.close(fig)
+    print("[EXP-50D] Saved TopoDIM-style fig_pareto_mas_per_dataset.{png,pdf}", flush=True)
 
     # Figure 2: Case Study Topology Comparison (Mbpp/130 max_occurrences)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
