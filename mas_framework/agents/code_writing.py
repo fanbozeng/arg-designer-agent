@@ -56,6 +56,8 @@ class CodeWriting(Node):
                 expected_output = next(lines_iter, None)
                 if expected_output:
                     results.append(f"assert {function_call} == {expected_output}")
+            elif line.startswith('assert '):
+                results.append(line)
 
         return results
     
