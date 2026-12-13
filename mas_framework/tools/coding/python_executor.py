@@ -3,6 +3,8 @@
 
 import ast
 import astunparse
+import subprocess
+import sys
 from typing import List
 
 from mas_framework.tools.coding.executor_utils import function_with_timeout
@@ -42,22 +44,33 @@ def execute_code_get_return(code: str):
 
 class PyExecutor(Executor):
     def execute(self, func: str, tests: List[str], timeout: int = 5, verbose: bool = True) -> ExecuteResult:
-        # Combine function code and assert statement
+        # Combine function code and assert statement; run in an isolated killable subprocess
+        # so adversarial infinite loops cannot hang the main asyncio event loop.
         imports = 'from typing import *'
         func_test_list = [f'{imports}\n{func}\n{test}' for test in tests]
 
-        # Run the tests and collect the results
         success_tests = []
         failed_tests = []
         is_passing = True
-        num_tests = len(func_test_list)
-        for i in range(num_tests):
+        for i, code_str in enumerate(func_test_list):
             try:
-                function_with_timeout(exec, (func_test_list[i], globals()), timeout)
-                success_tests.append(tests[i])
-            except Exception:
-                output = get_output(func, tests[i], timeout=timeout)
-                failed_tests.append(f"{tests[i]} # output: {output}")
+                proc = subprocess.run(
+                    [sys.executable, "-c", code_str],
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                )
+                if proc.returncode == 0:
+                    success_tests.append(tests[i])
+                else:
+                    err_line = (proc.stderr.strip().splitlines()[-1] if proc.stderr.strip() else "AssertionError")
+                    failed_tests.append(f"{tests[i]} # output: {err_line}")
+                    is_passing = False
+            except subprocess.TimeoutExpired:
+                failed_tests.append(f"{tests[i]} # output: TIMEOUT")
+                is_passing = False
+            except Exception as e:
+                failed_tests.append(f"{tests[i]} # output: {e}")
                 is_passing = False
 
         state = [test in success_tests for test in tests]
