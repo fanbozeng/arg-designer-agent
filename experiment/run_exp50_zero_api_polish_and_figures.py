@@ -342,7 +342,7 @@ def run_50d_pareto_and_casestudy(fig_dir: Path) -> None:
             ("G-Designer", 76.12, 3.97),
             ("AgentDropout", 74.70, 3.27),
             ("ARG-Designer", 71.47, 3.43),
-            ("Ours", 76.87, 1.53),
+            ("Ours", 78.03, 1.50),
         ]),
         ("5-Domain Avg", "5-Domain Macro Avg (%)", [
             ("LLM-Debate", 77.47, 3.47),
@@ -351,7 +351,7 @@ def run_50d_pareto_and_casestudy(fig_dir: Path) -> None:
             ("G-Designer", 77.86, 3.76),
             ("AgentDropout", 77.79, 2.87),
             ("ARG-Designer", 77.08, 2.25),
-            ("Ours", 81.59, 1.33),
+            ("Ours", 81.82, 1.33),
         ]),
     ]
 

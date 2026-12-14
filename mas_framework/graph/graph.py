@@ -483,7 +483,10 @@ class TestGraph(ABC):
         prompt_set = PromptSetRegistry.get(self.domain)
 
         for idx, (role, constraint) in enumerate(zip(roles, constraints)):
-            actual_constraint = prompt_set.get_description(role)
+            if self.domain in ('hotpotqa', 'math_comp') and hasattr(prompt_set, 'get_analyze_constraint'):
+                actual_constraint = prompt_set.get_analyze_constraint(role)
+            else:
+                actual_constraint = prompt_set.get_description(role)
 
             agent_kwargs = {
                 'role': role,
