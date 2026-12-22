@@ -33,3 +33,9 @@ experiment/baseline_summary.jsonl
 .DS_Store
 .vscode/
 .idea/
+
+# Local reference guides & figure scratch workspaces
+writing-guide/
+figure-guide/
+MethodDraw/
+back_up/
