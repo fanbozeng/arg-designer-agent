@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="790" viewBox="0 0 1600 790" style="font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background:#FFFFFF;">
+<defs>
+<marker id="arr_gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#CBD5E1"/></marker>
+<marker id="arr_red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/></marker>
+<marker id="arr_green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>
+<marker id="arr_slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/></marker>
+</defs>
+<text xml:space="preserve" x="36.0" y="39.5" font-size="23" font-weight="700" fill="#1E293B" text-anchor="start">工作二案例对照：MBPP+ Mbpp/256 (count_Primes_nums)</text>
+<text xml:space="preserve" x="36.0" y="66.2" font-size="13.2" font-weight="400" fill="#64748B" text-anchor="start">题目：实现函数 count_Primes_nums(n)，返回严格小于 n 的质数个数（需通过 EvalPlus 80× 压力单测）</text>
+<rect x="1045.0" y="20.0" width="519.0" height="34.0" rx="8.0" ry="8.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="1059.0" y="29.0" width="16.0" height="16.0" rx="4.0" ry="4.0" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.8"/>
+<text xml:space="preserve" x="1081.0" y="39.9" font-size="12.2" font-weight="400" fill="#E11D48" text-anchor="start">同质重复克隆角色</text>
+<rect x="1223.0" y="29.0" width="16.0" height="16.0" rx="4.0" ry="4.0" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+<text xml:space="preserve" x="1245.0" y="39.9" font-size="12.2" font-weight="400" fill="#1E293B" text-anchor="start">正交互补专家角色</text>
+<line x1="1385.0" y1="37.0" x2="1415.0" y2="37.0" stroke="#059669" stroke-width="2.2" marker-end="url(#arr_green)"/>
+<text xml:space="preserve" x="1421.0" y="39.9" font-size="12.2" font-weight="400" fill="#1E293B" text-anchor="start">树形有向信息流</text>
+<rect x="36.0" y="86.0" width="748.0" height="672.0" rx="14.0" ry="14.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+<rect x="52.0" y="100.0" width="716.0" height="42.0" rx="8.0" ry="8.0" fill="#F1F5F9" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="64.0" y="125.4" font-size="18.2" font-weight="700" fill="#475569" text-anchor="start">ARG-Designer (AAAI&#x27;26)  —  同质克隆 + 多层冗余回音</text>
+<rect x="52.0" y="150.0" width="716.0" height="32.0" rx="7.0" ry="7.0" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.2"/>
+<text xml:space="preserve" x="410.0" y="169.2" font-size="13.5" font-weight="700" fill="#E11D48" text-anchor="middle">✗ 测试失败  |  5 节点 · 冗余度 4/5 (4× Alg 克隆)  |  4 条边</text>
+<rect x="816.0" y="86.0" width="748.0" height="672.0" rx="14.0" ry="14.0" fill="#F8FAFC" stroke="#6EE7B7" stroke-width="1.8"/>
+<rect x="832.0" y="100.0" width="716.0" height="42.0" rx="8.0" ry="8.0" fill="#ECFEFF" stroke="none" stroke-width="1.5"/>
+<text xml:space="preserve" x="844.0" y="125.4" font-size="18.2" font-weight="700" fill="#0F4C5C" text-anchor="start">OrthoDAG (Ours)  —  零重复正交分叉协同树</text>
+<rect x="832.0" y="150.0" width="716.0" height="32.0" rx="7.0" ry="7.0" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2"/>
+<text xml:space="preserve" x="1190.0" y="169.2" font-size="13.5" font-weight="700" fill="#059669" text-anchor="middle">✓ 全部通过  |  3 节点 · 冗余度 0/3 (零重复 · -40% 人数)  |  2 条边</text>
+<rect x="52.0" y="194.0" width="716.0" height="286.0" rx="10.0" ry="10.0" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+<text xml:space="preserve" x="68.0" y="215.9" font-size="12.0" font-weight="700" fill="#64748B" text-anchor="start">生成拓扑（E = N−1 树形结构，分叉排布为示意）</text>
+<rect x="832.0" y="194.0" width="716.0" height="286.0" rx="10.0" ry="10.0" fill="#FFFFFF" stroke="#CCFBF1" stroke-width="1.2"/>
+<text xml:space="preserve" x="848.0" y="215.9" font-size="12.0" font-weight="700" fill="#0F4C5C" text-anchor="start">生成拓扑（OrthoMask 严格去重，E = N−1 分叉排布示意）</text>
+<line x1="240.0" y1="350.0" x2="319.0" y2="288.0" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr_gray)"/>
+<line x1="240.0" y1="350.0" x2="319.0" y2="413.0" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr_gray)"/>
+<line x1="471.0" y1="288.0" x2="549.0" y2="288.0" stroke="#E11D48" stroke-width="2.3" stroke-dasharray="6,4" marker-end="url(#arr_red)"/>
+<line x1="471.0" y1="413.0" x2="549.0" y2="413.0" stroke="#E11D48" stroke-width="2.3" stroke-dasharray="6,4" marker-end="url(#arr_red)"/>
+<rect x="90.0" y="323.0" width="150.0" height="54.0" rx="10.0" ry="10.0" fill="#F1F5F9" stroke="#64748B" stroke-width="1.6"/>
+<text xml:space="preserve" x="165.0" y="344.5" font-size="12.5" font-weight="700" fill="#1E293B" text-anchor="middle">N0: Test Analyst</text>
+<text xml:space="preserve" x="165.0" y="364.0" font-size="10.5" font-weight="400" fill="#64748B" text-anchor="middle">孤立测试输入</text>
+<rect x="319.0" y="262.0" width="152.0" height="52.0" rx="10.0" ry="10.0" fill="#FFE4E6" stroke="#E11D48" stroke-width="2.2"/>
+<text xml:space="preserve" x="395.0" y="283.0" font-size="12.5" font-weight="700" fill="#E11D48" text-anchor="middle">N1: Alg Designer</text>
+<text xml:space="preserve" x="395.0" y="301.5" font-size="10.5" font-weight="400" fill="#E11D48" text-anchor="middle">重复克隆 #1</text>
+<rect x="319.0" y="387.0" width="152.0" height="52.0" rx="10.0" ry="10.0" fill="#FFE4E6" stroke="#E11D48" stroke-width="2.2"/>
+<text xml:space="preserve" x="395.0" y="408.0" font-size="12.5" font-weight="700" fill="#E11D48" text-anchor="middle">N2: Alg Designer</text>
+<text xml:space="preserve" x="395.0" y="426.5" font-size="10.5" font-weight="400" fill="#E11D48" text-anchor="middle">重复克隆 #2</text>
+<rect x="549.0" y="262.0" width="152.0" height="52.0" rx="10.0" ry="10.0" fill="#FFE4E6" stroke="#E11D48" stroke-width="2.2"/>
+<text xml:space="preserve" x="625.0" y="283.0" font-size="12.5" font-weight="700" fill="#E11D48" text-anchor="middle">N3: Alg Designer</text>
+<text xml:space="preserve" x="625.0" y="301.5" font-size="10.5" font-weight="400" fill="#E11D48" text-anchor="middle">重复克隆 #3</text>
+<rect x="549.0" y="387.0" width="152.0" height="52.0" rx="10.0" ry="10.0" fill="#FFE4E6" stroke="#E11D48" stroke-width="2.2"/>
+<text xml:space="preserve" x="625.0" y="408.0" font-size="12.5" font-weight="700" fill="#E11D48" text-anchor="middle">N4: Alg Designer</text>
+<text xml:space="preserve" x="625.0" y="426.5" font-size="10.5" font-weight="400" fill="#E11D48" text-anchor="middle">重复克隆 #4</text>
+<line x1="1110.0" y1="350.0" x2="1255.0" y2="290.0" stroke="#059669" stroke-width="2.6" marker-end="url(#arr_green)"/>
+<line x1="1110.0" y1="350.0" x2="1255.0" y2="412.0" stroke="#059669" stroke-width="2.6" marker-end="url(#arr_green)"/>
+<rect x="900.0" y="318.0" width="210.0" height="64.0" rx="10.0" ry="10.0" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/>
+<text xml:space="preserve" x="1005.0" y="342.0" font-size="12.5" font-weight="700" fill="#92400E" text-anchor="middle">N0: Programming Expert</text>
+<text xml:space="preserve" x="1005.0" y="366.5" font-size="10.5" font-weight="400" fill="#64748B" text-anchor="middle">主控 · 埃氏筛核心实现</text>
+<rect x="1255.0" y="261.0" width="210.0" height="58.0" rx="10.0" ry="10.0" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.2"/>
+<text xml:space="preserve" x="1360.0" y="283.5" font-size="12.5" font-weight="700" fill="#1E40AF" text-anchor="middle">N1: Project Manager</text>
+<text xml:space="preserve" x="1360.0" y="305.0" font-size="10.5" font-weight="400" fill="#64748B" text-anchor="middle">结构规范与边界把关</text>
+<rect x="1255.0" y="383.0" width="210.0" height="58.0" rx="10.0" ry="10.0" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="2.2"/>
+<text xml:space="preserve" x="1360.0" y="405.5" font-size="12.5" font-weight="700" fill="#065F46" text-anchor="middle">N2: Algorithm Designer</text>
+<text xml:space="preserve" x="1360.0" y="427.0" font-size="10.5" font-weight="400" fill="#64748B" text-anchor="middle">时间复杂度与筛法核验</text>
+<rect x="52.0" y="492.0" width="716.0" height="112.0" rx="9.0" ry="9.0" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.3"/>
+<text xml:space="preserve" x="68.0" y="516.3" font-size="13.8" font-weight="700" fill="#E11D48" text-anchor="start">为什么出错：4 个同质 Algorithm Designer 克隆坍缩</text>
+<text xml:space="preserve" x="68.0" y="554.8" font-size="12.6" font-weight="400" fill="#1E293B" text-anchor="start">原生 ARG-Designer 将 5 节点中的 4 个全部退化为 Algorithm Designer 克隆，</text>
+<text xml:space="preserve" x="68.0" y="572.7" font-size="12.6" font-weight="400" fill="#1E293B" text-anchor="start">双层分支全部在重复同一种算法视角，缺失工程实现与结构把关，未能通过严格单测。</text>
+<rect x="832.0" y="492.0" width="716.0" height="112.0" rx="9.0" ry="9.0" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.3"/>
+<text xml:space="preserve" x="848.0" y="516.3" font-size="13.8" font-weight="700" fill="#059669" text-anchor="start">为什么通过：1 实现主控 + 2 正交审核（人数 -40%）</text>
+<text xml:space="preserve" x="848.0" y="554.8" font-size="12.6" font-weight="400" fill="#1E293B" text-anchor="start">OrthoDAG 彻底剔除重复槽位，仅用 3 名互补专家：Programming Expert 实现代码，</text>
+<text xml:space="preserve" x="848.0" y="572.7" font-size="12.6" font-weight="400" fill="#1E293B" text-anchor="start">并行交给 Project Manager（规范/边界）与 Algorithm Designer（筛法优化）收口。</text>
+<rect x="52.0" y="616.0" width="716.0" height="126.0" rx="10.0" ry="10.0" fill="#FFFFFF" stroke="#FDA4AF" stroke-width="1.6"/>
+<text xml:space="preserve" x="68.0" y="640.2" font-size="13.5" font-weight="700" fill="#E11D48" text-anchor="start">评测结果（ARG-Designer · 5 节点 / 4 边） → ✗ EvalPlus 严格单测失败</text>
+<rect x="68.0" y="654.0" width="684.0" height="74.0" rx="7.0" ry="7.0" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1"/>
+<text xml:space="preserve" x="84.0" y="684.3" font-size="11.8" font-weight="400" font-family="Menlo, Monaco, Consolas, 'PingFang SC', monospace" fill="#1E293B" text-anchor="start">Roles: [Test Analyst, 4× Algorithm Designer]  (冗余度 4/5!)</text>
+<text xml:space="preserve" x="84.0" y="701.0" font-size="11.8" font-weight="400" font-family="Menlo, Monaco, Consolas, 'PingFang SC', monospace" fill="#1E293B" text-anchor="start">Status: Failed  ✗   |   Nodes: 5   Edges: 4</text>
+<rect x="832.0" y="616.0" width="716.0" height="126.0" rx="10.0" ry="10.0" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.6"/>
+<text xml:space="preserve" x="848.0" y="640.2" font-size="13.5" font-weight="700" fill="#059669" text-anchor="start">评测结果（OrthoDAG · 3 节点 / 2 边） → ✓ EvalPlus 严格单测通过</text>
+<rect x="848.0" y="654.0" width="684.0" height="74.0" rx="7.0" ry="7.0" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1"/>
+<text xml:space="preserve" x="864.0" y="684.3" font-size="11.8" font-weight="400" font-family="Menlo, Monaco, Consolas, 'PingFang SC', monospace" fill="#1E293B" text-anchor="start">Roles: [Programming Expert, Project Manager, Algorithm Designer]  (冗余度 0/3!)</text>
+<text xml:space="preserve" x="864.0" y="701.0" font-size="11.8" font-weight="400" font-family="Menlo, Monaco, Consolas, 'PingFang SC', monospace" fill="#1E293B" text-anchor="start">Status: Passed  ✓   |   Tokens: 18,491   |   Nodes: 3 (-40%)   Edges: 2 (-50%)</text>
+<text xml:space="preserve" x="36.0" y="776.6" font-size="11.0" font-weight="400" fill="#64748B" text-anchor="start">注：角色列表、节点数、总边数 (E = N−1) 与判题结果均严格取自实测 JSON；因原始 per_task.json 未存父节点指针，左右分叉布局仅作结构对比示意。</text>
+</svg>
