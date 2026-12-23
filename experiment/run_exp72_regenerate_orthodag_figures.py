@@ -432,7 +432,7 @@ def plot_transfer_generalization() -> None:
         w = 0.32
         fl_vals = [84.68, 87.10]
         pl_vals = [83.87, 90.32]
-        ax1.bar(x1 - w / 2, fl_vals, w, color=[NPG_SLATE, NPG_SALMON], edgecolor="white", linewidth=0.5, label="qwen-flash (Source)", zorder=3)
+        ax1.bar(x1 - w / 2, fl_vals, w, color=[NPG_SKY, NPG_SALMON], edgecolor="white", linewidth=0.5, label="qwen-flash (Source)", zorder=3)
         ax1.bar(x1 + w / 2, pl_vals, w, color=[NPG_NAVY, NPG_RED], edgecolor="white", linewidth=0.5, label="qwen-plus (Zero-Shot)", zorder=3)
         ax1.text(0 - w / 2, fl_vals[0] + 0.35, "84.7", ha="center", va="bottom", fontsize=8.3, color=TEXT_MUTED)
         ax1.text(0 + w / 2, pl_vals[0] + 0.35, "83.9\n(-0.8)", ha="center", va="bottom", fontsize=8.1, color=NPG_NAVY)
@@ -504,7 +504,7 @@ def plot_robustness_5domains_true() -> None:
 
         x = np.arange(len(domains))
         w = 0.19
-        ax1.bar(x - 1.5 * w, off_clean, w, color=NPG_SLATE, edgecolor="white", linewidth=0.5, label="ARG-Designer Clean (avg 3.34 nodes)", zorder=3)
+        ax1.bar(x - 1.5 * w, off_clean, w, color=NPG_SKY, edgecolor="white", linewidth=0.5, label="ARG-Designer Clean (avg 3.34 nodes)", zorder=3)
         ax1.bar(x - 0.5 * w, off_atk, w, color=NPG_NAVY, edgecolor="white", linewidth=0.5, label="ARG-Designer Attack (8.20M Tok, 48.2% dup)", zorder=3)
         ax1.bar(x + 0.5 * w, ours_clean, w, color=NPG_SALMON, edgecolor="white", linewidth=0.5, label="OrthoDAG Clean (avg 3.14 nodes)", zorder=3)
         ax1.bar(x + 1.5 * w, ours_atk, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="OrthoDAG Attack (7.10M -13.4%, 0% dup)", zorder=3)
@@ -603,7 +603,7 @@ def plot_stability_sensitivity_scalability() -> None:
         base_v = [91.13, 93.55, 91.94, 92.21]
         x1 = np.arange(4)
         w = 0.34
-        ax1.bar(x1 - w / 2, base_v, w, color=[NPG_SLATE, NPG_SLATE, NPG_SLATE, NPG_NAVY], edgecolor="white", linewidth=0.5, label="Base Pass@1", zorder=3)
+        ax1.bar(x1 - w / 2, base_v, w, color=[NPG_SKY, NPG_SKY, NPG_SKY, NPG_NAVY], edgecolor="white", linewidth=0.5, label="Base Pass@1", zorder=3)
         ax1.bar(x1 + w / 2, plus_v, w, color=[NPG_SALMON, NPG_SALMON, NPG_SALMON, NPG_RED], edgecolor="white", linewidth=0.5, label="Strict Plus Pass@1", zorder=3)
         ax1.errorbar(3 + w / 2, 86.56, yerr=1.37, fmt="none", ecolor=NPG_RED_DARK, elinewidth=1.6, capsize=4, zorder=5)
         ax1.axhline(84.68, color=NPG_NAVY, ls="--", lw=1.2, label="ARG-Designer Plus (84.68%)", zorder=2)
@@ -690,7 +690,7 @@ def plot_stability_sensitivity_scalability() -> None:
         params_m = [2.103, 2.103, 2.103, 2.103, 2.103]
         ax4_r = ax4.twinx()
         ax4_r.spines["top"].set_visible(False)
-        bars_s = ax4.bar(x4, lat_ms, width=0.46, color=[NPG_SLATE, NPG_SLATE, NPG_SLATE, NPG_SLATE, NPG_TEAL], edgecolor="white", lw=0.6, label="CPU Latency (ms)", zorder=2)
+        bars_s = ax4.bar(x4, lat_ms, width=0.46, color=[NPG_SKY, NPG_SKY, NPG_SKY, NPG_SKY, NPG_TEAL], edgecolor="white", lw=0.6, label="CPU Latency (ms)", zorder=2)
         ax4_r.plot(x4, params_m, color=NPG_RED, marker="s", ms=6.2, lw=2.3, ls="-", label="Params: $O(1)$ = 2.10M", zorder=5)
         for xi, v in zip(x4, lat_ms):
             ax4.text(xi, v + 0.22, f"{v:.2f}ms", ha="center", va="bottom", fontsize=8.2,
@@ -749,7 +749,7 @@ def plot_role_specialization() -> None:
         ax1.legend(loc="upper right", frameon=False, fontsize=8.5)
 
         x2 = np.arange(len(d_names))
-        b3 = ax2.bar(x2 - w / 2, off_nodes, w, color=NPG_SLATE, edgecolor="white", linewidth=0.5, label="ARG-Designer (Avg 3.30)", zorder=3)
+        b3 = ax2.bar(x2 - w / 2, off_nodes, w, color=NPG_SKY, edgecolor="white", linewidth=0.5, label="ARG-Designer (Avg 3.30)", zorder=3)
         b4 = ax2.bar(x2 + w / 2, ours_nodes, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="OrthoDAG (Avg 3.14)", zorder=3)
         for bar, v in zip(b3, off_nodes):
             ax2.text(bar.get_x() + bar.get_width() / 2, v + 0.08, f"{v:.2f}", ha="center", va="bottom", fontsize=8.3, color=NPG_NAVY)
@@ -857,153 +857,218 @@ def plot_case_study_topology() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Figure 1: Motivation & Two Empirical Failure Diagnostics (Nature / NPG)
+# Figure 1: Motivation & Empirical Failure Diagnostics (Top-Venue ML Style)
 # ---------------------------------------------------------------------------
 def plot_motivation_diagnostics() -> None:
-    """3-panel at-a-glance Motivation figure aligned 100% with Section 1 Observations 1 & 2.
-    (a) Homogeneous Role Collapse across 5 benchmarks (996 held-out tasks)
+    """3-panel publication-grade Motivation figure (NeurIPS/ICLR/ACL aesthetic).
+    Clean 2-hue palette (Steel Blue baseline vs. Coral-Crimson OrthoDAG + Neutral Slate),
+    zero sticker boxes, crisp typography, honest shared baselines.
+    (a) Homogeneous Role Collapse across 5 benchmarks (996 held-out tasks) vs. OrthoDAG 0%
     (b) Negative Backbone Scaling (qwen-flash -> qwen-plus) reversed by OrthoDAG
     (c) Quadratic O(n^2) Edge-Gradient Dominance on shared Node-GRU (real EXP-21 9-batch dots)
     """
-    with plt.rc_context(NPG_RC):
+    venue_rc = {
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Helvetica Neue", "Arial", "DejaVu Sans"],
+        "mathtext.fontset": "stixsans",
+        "axes.edgecolor": "#334155",
+        "axes.linewidth": 0.8,
+        "xtick.color": "#334155",
+        "ytick.color": "#334155",
+        "xtick.major.width": 0.75,
+        "ytick.major.width": 0.75,
+        "xtick.major.size": 3.2,
+        "ytick.major.size": 3.2,
+        "savefig.dpi": 300,
+    }
+
+    # Restrained 2-hue top-venue palette
+    BASE_DARK = "#354F73"      # Deep steel blue (accent baseline / scatter)
+    BASE_MID = "#5B769E"       # Muted steel blue (primary baseline)
+    BASE_SOFT = "#8FA5C4"      # Soft steel blue
+    BASE_PALE = "#C4D1E3"      # Pale steel blue
+    OURS_MAIN = "#D1493E"      # Refined coral-crimson (OrthoDAG)
+    OURS_DARK = "#A83228"      # Deep crimson for bold labels
+    OURS_TINT = "#FBECEB"      # Very subtle rose tint
+    INK_DARK = "#0F172A"
+    INK_MUTED = "#475569"
+    GRID_LIGHT = "#E2E8F0"
+    REF_GRAY = "#64748B"
+
+    with plt.rc_context(venue_rc):
         fig, (ax1, ax2, ax3) = plt.subplots(
-            1, 3, figsize=(14.4, 4.45),
-            gridspec_kw={"width_ratios": [1.18, 1.02, 1.02]},
+            1, 3, figsize=(13.4, 3.75),
+            gridspec_kw={"width_ratios": [1.22, 1.02, 0.98], "wspace": 0.34},
         )
 
-        # ---- Panel (a): Horizontal sorted bars of Duplicate Role Rate ----
-        d_labels = ["AQuA-RAT\n(214)", "MMLU-Pro\n(160)", "HotpotQA\n(160)", "HumanEval+\n(124)", "MBPP+\n(338)"]
-        d_rates = [40 / 214 * 100, 60 / 160 * 100, 76 / 160 * 100, 60 / 124 * 100, 244 / 338 * 100]
-        y_pos = np.arange(len(d_labels))
-        bar_cols = [NPG_SLATE, NPG_SLATE, NPG_NAVY, NPG_NAVY, "#263B66"]
+        # ---- Panel (a): Horizontal Bar Chart with Honest 0% OrthoDAG Row ----
+        d_labels = [
+            "OrthoDAG\n(All 5, Ours)",
+            "AQuA-RAT\n(n=214)",
+            "MMLU-Pro\n(n=160)",
+            "HotpotQA\n(n=160)",
+            "HumanEval+\n(n=124)",
+            "MBPP+\n(n=338)",
+        ]
+        d_rates = [0.0, 40 / 214 * 100, 60 / 160 * 100, 76 / 160 * 100, 60 / 124 * 100, 244 / 338 * 100]
+        y_pos = np.array([0.0, 1.15, 2.05, 2.95, 3.85, 4.75])
+        bar_cols = [OURS_MAIN, BASE_PALE, BASE_SOFT, BASE_MID, BASE_MID, BASE_DARK]
 
-        bars = ax1.barh(y_pos, d_rates, height=0.56, color=bar_cols, edgecolor="white", linewidth=0.6, zorder=3)
-        ax1.axvline(48.2, color=NPG_RED, ls="--", lw=1.35, zorder=4)
+        # Subtle divider separating Ours (0%) from Baseline domains
+        ax1.axhline(0.58, color="#CBD5E1", lw=0.85, ls="-", zorder=1)
+
+        bars = ax1.barh(
+            y_pos[1:], d_rates[1:], height=0.56,
+            color=bar_cols[1:], edgecolor="none", zorder=3,
+        )
+        # Explicit 0.0% anchor marker for OrthoDAG
+        ax1.plot(0.6, y_pos[0], marker="o", ms=5.5, color=OURS_MAIN, zorder=4)
         ax1.text(
-            49.6, 0.25, "5-Domain Mean\n48.2% (480/996)",
-            ha="left", va="center", fontsize=8.0, fontweight="bold", color=NPG_RED_DARK,
+            3.2, y_pos[0], "0.0%  (0 / 996 duplicated)",
+            ha="left", va="center", fontsize=8.4, fontweight="bold", color=OURS_DARK, zorder=5,
         )
-        for idx_b, (b, v) in enumerate(zip(bars, d_rates)):
-            pad = 2.2 if abs(v - 48.2) < 1.5 else 1.4
+
+        # 5-Domain Mean vertical reference line spanning only baseline rows
+        ax1.plot([48.2, 48.2], [0.72, 5.22], color=OURS_MAIN, ls="--", lw=1.25, zorder=4)
+        ax1.text(
+            49.8, 1.18, "Baseline Mean\n48.2% (480/996)",
+            ha="left", va="center", fontsize=7.9, fontweight="bold", color=OURS_DARK,
+        )
+
+        for idx_b, (b, v) in enumerate(zip(bars, d_rates[1:])):
+            # Avoid overlapping the 48.2% dashed line on HotpotQA (47.5%) and HumanEval+ (48.4%)
+            pad = 2.4 if abs(v - 48.2) < 1.5 else 1.5
             ax1.text(
                 v + pad, b.get_y() + b.get_height() / 2, f"{v:.1f}%",
-                ha="left", va="center", fontsize=8.4,
+                ha="left", va="center", fontsize=8.3,
                 fontweight="bold" if idx_b == 4 else "normal",
-                color="#1E293B" if idx_b == 4 else TEXT_MUTED,
+                color=INK_DARK if idx_b == 4 else INK_MUTED,
             )
-        # Concise concrete collapse note on MBPP+
-        ax1.text(
-            3.0, 4.0, "e.g., 5× Bug Fixer (FAIL)",
-            ha="left", va="center", fontsize=7.6, style="italic", color="white", fontweight="bold", zorder=5,
-        )
-        # OrthoDAG 0% highlight badge
-        ax1.text(
-            0.97, 0.30,
-            "OrthoDAG (Ours)\n0.0% Duplicate (0 / 996)",
-            transform=ax1.transAxes, ha="right", va="bottom", multialignment="center",
-            fontsize=8.0, fontweight="bold", color=NPG_TEAL,
-            bbox=dict(boxstyle="round,pad=0.32", fc="#E6F7F4", ec=NPG_TEAL, lw=0.9),
-            zorder=6,
-        )
+
         ax1.set_yticks(y_pos)
-        ax1.set_yticklabels(d_labels, fontsize=8.7, color=TEXT_MAIN)
-        ax1.set_xlim(0, 88)
-        ax1.set_xlabel("Baseline Tasks with Cloned Roles (%)", fontsize=9.6, color=TEXT_MAIN)
+        ax1.set_yticklabels(d_labels, fontsize=8.4, color=INK_DARK)
+        ax1.get_yticklabels()[0].set_color(OURS_DARK)
+        ax1.get_yticklabels()[0].set_fontweight("bold")
+        ax1.set_xlim(0, 86)
+        ax1.set_ylim(-0.55, 5.35)
+        ax1.set_xlabel("Tasks with Cloned Roles (%)", fontsize=9.3, color=INK_DARK, labelpad=5)
         ax1.spines["top"].set_visible(False)
         ax1.spines["right"].set_visible(False)
-        ax1.grid(axis="x", alpha=0.30, ls="--", color=GRID_COL, zorder=0)
-        ax1.set_title("(a) Homogeneous Role Collapse (996 Tasks)", loc="left", fontsize=10.4, fontweight="bold", color=TEXT_MAIN, pad=9)
+        ax1.grid(axis="x", color=GRID_LIGHT, lw=0.7, ls="-", zorder=0)
+        ax1.set_title("(a) Homogeneous Role Collapse", loc="left", fontsize=10.3, fontweight="bold", color=INK_DARK, pad=10)
 
-        # ---- Panel (b): Nature-style Slope Chart (qwen-flash -> qwen-plus) ----
+        # ---- Panel (b): Clean Top-Venue Slope Chart (qwen-flash -> qwen-plus) ----
         xs = np.array([0.0, 1.0])
-        off_y = [84.68, 83.87]
-        ours_y = [87.10, 90.32]
+        off_y = np.array([84.68, 83.87])
+        ours_y = np.array([87.10, 90.32])
 
-        # Subtle background band showing divergence zone
-        ax2.fill_between(xs, off_y, ours_y, color=NPG_BG_HI, alpha=0.75, zorder=1)
-        ax2.plot(xs, off_y, color=NPG_NAVY, lw=2.5, marker="o", ms=8.0, mfc="white", mew=2.2, label="ARG-Designer (48.4% Dup)", zorder=5)
-        ax2.plot(xs, ours_y, color=NPG_RED, lw=2.8, marker="s", ms=8.0, mfc=NPG_RED, mec=NPG_RED_DARK, mew=1.2, label="OrthoDAG (0% Dup)", zorder=6)
+        # Vertical slope guides (signature clean slope-chart detail)
+        for xv in xs:
+            ax2.axvline(xv, color="#CBD5E1", lw=0.85, ls="-", zorder=1)
 
-        # Direct point annotations
-        ax2.text(-0.04, off_y[0] - 0.55, "84.68%", ha="right", va="top", fontsize=8.5, fontweight="bold", color=NPG_NAVY)
-        ax2.text(1.04, off_y[1] - 0.25, "83.87%\n(-0.81%)", ha="left", va="top", fontsize=8.4, fontweight="bold", color=NPG_NAVY)
-        ax2.text(-0.04, ours_y[0] + 0.35, "87.10%", ha="right", va="bottom", fontsize=8.5, fontweight="bold", color=NPG_RED_DARK)
-        ax2.text(1.04, ours_y[1] + 0.15, "90.32%\n(+3.22%)", ha="left", va="bottom", fontsize=8.6, fontweight="bold", color=NPG_RED_DARK)
+        # Very subtle divergence band
+        ax2.fill_between(xs, off_y, ours_y, color=OURS_TINT, alpha=0.85, zorder=1)
 
-        # Slope mechanism tags
-        ax2.text(0.48, 83.35, "Negative Scaling\n(clone over-editing)", ha="center", va="top", fontsize=7.6, style="italic", color=NPG_NAVY)
-        ax2.text(0.40, 89.65, "Positive Scaling\n(orthogonal synergy)", ha="center", va="bottom", fontsize=7.6, style="italic", color=NPG_RED_DARK)
+        ax2.plot(
+            xs, off_y, color=BASE_MID, lw=2.1, ls="--",
+            marker="o", ms=7.2, mfc="white", mec=BASE_DARK, mew=1.8,
+            label="ARG-Designer (48.4% dup.)", zorder=5,
+        )
+        ax2.plot(
+            xs, ours_y, color=OURS_MAIN, lw=2.5, ls="-",
+            marker="o", ms=7.5, mfc=OURS_MAIN, mec="white", mew=1.2,
+            label="OrthoDAG (0% dup.)", zorder=6,
+        )
 
-        # Vertical gap bracket at x = 1.0
+        # Crisp endpoint labels
+        ax2.text(-0.06, off_y[0], "84.68%", ha="right", va="center", fontsize=8.4, fontweight="bold", color=BASE_DARK)
+        ax2.text(1.06, off_y[1], "83.87%\n(−0.81%)", ha="left", va="center", fontsize=8.3, fontweight="bold", color=BASE_DARK)
+        ax2.text(-0.06, ours_y[0], "87.10%", ha="right", va="center", fontsize=8.4, fontweight="bold", color=OURS_DARK)
+        ax2.text(1.06, ours_y[1], "90.32%\n(+3.22%)", ha="left", va="center", fontsize=8.4, fontweight="bold", color=OURS_DARK)
+
+        # Clean vertical gap indicator on the right
+        gap_x = 0.92
         ax2.annotate(
-            "", xy=(0.94, ours_y[1] - 0.15), xytext=(0.94, off_y[1] + 0.15),
-            arrowprops=dict(arrowstyle="<->", color=NPG_RED_DARK, lw=1.4),
+            "", xy=(gap_x, ours_y[1] - 0.18), xytext=(gap_x, off_y[1] + 0.18),
+            arrowprops=dict(arrowstyle="<->", color=OURS_DARK, lw=1.25, shrinkA=0, shrinkB=0),
             zorder=7,
         )
         ax2.text(
-            0.89, (ours_y[1] + off_y[1]) / 2, "+6.45%",
-            ha="right", va="center", fontsize=8.6, fontweight="bold", color=NPG_RED_DARK,
-            bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=NPG_SALMON, lw=0.8),
+            gap_x - 0.04, (ours_y[1] + off_y[1]) / 2, "+6.45%",
+            ha="right", va="center", fontsize=8.8, fontweight="bold", color=OURS_DARK,
             zorder=8,
         )
 
         ax2.set_xticks([0.0, 1.0])
-        ax2.set_xticklabels(["qwen-flash\n(Source)", "qwen-plus\n(Stronger LLM)"], fontsize=9.0, color=TEXT_MAIN)
-        ax2.set_xlim(-0.34, 1.38)
-        ax2.set_ylim(81.5, 92.6)
-        ax2.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=9.6, color=TEXT_MAIN)
-        style_npg_ax(ax2, "(b) Negative Backbone Scaling Reversed")
-        ax2.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=7.8)
+        ax2.set_xticklabels(["qwen-flash\n(Source)", "qwen-plus\n(Stronger LLM)"], fontsize=8.6, color=INK_DARK)
+        ax2.set_xlim(-0.42, 1.48)
+        ax2.set_ylim(81.8, 92.4)
+        ax2.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=9.3, color=INK_DARK, labelpad=4)
+        ax2.spines["top"].set_visible(False)
+        ax2.spines["right"].set_visible(False)
+        ax2.grid(axis="y", color=GRID_LIGHT, lw=0.7, ls="-", zorder=0)
+        ax2.set_title("(b) Negative Scaling Reversed", loc="left", fontsize=10.3, fontweight="bold", color=INK_DARK, pad=10)
+        ax2.legend(
+            loc="lower left", frameon=False, fontsize=8.0,
+            handlelength=2.2, markerscale=0.78, borderaxespad=0.4, labelspacing=0.38,
+        )
 
-        # ---- Panel (c): Bar + Real 9-Batch Strip Plot of Edge/Node Gradient Ratio ----
-        # Real measured 9 observations from EXP-21 (MBPP+ A0, 3 seeds x epochs 1-3)
+        # ---- Panel (c): Translucent Bar + Matched Strip Plot of Edge/Node Grad Ratio ----
         real_a0_dots = np.array([7.316, 7.889, 2.637, 14.104, 15.803, 2.454, 10.191, 15.097, 7.308])
-        jitter = np.array([-0.12, 0.11, -0.07, -0.10, 0.08, 0.08, -0.02, -0.03, 0.02])
+        jitter = np.array([-0.11, 0.10, -0.07, -0.09, 0.07, 0.08, -0.02, -0.03, 0.02])
 
         x_g = np.array([0.0, 1.0])
         means = [9.20, 1.10]
+
+        # Left: translucent steel-blue bar with crisp border (lets raw dots breathe cleanly)
         ax3.bar(
-            x_g, means, width=0.46,
-            color=[NPG_NAVY, NPG_RED], alpha=0.85,
-            edgecolor="white", linewidth=0.8, zorder=3,
+            x_g[0], means[0], width=0.46,
+            color="#DCE5F2", edgecolor=BASE_DARK, linewidth=1.35, zorder=2,
         )
-        # Overlay real 9 batch scatter observations on A0
+        # Right: refined coral-crimson bar
+        ax3.bar(
+            x_g[1], means[1], width=0.46,
+            color=OURS_MAIN, edgecolor=OURS_DARK, linewidth=1.0, alpha=0.92, zorder=3,
+        )
+
+        # Same-family scatter dots (real 9 batch observations)
         ax3.scatter(
             np.zeros_like(real_a0_dots) + jitter, real_a0_dots,
-            s=32, c=NPG_SKY, edgecolors="#1E293B", linewidths=0.75, alpha=0.96,
-            label="Measured Batches (n=9)", zorder=5,
+            s=30, c=BASE_DARK, edgecolors="white", linewidths=0.75, alpha=0.88,
+            label="Measured batches (n=9)", zorder=5,
         )
-        ax3.axhline(1.0, color=NPG_TEAL, ls="--", lw=1.4, label=r"Ideal $1.0\times$ Balance", zorder=2)
 
+        # Ideal 1.0x reference line in restrained slate gray
+        ax3.axhline(1.0, color=REF_GRAY, ls="--", lw=1.1, zorder=1)
+        ax3.text(0.50, 1.32, "Ideal 1.0×", ha="center", va="bottom", fontsize=7.6, color=REF_GRAY)
+
+        # Direct, minimal annotations
+        ax3.text(0.27, 9.20, "Mean\n9.2×", ha="left", va="center", fontsize=8.3, fontweight="bold", color=BASE_DARK)
         ax3.annotate(
-            "Mean 9.2×", xy=(0.23, 9.20), xytext=(0.40, 9.20),
-            ha="left", va="center", fontsize=8.8, fontweight="bold", color=NPG_NAVY,
-            arrowprops=dict(arrowstyle="-", color=NPG_NAVY, lw=1.0),
-            zorder=6,
-        )
-        ax3.annotate(
-            "Peak 15.8×\n($O(n^2)$ edge flood)",
-            xy=(0.09, 15.803), xytext=(0.44, 15.0),
-            ha="left", va="center", fontsize=7.8, fontweight="bold", color=NPG_NAVY,
-            arrowprops=dict(arrowstyle="->", color=NPG_NAVY, lw=1.0, connectionstyle="arc3,rad=-0.12"),
+            "Peak 15.8×",
+            xy=(0.08, 15.803), xytext=(0.38, 13.85),
+            ha="left", va="center", fontsize=8.1, fontweight="bold", color=BASE_DARK,
+            arrowprops=dict(arrowstyle="->", color=BASE_DARK, lw=0.95, shrinkA=2, shrinkB=3, connectionstyle="arc3,rad=0.14"),
             zorder=7,
         )
-        ax3.text(1.0, 1.10 + 0.45, "1.1×", ha="center", va="bottom", fontsize=9.6, fontweight="bold", color=NPG_RED_DARK, zorder=6)
-        ax3.text(1.0, 3.05, "Balanced\nnode / STOP", ha="center", va="bottom", fontsize=7.6, style="italic", color=NPG_RED_DARK)
+        ax3.text(1.0, 1.10 + 0.50, "1.1×", ha="center", va="bottom", fontsize=9.2, fontweight="bold", color=OURS_DARK, zorder=6)
 
         ax3.set_xticks(x_g)
-        ax3.set_xticklabels([r"Unbalanced" + "\n" + r"($\alpha = 0.2$)", r"OrthoDAG" + "\n" + r"($\alpha = 0.5$)"], fontsize=9.0, color=TEXT_MAIN)
-        ax3.set_xlim(-0.50, 1.54)
+        ax3.set_xticklabels([r"Unbalanced" + "\n" + r"($\alpha=0.2$)", r"OrthoDAG" + "\n" + r"($\alpha=0.5$)"], fontsize=8.6, color=INK_DARK)
+        ax3.set_xlim(-0.48, 1.48)
         ax3.set_ylim(0, 17.8)
-        ax3.set_ylabel("Edge / Node Grad Norm Ratio on GRU", fontsize=9.5, color=TEXT_MAIN)
-        style_npg_ax(ax3, r"(c) Quadratic $O(n^2)$ Edge-Gradient Flood")
-        ax3.legend(loc="upper right", bbox_to_anchor=(0.99, 0.72), frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=7.7)
+        ax3.set_ylabel("Edge / Node Grad Norm Ratio", fontsize=9.3, color=INK_DARK, labelpad=4)
+        ax3.spines["top"].set_visible(False)
+        ax3.spines["right"].set_visible(False)
+        ax3.grid(axis="y", color=GRID_LIGHT, lw=0.7, ls="-", zorder=0)
+        ax3.set_title(r"(c) $O(n^2)$ Edge-Gradient Flood", loc="left", fontsize=10.3, fontweight="bold", color=INK_DARK, pad=10)
+        ax3.legend(loc="upper right", frameon=False, fontsize=7.9, markerscale=0.88, handletextpad=0.35, borderaxespad=0.35)
 
-        plt.tight_layout(w_pad=1.6)
+        fig.subplots_adjust(left=0.08, right=0.985, top=0.88, bottom=0.17, wspace=0.34)
         for ext in ("png", "pdf"):
-            fig.savefig(FIG_DIR / f"fig_motivation_diagnostics.{ext}", bbox_inches="tight", facecolor="white")
+            fig.savefig(FIG_DIR / f"fig_motivation_diagnostics.{ext}", bbox_inches="tight", facecolor="white", dpi=300)
         plt.close(fig)
-    print("[Fig 1] Saved Nature/NPG fig_motivation_diagnostics.{png,pdf}")
+    print("[Fig 1] Saved Top-Venue fig_motivation_diagnostics.{png,pdf}")
 
 
 if __name__ == "__main__":
