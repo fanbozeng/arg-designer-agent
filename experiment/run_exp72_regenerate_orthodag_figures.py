@@ -593,33 +593,82 @@ def plot_robustness_5domains_true() -> None:
 # Figure 8: 3-Seed Stability, Dual-Hyperparam Sensitivity & O(1) Scaling (NPG)
 # ---------------------------------------------------------------------------
 def plot_stability_sensitivity_scalability() -> None:
-    with plt.rc_context(NPG_RC):
-        fig, axes = plt.subplots(2, 2, figsize=(12.2, 7.8))
+    """Top-venue 2x2 figure strictly synced with Table 7 & Table 8."""
+    venue_rc = {
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Helvetica Neue", "Arial", "DejaVu Sans"],
+        "mathtext.fontset": "stixsans",
+        "axes.edgecolor": "#334155",
+        "axes.linewidth": 0.8,
+        "xtick.color": "#334155",
+        "ytick.color": "#334155",
+        "xtick.major.width": 0.75,
+        "ytick.major.width": 0.75,
+        "xtick.major.size": 3.2,
+        "ytick.major.size": 3.2,
+        "savefig.dpi": 300,
+    }
+    BASE_DARK = "#354F73"
+    BASE_MID = "#5B769E"
+    BASE_FILL = "#DCE5F2"
+    OURS_MAIN = "#D1493E"
+    OURS_DARK = "#A83228"
+    OURS_FILL = "#F8DFDC"
+    INK_DARK = "#0F172A"
+    INK_MUTED = "#475569"
+    GRID_LIGHT = "#E2E8F0"
+    REF_GRAY = "#64748B"
+
+    def _clean_ax(ax, title: str) -> None:
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.grid(axis="y", color=GRID_LIGHT, lw=0.7, zorder=0)
+        ax.set_title(title, loc="left", fontsize=10.2, fontweight="bold", color=INK_DARK, pad=9)
+
+    with plt.rc_context(venue_rc):
+        fig, axes = plt.subplots(2, 2, figsize=(12.0, 7.35))
         ax1, ax2, ax3, ax4 = axes.flat
 
-        # (a) 3-Seed Stability on HumanEval+
+        # (a) 3-Seed Stability on HumanEval+ (Table 7: Strict Plus, ARG-Designer vs. OrthoDAG)
         seeds = ["Seed 42", "Seed 43", "Seed 44", "3-Seed\nMean"]
-        plus_v = [87.10, 84.68, 87.90, 86.56]
-        base_v = [91.13, 93.55, 91.94, 92.21]
+        arg_plus = [84.68, 86.29, 83.87, 84.95]
+        ours_plus = [87.10, 87.10, 87.90, 87.37]
+        arg_std, ours_std = 1.01, 0.38
         x1 = np.arange(4)
         w = 0.34
-        ax1.bar(x1 - w / 2, base_v, w, color=[NPG_SKY, NPG_SKY, NPG_SKY, NPG_NAVY], edgecolor="white", linewidth=0.5, label="Base Pass@1", zorder=3)
-        ax1.bar(x1 + w / 2, plus_v, w, color=[NPG_SALMON, NPG_SALMON, NPG_SALMON, NPG_RED], edgecolor="white", linewidth=0.5, label="Strict Plus Pass@1", zorder=3)
-        ax1.errorbar(3 + w / 2, 86.56, yerr=1.37, fmt="none", ecolor=NPG_RED_DARK, elinewidth=1.6, capsize=4, zorder=5)
-        ax1.axhline(84.68, color=NPG_NAVY, ls="--", lw=1.2, label="ARG-Designer Plus (84.68%)", zorder=2)
+
+        ax1.bar(
+            x1 - w / 2, arg_plus, w,
+            color=[BASE_FILL, BASE_FILL, BASE_FILL, BASE_MID],
+            edgecolor=BASE_DARK, linewidth=1.1,
+            label="ARG-Designer (3-Seed Mean: 84.95%)", zorder=3,
+        )
+        ax1.bar(
+            x1 + w / 2, ours_plus, w,
+            color=[OURS_FILL, OURS_FILL, OURS_FILL, OURS_MAIN],
+            edgecolor=OURS_DARK, linewidth=1.05,
+            label="OrthoDAG (0/372 Dups, Mean: 87.37%)", zorder=3,
+        )
+        ax1.errorbar(3 - w / 2, arg_plus[3], yerr=arg_std, fmt="none", ecolor=BASE_DARK, elinewidth=1.4, capsize=3.5, zorder=5)
+        ax1.errorbar(3 + w / 2, ours_plus[3], yerr=ours_std, fmt="none", ecolor=OURS_DARK, elinewidth=1.4, capsize=3.5, zorder=5)
+        ax1.axvline(2.5, color="#CBD5E1", lw=0.9, ls="--", zorder=1)
+
         for i in range(4):
-            ax1.text(x1[i] - w / 2, base_v[i] + 0.35, f"{base_v[i]:.1f}", ha="center", va="bottom", fontsize=8.0, color=NPG_NAVY)
-            lbl = f"{plus_v[i]:.1f}\n±1.4" if i == 3 else f"{plus_v[i]:.1f}"
-            ax1.text(
-                x1[i] + w / 2, plus_v[i] + (1.65 if i == 3 else 0.35), lbl, ha="center", va="bottom", fontsize=8.1,
-                fontweight="bold" if i == 3 else "normal", color=NPG_RED_DARK,
-            )
+            a_lbl = f"{arg_plus[i]:.2f}\n±{arg_std:.2f}" if i == 3 else f"{arg_plus[i]:.2f}"
+            o_lbl = f"{ours_plus[i]:.2f}\n±{ours_std:.2f}" if i == 3 else f"{ours_plus[i]:.2f}"
+            ax1.text(x1[i] - w / 2, arg_plus[i] + (1.25 if i == 3 else 0.30), a_lbl,
+                     ha="center", va="bottom", fontsize=7.6,
+                     fontweight="bold" if i == 3 else "normal", color=BASE_DARK)
+            ax1.text(x1[i] + w / 2, ours_plus[i] + (0.65 if i == 3 else 0.30), o_lbl,
+                     ha="center", va="bottom", fontsize=7.6,
+                     fontweight="bold", color=OURS_DARK)
+
         ax1.set_xticks(x1)
-        ax1.set_xticklabels(seeds, fontsize=9.1)
-        ax1.set_ylim(78.0, 98.5)
-        ax1.set_ylabel("HumanEval+ Pass@1 (%)", fontsize=9.8, color=TEXT_MAIN)
-        style_npg_ax(ax1, "(a) 3-Seed Stability (0/372 Dups)")
-        ax1.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=8.0)
+        ax1.set_xticklabels(seeds, fontsize=8.8, color=INK_DARK)
+        ax1.set_ylim(80.0, 92.2)
+        ax1.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=9.3, color=INK_DARK)
+        _clean_ax(ax1, "(a) 3-Seed Stability on HumanEval+ (Table 7)")
+        ax1.legend(loc="upper left", frameon=False, fontsize=7.7, borderaxespad=0.3)
 
         # (b) Hyperparameter Sensitivity (lambda_pop)
         lams = ["0.00", "0.05\n(Default)", "0.15"]
@@ -628,60 +677,62 @@ def plot_stability_sensitivity_scalability() -> None:
         nodes_lam = [4.22, 4.22, 4.22]
         ax2_r = ax2.twinx()
         ax2_r.spines["top"].set_visible(False)
+        ax2_r.spines["left"].set_visible(False)
         ax2.set_zorder(ax2_r.get_zorder() + 1)
         ax2.patch.set_visible(False)
-        ax2.plot(x2, acc_lam, color=NPG_RED, marker="o", ms=7.5, lw=2.4, label="Strict Plus (%)", zorder=5)
-        ax2.axhline(84.68, color=NPG_NAVY, ls="--", lw=1.2, label="ARG-Designer (84.68%)", zorder=3)
-        ax2_r.bar(x2, nodes_lam, width=0.35, color="#D8EFF5", edgecolor=NPG_SKY, lw=1.0, alpha=0.88, label="Avg Nodes (4.22)", zorder=1)
+        ax2.plot(x2, acc_lam, color=OURS_MAIN, marker="o", ms=7.0, mfc=OURS_MAIN, mec="white", mew=1.0, lw=2.3, label="Strict Plus (%)", zorder=5)
+        ax2.axhline(84.95, color=REF_GRAY, ls="--", lw=1.15, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
+        ax2_r.bar(x2, nodes_lam, width=0.34, color=BASE_FILL, edgecolor=BASE_DARK, lw=1.0, alpha=0.85, label="Avg Nodes (4.22)", zorder=1)
         for xi, v in zip(x2, acc_lam):
-            ax2.text(xi, v + 0.45, f"{v:.2f}%", ha="center", va="bottom", fontsize=8.6, fontweight="bold", color=NPG_RED_DARK, zorder=6)
+            ax2.text(xi, v + 0.40, f"{v:.2f}%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=OURS_DARK, zorder=6)
         ax2.set_xticks(x2)
-        ax2.set_xticklabels(lams, fontsize=9.1)
-        ax2.set_xlabel(r"DPOP Penalty Weight ($\lambda_{\mathrm{pop}}$)", fontsize=9.6, color=TEXT_MAIN)
-        ax2.set_ylim(81.5, 91.5)
+        ax2.set_xticklabels(lams, fontsize=8.8, color=INK_DARK)
+        ax2.set_xlabel(r"DPOP Penalty Weight ($\lambda_{\mathrm{pop}}$)", fontsize=9.2, color=INK_DARK)
+        ax2.set_ylim(81.5, 91.2)
         ax2_r.set_ylim(0, 11.2)
-        ax2.set_ylabel("Strict Plus Pass@1 (%)", fontsize=9.8, color=NPG_RED_DARK)
-        ax2_r.set_ylabel("Avg Generated Nodes", fontsize=9.5, color="#0E7490")
-        style_npg_ax(ax2, r"(b) Sensitivity Across 15× $\lambda_{\mathrm{pop}}$")
+        ax2.set_ylabel("Strict Plus Pass@1 (%)", fontsize=9.3, color=OURS_DARK)
+        ax2_r.set_ylabel("Avg Generated Nodes", fontsize=9.1, color=BASE_DARK)
+        _clean_ax(ax2, r"(b) Sensitivity Across 15× $\lambda_{\mathrm{pop}}$")
         h1, l1 = ax2.get_legend_handles_labels()
         h2, l2 = ax2_r.get_legend_handles_labels()
-        ax2.legend(h1 + h2, l1 + l2, loc="lower left", frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.96, fontsize=8.0)
+        ax2.legend(h1 + h2, l1 + l2, loc="lower left", frameon=False, fontsize=7.8, borderaxespad=0.35)
 
         # (c) Node-Edge Loss Balance Sensitivity (alpha)
-        alphas = ["0.2\n(Edge-\nDominated)", "0.5\n(Balanced\nDefault)", "0.8\n(Node-\nHeavy)"]
+        alphas = ["0.2\n(Edge-heavy)", "0.5\n(Balanced)", "0.8\n(Node-heavy)"]
         x3 = np.arange(3)
         acc_a = [86.29, 87.10, 86.29]
         tok_a = [0.66, 0.60, 0.64]
         nodes_a = [4.56, 4.22, 4.47]
         ax3_r = ax3.twinx()
         ax3_r.spines["top"].set_visible(False)
+        ax3_r.spines["left"].set_visible(False)
         ax3.set_zorder(ax3_r.get_zorder() + 1)
         ax3.patch.set_visible(False)
         ax3_r.bar(
-            x3, tok_a, width=0.35,
-            color=["#E3E8F2", "#FCE0D8", "#E3E8F2"],
-            edgecolor=[NPG_SLATE, NPG_RED, NPG_SLATE], lw=1.0, alpha=0.90,
+            x3, tok_a, width=0.34,
+            color=[BASE_FILL, OURS_FILL, BASE_FILL],
+            edgecolor=[BASE_DARK, OURS_DARK, BASE_DARK], lw=1.05, alpha=0.88,
             label="Eval Tokens (M)", zorder=1,
         )
-        ax3.plot(x3, acc_a, color=NPG_RED, marker="D", ms=7.2, lw=2.4, label="Strict Plus (%)", zorder=5)
-        ax3.axhline(84.68, color=NPG_NAVY, ls="--", lw=1.2, label="ARG-Designer (84.68%)", zorder=3)
+        ax3.plot(x3, acc_a, color=OURS_MAIN, marker="D", ms=6.8, mfc=OURS_MAIN, mec="white", mew=0.9, lw=2.3, label="Strict Plus (%)", zorder=5)
+        ax3.axhline(84.95, color=REF_GRAY, ls="--", lw=1.15, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
         for xi, v, nd, tk in zip(x3, acc_a, nodes_a, tok_a):
             ax3.text(
-                xi, v + 0.35, f"{v:.2f}%\n({nd:.2f}n / {tk:.2f}M)", ha="center", va="bottom",
-                fontsize=8.0, fontweight="bold" if xi == 1 else "normal",
-                color=NPG_RED_DARK if xi == 1 else TEXT_MUTED, zorder=6,
+                xi, v + 0.36, f"{v:.2f}%\n({nd:.2f}n / {tk:.2f}M)", ha="center", va="bottom",
+                fontsize=7.9, fontweight="bold" if xi == 1 else "normal",
+                color=OURS_DARK if xi == 1 else INK_MUTED, zorder=6,
             )
         ax3.set_xticks(x3)
-        ax3.set_xticklabels(alphas, fontsize=8.8)
-        ax3.set_xlabel(r"Node-Edge Balance Weight ($\alpha$)", fontsize=9.6, color=TEXT_MAIN)
-        ax3.set_ylim(82.5, 90.8)
+        ax3.set_xticklabels(alphas, fontsize=8.8, color=INK_DARK)
+        ax3.set_xlabel(r"Node-Edge Balance Weight ($\alpha$)", fontsize=9.2, color=INK_DARK)
+        ax3.set_ylim(82.5, 90.6)
         ax3_r.set_ylim(0, 1.45)
-        ax3.set_ylabel("Strict Plus Pass@1 (%)", fontsize=9.8, color=NPG_RED_DARK)
-        ax3_r.set_ylabel("Eval Token Consumption (M)", fontsize=9.5, color=NPG_NAVY)
-        style_npg_ax(ax3, r"(c) Inverted-U Peak at $\alpha = 0.5$")
+        ax3.set_ylabel("Strict Plus Pass@1 (%)", fontsize=9.3, color=OURS_DARK)
+        ax3_r.set_ylabel("Eval Token Consumption (M)", fontsize=9.1, color=BASE_DARK)
+        _clean_ax(ax3, r"(c) Inverted-U Peak at $\alpha = 0.5$")
         h3a, l3a = ax3.get_legend_handles_labels()
         h3b, l3b = ax3_r.get_legend_handles_labels()
-        ax3.legend(h3a + h3b, l3a + l3b, loc="lower left", frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.96, fontsize=8.0)
+        ax3.legend(h3a + h3b, l3a + l3b, loc="lower left", frameon=False, fontsize=7.8, borderaxespad=0.35)
 
         # (d) Role-Pool Scalability (|R| = 5 -> 100)
         roles_n = ["5", "10", "20", "50", "100"]
@@ -690,29 +741,34 @@ def plot_stability_sensitivity_scalability() -> None:
         params_m = [2.103, 2.103, 2.103, 2.103, 2.103]
         ax4_r = ax4.twinx()
         ax4_r.spines["top"].set_visible(False)
-        bars_s = ax4.bar(x4, lat_ms, width=0.46, color=[NPG_SKY, NPG_SKY, NPG_SKY, NPG_SKY, NPG_TEAL], edgecolor="white", lw=0.6, label="CPU Latency (ms)", zorder=2)
-        ax4_r.plot(x4, params_m, color=NPG_RED, marker="s", ms=6.2, lw=2.3, ls="-", label="Params: $O(1)$ = 2.10M", zorder=5)
+        ax4_r.spines["left"].set_visible(False)
+        ax4.bar(
+            x4, lat_ms, width=0.46,
+            color=[BASE_FILL, BASE_FILL, BASE_FILL, BASE_FILL, BASE_MID],
+            edgecolor=BASE_DARK, lw=1.05, label="CPU Latency (ms)", zorder=2,
+        )
+        ax4_r.plot(x4, params_m, color=OURS_MAIN, marker="s", ms=6.0, mfc=OURS_MAIN, mec="white", mew=0.9, lw=2.3, ls="-", label=r"Params: $O(1)$ = 2.10M", zorder=5)
         for xi, v in zip(x4, lat_ms):
-            ax4.text(xi, v + 0.22, f"{v:.2f}ms", ha="center", va="bottom", fontsize=8.2,
+            ax4.text(xi, v + 0.22, f"{v:.2f}ms", ha="center", va="bottom", fontsize=8.0,
                      fontweight="bold" if xi == 4 else "normal",
-                     color=NPG_TEAL if xi == 4 else TEXT_MUTED)
+                     color=BASE_DARK if xi == 4 else INK_MUTED)
         ax4.set_xticks(x4)
-        ax4.set_xticklabels(roles_n, fontsize=9.1)
-        ax4.set_xlabel(r"Candidate Role Pool Size $|\mathcal{R}|$", fontsize=9.6, color=TEXT_MAIN)
-        ax4.set_ylim(0, 11.6)
+        ax4.set_xticklabels(roles_n, fontsize=8.8, color=INK_DARK)
+        ax4.set_xlabel(r"Candidate Role Pool Size $|\mathcal{R}|$", fontsize=9.2, color=INK_DARK)
+        ax4.set_ylim(0, 11.4)
         ax4_r.set_ylim(0, 3.0)
-        ax4.set_ylabel("Graph Gen Latency on CPU (ms)", fontsize=9.8, color=TEXT_MAIN)
-        ax4_r.set_ylabel("Generator Parameters (M)", fontsize=9.5, color=NPG_RED_DARK)
-        style_npg_ax(ax4, r"(d) $O(1)$ Scaling Up to 100 Roles")
+        ax4.set_ylabel("Graph Gen Latency on CPU (ms)", fontsize=9.3, color=INK_DARK)
+        ax4_r.set_ylabel("Generator Parameters (M)", fontsize=9.1, color=OURS_DARK)
+        _clean_ax(ax4, r"(d) $O(1)$ Scaling Up to 100 Roles")
         h4a, l4a = ax4.get_legend_handles_labels()
         h4b, l4b = ax4_r.get_legend_handles_labels()
-        ax4.legend(h4a + h4b, l4a + l4b, loc="upper left", frameon=False, fontsize=8.3)
+        ax4.legend(h4a + h4b, l4a + l4b, loc="upper left", frameon=False, fontsize=7.9, borderaxespad=0.35)
 
-        plt.tight_layout(w_pad=1.8, h_pad=1.7)
+        fig.subplots_adjust(left=0.065, right=0.94, top=0.92, bottom=0.09, wspace=0.30, hspace=0.36)
         for ext in ("png", "pdf"):
-            fig.savefig(FIG_DIR / f"fig_stability_sensitivity_scalability.{ext}", bbox_inches="tight", facecolor="white")
+            fig.savefig(FIG_DIR / f"fig_stability_sensitivity_scalability.{ext}", bbox_inches="tight", facecolor="white", dpi=300)
         plt.close(fig)
-    print("[Fig 8] Saved Nature/NPG fig_stability_sensitivity_scalability.{png,pdf}")
+    print("[Fig 8] Saved Top-Venue fig_stability_sensitivity_scalability.{png,pdf}")
 
 
 # ---------------------------------------------------------------------------
