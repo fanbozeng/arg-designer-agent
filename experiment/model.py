@@ -463,10 +463,19 @@ class ARGDesigner(nn.Module):
         base_anchor = prev_embs.mean(dim=0)
         x_nodes = self.struct_drop(self.struct_node_proj(prev_embs))  # [i, d_struct]
         z_0 = self.struct_task_proj(t_emb)  # [d_struct]
-        c_zero = torch.zeros(self.d_struct, device=prev_embs.device, dtype=prev_embs.dtype)
-        _, g_bar, f_bar, _ = self.struct_gnn(x_nodes, prefix_edges, c_zero)
-        r_rem = self.struct_orthocov.orthogonal_residual_vecs(z_0.unsqueeze(0), x_nodes).squeeze(0)
-        delta_t = torch.linalg.norm(r_rem) / (torch.linalg.norm(z_0) + 1e-8)
+        ablation = getattr(self.args, "struct_ablation", None)
+        if ablation == "wo_bidag":
+            g_bar = torch.zeros_like(z_0)
+            f_bar = torch.zeros_like(z_0)
+        else:
+            c_zero = torch.zeros(self.d_struct, device=prev_embs.device, dtype=prev_embs.dtype)
+            _, g_bar, f_bar, _ = self.struct_gnn(x_nodes, prefix_edges, c_zero)
+        if ablation == "wo_ortho":
+            r_rem = torch.zeros_like(z_0)
+            delta_t = torch.zeros((), device=prev_embs.device, dtype=prev_embs.dtype)
+        else:
+            r_rem = self.struct_orthocov.orthogonal_residual_vecs(z_0.unsqueeze(0), x_nodes).squeeze(0)
+            delta_t = torch.linalg.norm(r_rem) / (torch.linalg.norm(z_0) + 1e-8)
         fused = torch.cat([g_bar, f_bar, r_rem, delta_t.unsqueeze(0)], dim=-1)
         return base_anchor + self.struct_out_proj(fused)
 
@@ -650,7 +659,7 @@ class ARGDesigner(nn.Module):
         log_probs = -swapped_loss
         return log_probs, role_accuracy
 
-    def sample(self, num_samples=10, batch_size=1, task_embedding=None, question_id=None, vis=False, no_repeat_roles=False, temperature=1.0):
+    def sample(self, num_samples=10, batch_size=1, task_embedding=None, question_id=None, vis=False, no_repeat_roles=False, temperature=1.0, semantic_prior_weight=0.0):
         role_embeddings_dict_full = self.precomputed_embeddings
         all_roles = list(role_embeddings_dict_full.keys())
         selected_roles_names = all_roles[:]
@@ -764,6 +773,18 @@ class ARGDesigner(nn.Module):
 
                 proc_cand = self.role_processor(candidate_embs)
                 scores = torch.matmul(pred_node_emb.squeeze(1), proc_cand.t())
+                if semantic_prior_weight > 0.0 and task_embedding is not None:
+                    role_embs_raw = candidate_embs[:-1]
+                    t_ref = task_embedding.to(role_embs_raw.device).float()
+                    if t_ref.dim() == 1:
+                        t_ref = t_ref.unsqueeze(0)
+                    elif t_ref.size(0) == batch_size:
+                        t_ref = t_ref.index_select(0, active_idx_tensor)
+                    cos_sim = F.cosine_similarity(
+                        t_ref.unsqueeze(1), role_embs_raw.unsqueeze(0), dim=-1
+                    )
+                    centered_sim = cos_sim - cos_sim.mean(dim=-1, keepdim=True)
+                    scores[:, :-1] = scores[:, :-1] + float(semantic_prior_weight) * centered_sim
                 temp = max(float(temperature), EPS)
                 probs = F.softmax(scores / temp, dim=-1)
                 if i < min_num_node:
