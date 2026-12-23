@@ -1391,9 +1391,11 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 针对代码生成基准评测中的执行安全风险，`backend/sandbox.py` 实现了轻量级隔离沙箱 `run_in_sandbox()`：首先调用 `extract_internal_tests()` 同步解析 `>>>` 文档测试（自动改写为 `assert (expr) == (expected)`）与 `assert ` 断言语句；随后将待测代码与测试用例写入临时脚本，通过 `subprocess.run([sys.executable, "-I", tmp_path], timeout=timeout_sec)` 在独立隔离模式（禁用用户站点包与环境变量注入）子进程中运行；若触发死循环或挂起，捕获 `subprocess.TimeoutExpired` 立即强杀子进程并返回 `timed_out = True`，同时在 `finally` 块中清理临时文件。
 
-隐蔽对抗压测接口 `POST /api/adversarial/test` 模拟测试期向 1 名工作节点注入误导指令（`faulty_agents = 1`），同步比对双引擎与原生基线的污染拦截结果；成本审计接口 `GET /api/audit` 汇总全部操作记录的 Prompt/Completion Token、API 次数与拦截率，为成本治理提供可追溯依据。
+隐蔽对抗压测接口 `POST /api/adversarial/test` 模拟测试期向 1 名工作节点注入误导指令（`faulty_agents = 1`），同步比对双引擎与原生基线的污染拦截结果；成本审计接口 `GET /api/audit` 汇总全部操作记录的 Prompt/Completion Token、API 次数与拦截率，为成本治理提供可追溯依据。此外，平台前端基于 **React 18 + Tailwind CSS v4 + `@xyflow/react` + ECharts** 构建，接入本地 6 大真实基准题库（`HumanEval+`、`MMLU-Pro`、`AQuA-RAT`、`HotpotQA`、`AIME 2025/2026` 与 `GPQA-Diamond`，共 913 道真题），支持实时 `qwen-flash` 分层多智能体协作、标准答案自动判题、历史运行记录回放以及亮/暗双主题一键切换（图 5.1 与图 5.2）。
 
-> **[插图占位：`图 5.7` 代码安全沙箱、对抗压测与 Token 成本审计看板界面截图]**
+![图 5.1：TopoOpt-MAS 双引擎实时拓扑工作台（浅色工程模式：6 大真实题库抽取、React Flow 交互式 DAG 画布与标准答案自动判题）](../figures/fig_platform_workbench.png)
+
+![图 5.2：TopoOpt-MAS 双引擎实时拓扑工作台（暗黑极客模式：逐层专家 Trace 耗时瀑布流与 Token 实时审计）](../figures/fig_platform_workbench_dark.png)
 
 ## 5.4 系统功能测试与性能测试
 
