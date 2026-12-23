@@ -593,109 +593,117 @@ def plot_robustness_5domains_true() -> None:
 # Figure 8: 3-Seed Stability, Dual-Hyperparam Sensitivity & O(1) Scaling (NPG)
 # ---------------------------------------------------------------------------
 def plot_stability_sensitivity_scalability() -> None:
-    """Top-venue 2x2 figure strictly synced with Table 7 & Table 8."""
-    venue_rc = {
+    """Zhuang Liu Lab top-venue style 2x2 figure strictly synced with Table 7 & Table 8.
+    Palette: #1b76d2 (Classic Blue), #dc8969 (Warm Terracotta), #483e8c (Academic Indigo), pure black axes/text.
+    """
+    zlab_rc = {
         "font.family": "sans-serif",
-        "font.sans-serif": ["Helvetica Neue", "Arial", "DejaVu Sans"],
+        "font.sans-serif": ["Arial", "Helvetica Neue", "Helvetica", "DejaVu Sans"],
         "mathtext.fontset": "stixsans",
-        "axes.edgecolor": "#334155",
-        "axes.linewidth": 0.8,
-        "xtick.color": "#334155",
-        "ytick.color": "#334155",
-        "xtick.major.width": 0.75,
-        "ytick.major.width": 0.75,
-        "xtick.major.size": 3.2,
-        "ytick.major.size": 3.2,
+        "text.color": "#000000",
+        "axes.labelcolor": "#000000",
+        "axes.edgecolor": "#000000",
+        "axes.linewidth": 0.9,
+        "xtick.color": "#000000",
+        "ytick.color": "#000000",
+        "xtick.major.width": 0.85,
+        "ytick.major.width": 0.85,
+        "xtick.major.size": 3.5,
+        "ytick.major.size": 3.5,
         "savefig.dpi": 300,
     }
-    BASE_DARK = "#354F73"
-    BASE_MID = "#5B769E"
-    BASE_FILL = "#DCE5F2"
-    OURS_MAIN = "#D1493E"
-    OURS_DARK = "#A83228"
-    OURS_FILL = "#F8DFDC"
-    INK_DARK = "#0F172A"
-    INK_MUTED = "#475569"
-    GRID_LIGHT = "#E2E8F0"
-    REF_GRAY = "#64748B"
+    C_BLUE = "#1b76d2"       # Baseline / primary blue
+    C_TERRA = "#dc8969"      # OrthoDAG / highlight terracotta
+    C_INDIGO = "#483e8c"     # Accent indigo
+    C_BLUE_LT = "#b8d4f2"    # Clean light blue bar
+    C_TERRA_LT = "#f3d1c3"   # Clean light terracotta bar
+    C_BLACK = "#000000"
+    C_GRID = "#b8b8b8"
 
-    def _clean_ax(ax, title: str) -> None:
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        ax.grid(axis="y", color=GRID_LIGHT, lw=0.7, zorder=0)
-        ax.set_title(title, loc="left", fontsize=10.2, fontweight="bold", color=INK_DARK, pad=9)
+    def _style_zlab(ax, title: str) -> None:
+        for sp in ("top", "right", "bottom", "left"):
+            ax.spines[sp].set_visible(True)
+            ax.spines[sp].set_color(C_BLACK)
+            ax.spines[sp].set_linewidth(0.9)
+        ax.grid(True, axis="y", linestyle="--", color=C_GRID, linewidth=0.7, alpha=0.65, zorder=0)
+        ax.set_title(title, fontsize=11.2, color=C_BLACK, pad=8)
 
-    with plt.rc_context(venue_rc):
-        fig, axes = plt.subplots(2, 2, figsize=(12.0, 7.35))
+    with plt.rc_context(zlab_rc):
+        fig, axes = plt.subplots(2, 2, figsize=(12.2, 7.6))
         ax1, ax2, ax3, ax4 = axes.flat
 
-        # (a) 3-Seed Stability on HumanEval+ (Table 7: Strict Plus, ARG-Designer vs. OrthoDAG)
-        seeds = ["Seed 42", "Seed 43", "Seed 44", "3-Seed\nMean"]
+        # (a) 3-Seed Stability on HumanEval+ (Table 7)
+        seeds = ["Seed 42", "Seed 43", "Seed 44", "3-Seed Mean"]
         arg_plus = [84.68, 86.29, 83.87, 84.95]
         ours_plus = [87.10, 87.10, 87.90, 87.37]
         arg_std, ours_std = 1.01, 0.38
         x1 = np.arange(4)
-        w = 0.34
+        w = 0.35
 
         ax1.bar(
             x1 - w / 2, arg_plus, w,
-            color=[BASE_FILL, BASE_FILL, BASE_FILL, BASE_MID],
-            edgecolor=BASE_DARK, linewidth=1.1,
-            label="ARG-Designer (3-Seed Mean: 84.95%)", zorder=3,
+            color=[C_BLUE_LT, C_BLUE_LT, C_BLUE_LT, C_BLUE],
+            edgecolor=C_BLACK, linewidth=0.65,
+            label="ARG-Designer (Mean: 84.95%)", zorder=3,
         )
         ax1.bar(
             x1 + w / 2, ours_plus, w,
-            color=[OURS_FILL, OURS_FILL, OURS_FILL, OURS_MAIN],
-            edgecolor=OURS_DARK, linewidth=1.05,
+            color=[C_TERRA_LT, C_TERRA_LT, C_TERRA_LT, C_TERRA],
+            edgecolor=C_BLACK, linewidth=0.65,
             label="OrthoDAG (0/372 Dups, Mean: 87.37%)", zorder=3,
         )
-        ax1.errorbar(3 - w / 2, arg_plus[3], yerr=arg_std, fmt="none", ecolor=BASE_DARK, elinewidth=1.4, capsize=3.5, zorder=5)
-        ax1.errorbar(3 + w / 2, ours_plus[3], yerr=ours_std, fmt="none", ecolor=OURS_DARK, elinewidth=1.4, capsize=3.5, zorder=5)
-        ax1.axvline(2.5, color="#CBD5E1", lw=0.9, ls="--", zorder=1)
+        ax1.errorbar(3 - w / 2, arg_plus[3], yerr=arg_std, fmt="none", ecolor=C_BLACK, elinewidth=1.2, capsize=3.5, zorder=5)
+        ax1.errorbar(3 + w / 2, ours_plus[3], yerr=ours_std, fmt="none", ecolor=C_BLACK, elinewidth=1.2, capsize=3.5, zorder=5)
+        ax1.axvline(2.5, color="#888888", lw=0.85, ls="--", zorder=1)
 
         for i in range(4):
             a_lbl = f"{arg_plus[i]:.2f}\n±{arg_std:.2f}" if i == 3 else f"{arg_plus[i]:.2f}"
             o_lbl = f"{ours_plus[i]:.2f}\n±{ours_std:.2f}" if i == 3 else f"{ours_plus[i]:.2f}"
-            ax1.text(x1[i] - w / 2, arg_plus[i] + (1.25 if i == 3 else 0.30), a_lbl,
-                     ha="center", va="bottom", fontsize=7.6,
-                     fontweight="bold" if i == 3 else "normal", color=BASE_DARK)
-            ax1.text(x1[i] + w / 2, ours_plus[i] + (0.65 if i == 3 else 0.30), o_lbl,
-                     ha="center", va="bottom", fontsize=7.6,
-                     fontweight="bold", color=OURS_DARK)
+            ax1.text(x1[i] - w / 2, arg_plus[i] + (1.25 if i == 3 else 0.25), a_lbl,
+                     ha="center", va="bottom", fontsize=8.4, color=C_BLACK)
+            ax1.text(x1[i] + w / 2, ours_plus[i] + (0.65 if i == 3 else 0.25), o_lbl,
+                     ha="center", va="bottom", fontsize=8.4,
+                     fontweight="bold" if i == 3 else "normal", color=C_BLACK)
 
         ax1.set_xticks(x1)
-        ax1.set_xticklabels(seeds, fontsize=8.8, color=INK_DARK)
-        ax1.set_ylim(80.0, 92.2)
-        ax1.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=9.3, color=INK_DARK)
-        _clean_ax(ax1, "(a) 3-Seed Stability on HumanEval+ (Table 7)")
-        ax1.legend(loc="upper left", frameon=False, fontsize=7.7, borderaxespad=0.3)
+        ax1.set_xticklabels(seeds, fontsize=9.6)
+        ax1.set_yticks([80, 82, 84, 86, 88, 90, 92])
+        ax1.set_ylim(80.0, 92.5)
+        ax1.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=10.4)
+        _style_zlab(ax1, "(a) 3-Seed Stability on HumanEval+")
+        ax1.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.4)
 
         # (b) Hyperparameter Sensitivity (lambda_pop)
-        lams = ["0.00", "0.05\n(Default)", "0.15"]
+        lams = ["0.00", "0.05 (Default)", "0.15"]
         x2 = np.arange(3)
         acc_lam = [87.90, 87.10, 86.29]
         nodes_lam = [4.22, 4.22, 4.22]
         ax2_r = ax2.twinx()
-        ax2_r.spines["top"].set_visible(False)
-        ax2_r.spines["left"].set_visible(False)
         ax2.set_zorder(ax2_r.get_zorder() + 1)
         ax2.patch.set_visible(False)
-        ax2.plot(x2, acc_lam, color=OURS_MAIN, marker="o", ms=7.0, mfc=OURS_MAIN, mec="white", mew=1.0, lw=2.3, label="Strict Plus (%)", zorder=5)
-        ax2.axhline(84.95, color=REF_GRAY, ls="--", lw=1.15, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
-        ax2_r.bar(x2, nodes_lam, width=0.34, color=BASE_FILL, edgecolor=BASE_DARK, lw=1.0, alpha=0.85, label="Avg Nodes (4.22)", zorder=1)
+
+        ax2_r.bar(x2, nodes_lam, width=0.34, color=C_BLUE_LT, edgecolor=C_BLACK, lw=0.65, label="Avg Nodes (4.22)", zorder=1)
+        ax2.plot(x2, acc_lam, color=C_TERRA, marker="o", ms=7.8, lw=2.6, label="OrthoDAG Strict Plus (%)", zorder=5)
+        ax2.axhline(84.95, color=C_INDIGO, ls="--", lw=1.4, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
+
         for xi, v in zip(x2, acc_lam):
-            ax2.text(xi, v + 0.40, f"{v:.2f}%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=OURS_DARK, zorder=6)
+            ax2.text(xi, v + 0.42, f"{v:.2f}%", ha="center", va="bottom", fontsize=9.0, color=C_BLACK, zorder=6)
+
         ax2.set_xticks(x2)
-        ax2.set_xticklabels(lams, fontsize=8.8, color=INK_DARK)
-        ax2.set_xlabel(r"DPOP Penalty Weight ($\lambda_{\mathrm{pop}}$)", fontsize=9.2, color=INK_DARK)
+        ax2.set_xticklabels(lams, fontsize=9.6)
+        ax2.set_xlabel(r"DPOP Penalty Weight ($\lambda_{\mathrm{pop}}$)", fontsize=10.2)
+        ax2.set_yticks([82, 84, 86, 88, 90])
         ax2.set_ylim(81.5, 91.2)
-        ax2_r.set_ylim(0, 11.2)
-        ax2.set_ylabel("Strict Plus Pass@1 (%)", fontsize=9.3, color=OURS_DARK)
-        ax2_r.set_ylabel("Avg Generated Nodes", fontsize=9.1, color=BASE_DARK)
-        _clean_ax(ax2, r"(b) Sensitivity Across 15× $\lambda_{\mathrm{pop}}$")
+        ax2_r.set_yticks([0, 2, 4, 6, 8, 10])
+        ax2_r.set_ylim(0, 11.0)
+        ax2.set_ylabel("Strict Plus Pass@1 (%)", fontsize=10.4)
+        ax2_r.set_ylabel("Avg Generated Nodes", fontsize=10.0)
+        _style_zlab(ax2, r"(b) Sensitivity Across 15× $\lambda_{\mathrm{pop}}$")
+        ax2_r.spines["right"].set_color(C_BLACK)
+        ax2_r.spines["right"].set_linewidth(0.9)
         h1, l1 = ax2.get_legend_handles_labels()
         h2, l2 = ax2_r.get_legend_handles_labels()
-        ax2.legend(h1 + h2, l1 + l2, loc="lower left", frameon=False, fontsize=7.8, borderaxespad=0.35)
+        ax2.legend(h1 + h2, l1 + l2, loc="lower left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.3)
 
         # (c) Node-Edge Loss Balance Sensitivity (alpha)
         alphas = ["0.2\n(Edge-heavy)", "0.5\n(Balanced)", "0.8\n(Node-heavy)"]
@@ -704,35 +712,40 @@ def plot_stability_sensitivity_scalability() -> None:
         tok_a = [0.66, 0.60, 0.64]
         nodes_a = [4.56, 4.22, 4.47]
         ax3_r = ax3.twinx()
-        ax3_r.spines["top"].set_visible(False)
-        ax3_r.spines["left"].set_visible(False)
         ax3.set_zorder(ax3_r.get_zorder() + 1)
         ax3.patch.set_visible(False)
+
         ax3_r.bar(
             x3, tok_a, width=0.34,
-            color=[BASE_FILL, OURS_FILL, BASE_FILL],
-            edgecolor=[BASE_DARK, OURS_DARK, BASE_DARK], lw=1.05, alpha=0.88,
+            color=[C_BLUE_LT, C_TERRA_LT, C_BLUE_LT],
+            edgecolor=C_BLACK, lw=0.65,
             label="Eval Tokens (M)", zorder=1,
         )
-        ax3.plot(x3, acc_a, color=OURS_MAIN, marker="D", ms=6.8, mfc=OURS_MAIN, mec="white", mew=0.9, lw=2.3, label="Strict Plus (%)", zorder=5)
-        ax3.axhline(84.95, color=REF_GRAY, ls="--", lw=1.15, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
+        ax3.plot(x3, acc_a, color=C_TERRA, marker="D", ms=7.4, lw=2.6, label="OrthoDAG Strict Plus (%)", zorder=5)
+        ax3.axhline(84.95, color=C_INDIGO, ls="--", lw=1.4, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
+
         for xi, v, nd, tk in zip(x3, acc_a, nodes_a, tok_a):
             ax3.text(
-                xi, v + 0.36, f"{v:.2f}%\n({nd:.2f}n / {tk:.2f}M)", ha="center", va="bottom",
-                fontsize=7.9, fontweight="bold" if xi == 1 else "normal",
-                color=OURS_DARK if xi == 1 else INK_MUTED, zorder=6,
+                xi, v + 0.36, f"{v:.2f}%\n({nd:.2f}n, {tk:.2f}M)", ha="center", va="bottom",
+                fontsize=8.4, fontweight="bold" if xi == 1 else "normal",
+                color=C_BLACK, zorder=6,
             )
+
         ax3.set_xticks(x3)
-        ax3.set_xticklabels(alphas, fontsize=8.8, color=INK_DARK)
-        ax3.set_xlabel(r"Node-Edge Balance Weight ($\alpha$)", fontsize=9.2, color=INK_DARK)
-        ax3.set_ylim(82.5, 90.6)
+        ax3.set_xticklabels(alphas, fontsize=9.4)
+        ax3.set_xlabel(r"Node-Edge Balance Weight ($\alpha$)", fontsize=10.2)
+        ax3.set_yticks([83, 85, 87, 89])
+        ax3.set_ylim(82.2, 90.4)
+        ax3_r.set_yticks([0.0, 0.4, 0.8, 1.2])
         ax3_r.set_ylim(0, 1.45)
-        ax3.set_ylabel("Strict Plus Pass@1 (%)", fontsize=9.3, color=OURS_DARK)
-        ax3_r.set_ylabel("Eval Token Consumption (M)", fontsize=9.1, color=BASE_DARK)
-        _clean_ax(ax3, r"(c) Inverted-U Peak at $\alpha = 0.5$")
+        ax3.set_ylabel("Strict Plus Pass@1 (%)", fontsize=10.4)
+        ax3_r.set_ylabel("Eval Token Consumption (M)", fontsize=10.0)
+        _style_zlab(ax3, r"(c) Inverted-U Peak at $\alpha = 0.5$")
+        ax3_r.spines["right"].set_color(C_BLACK)
+        ax3_r.spines["right"].set_linewidth(0.9)
         h3a, l3a = ax3.get_legend_handles_labels()
         h3b, l3b = ax3_r.get_legend_handles_labels()
-        ax3.legend(h3a + h3b, l3a + l3b, loc="lower left", frameon=False, fontsize=7.8, borderaxespad=0.35)
+        ax3.legend(h3a + h3b, l3a + l3b, loc="lower left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.3)
 
         # (d) Role-Pool Scalability (|R| = 5 -> 100)
         roles_n = ["5", "10", "20", "50", "100"]
@@ -740,35 +753,38 @@ def plot_stability_sensitivity_scalability() -> None:
         lat_ms = [3.69, 4.59, 4.97, 5.40, 6.35]
         params_m = [2.103, 2.103, 2.103, 2.103, 2.103]
         ax4_r = ax4.twinx()
-        ax4_r.spines["top"].set_visible(False)
-        ax4_r.spines["left"].set_visible(False)
+
         ax4.bar(
             x4, lat_ms, width=0.46,
-            color=[BASE_FILL, BASE_FILL, BASE_FILL, BASE_FILL, BASE_MID],
-            edgecolor=BASE_DARK, lw=1.05, label="CPU Latency (ms)", zorder=2,
+            color=[C_BLUE, C_BLUE, C_BLUE, C_BLUE, C_INDIGO],
+            edgecolor=C_BLACK, lw=0.65, label="CPU Latency (ms)", zorder=2,
         )
-        ax4_r.plot(x4, params_m, color=OURS_MAIN, marker="s", ms=6.0, mfc=OURS_MAIN, mec="white", mew=0.9, lw=2.3, ls="-", label=r"Params: $O(1)$ = 2.10M", zorder=5)
+        ax4_r.plot(x4, params_m, color=C_TERRA, marker="s", ms=6.8, lw=2.6, ls="-", label=r"Params: $O(1)$ = 2.10M", zorder=5)
         for xi, v in zip(x4, lat_ms):
-            ax4.text(xi, v + 0.22, f"{v:.2f}ms", ha="center", va="bottom", fontsize=8.0,
-                     fontweight="bold" if xi == 4 else "normal",
-                     color=BASE_DARK if xi == 4 else INK_MUTED)
+            ax4.text(xi, v + 0.22, f"{v:.2f}ms", ha="center", va="bottom", fontsize=8.6,
+                     fontweight="bold" if xi == 4 else "normal", color=C_BLACK)
+
         ax4.set_xticks(x4)
-        ax4.set_xticklabels(roles_n, fontsize=8.8, color=INK_DARK)
-        ax4.set_xlabel(r"Candidate Role Pool Size $|\mathcal{R}|$", fontsize=9.2, color=INK_DARK)
+        ax4.set_xticklabels(roles_n, fontsize=9.6)
+        ax4.set_xlabel(r"Candidate Role Pool Size $|\mathcal{R}|$", fontsize=10.2)
+        ax4.set_yticks([0, 2, 4, 6, 8, 10])
         ax4.set_ylim(0, 11.4)
+        ax4_r.set_yticks([0.0, 1.0, 2.0, 3.0])
         ax4_r.set_ylim(0, 3.0)
-        ax4.set_ylabel("Graph Gen Latency on CPU (ms)", fontsize=9.3, color=INK_DARK)
-        ax4_r.set_ylabel("Generator Parameters (M)", fontsize=9.1, color=OURS_DARK)
-        _clean_ax(ax4, r"(d) $O(1)$ Scaling Up to 100 Roles")
+        ax4.set_ylabel("Graph Gen Latency on CPU (ms)", fontsize=10.4)
+        ax4_r.set_ylabel("Generator Parameters (M)", fontsize=10.0)
+        _style_zlab(ax4, r"(d) $O(1)$ Scaling Up to 100 Roles")
+        ax4_r.spines["right"].set_color(C_BLACK)
+        ax4_r.spines["right"].set_linewidth(0.9)
         h4a, l4a = ax4.get_legend_handles_labels()
         h4b, l4b = ax4_r.get_legend_handles_labels()
-        ax4.legend(h4a + h4b, l4a + l4b, loc="upper left", frameon=False, fontsize=7.9, borderaxespad=0.35)
+        ax4.legend(h4a + h4b, l4a + l4b, loc="upper left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.4)
 
-        fig.subplots_adjust(left=0.065, right=0.94, top=0.92, bottom=0.09, wspace=0.30, hspace=0.36)
+        fig.subplots_adjust(left=0.065, right=0.935, top=0.93, bottom=0.09, wspace=0.32, hspace=0.38)
         for ext in ("png", "pdf"):
             fig.savefig(FIG_DIR / f"fig_stability_sensitivity_scalability.{ext}", bbox_inches="tight", facecolor="white", dpi=300)
         plt.close(fig)
-    print("[Fig 8] Saved Top-Venue fig_stability_sensitivity_scalability.{png,pdf}")
+    print("[Fig 8] Saved Zhuang-Liu-Lab style fig_stability_sensitivity_scalability.{png,pdf}")
 
 
 # ---------------------------------------------------------------------------
@@ -913,47 +929,49 @@ def plot_case_study_topology() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Figure 1: Motivation & Empirical Failure Diagnostics (Top-Venue ML Style)
+# Figure 1: Motivation & Empirical Failure Diagnostics (Zhuang Liu Lab Style)
 # ---------------------------------------------------------------------------
 def plot_motivation_diagnostics() -> None:
-    """3-panel publication-grade Motivation figure (NeurIPS/ICLR/ACL aesthetic).
-    Clean 2-hue palette (Steel Blue baseline vs. Coral-Crimson OrthoDAG + Neutral Slate),
-    zero sticker boxes, crisp typography, honest shared baselines.
-    (a) Homogeneous Role Collapse across 5 benchmarks (996 held-out tasks) vs. OrthoDAG 0%
-    (b) Negative Backbone Scaling (qwen-flash -> qwen-plus) reversed by OrthoDAG
-    (c) Quadratic O(n^2) Edge-Gradient Dominance on shared Node-GRU (real EXP-21 9-batch dots)
+    """3-panel Motivation figure following Zhuang Liu Lab figure-guide:
+    - Recommended palette: #1b76d2 (Blue), #dc8969 (Warm Terracotta), #483e8c (Indigo)
+    - Pure black closed 4-side axes, crisp Arial typography, light dashed grid, tidy ticks.
     """
-    venue_rc = {
+    zlab_rc = {
         "font.family": "sans-serif",
-        "font.sans-serif": ["Helvetica Neue", "Arial", "DejaVu Sans"],
+        "font.sans-serif": ["Arial", "Helvetica Neue", "Helvetica", "DejaVu Sans"],
         "mathtext.fontset": "stixsans",
-        "axes.edgecolor": "#334155",
-        "axes.linewidth": 0.8,
-        "xtick.color": "#334155",
-        "ytick.color": "#334155",
-        "xtick.major.width": 0.75,
-        "ytick.major.width": 0.75,
-        "xtick.major.size": 3.2,
-        "ytick.major.size": 3.2,
+        "text.color": "#000000",
+        "axes.labelcolor": "#000000",
+        "axes.edgecolor": "#000000",
+        "axes.linewidth": 0.9,
+        "xtick.color": "#000000",
+        "ytick.color": "#000000",
+        "xtick.major.width": 0.85,
+        "ytick.major.width": 0.85,
+        "xtick.major.size": 3.5,
+        "ytick.major.size": 3.5,
         "savefig.dpi": 300,
     }
 
-    # Restrained 2-hue top-venue palette
-    BASE_DARK = "#354F73"      # Deep steel blue (accent baseline / scatter)
-    BASE_MID = "#5B769E"       # Muted steel blue (primary baseline)
-    BASE_SOFT = "#8FA5C4"      # Soft steel blue
-    BASE_PALE = "#C4D1E3"      # Pale steel blue
-    OURS_MAIN = "#D1493E"      # Refined coral-crimson (OrthoDAG)
-    OURS_DARK = "#A83228"      # Deep crimson for bold labels
-    OURS_TINT = "#FBECEB"      # Very subtle rose tint
-    INK_DARK = "#0F172A"
-    INK_MUTED = "#475569"
-    GRID_LIGHT = "#E2E8F0"
-    REF_GRAY = "#64748B"
+    C_BLUE = "#1b76d2"
+    C_BLUE_LT = "#b8d4f2"
+    C_INDIGO = "#483e8c"
+    C_TERRA = "#dc8969"
+    C_TERRA_DK = "#b5522c"
+    C_BLACK = "#000000"
+    C_GRID = "#b8b8b8"
 
-    with plt.rc_context(venue_rc):
+    def _style_zlab(ax, title: str, grid_axis: str = "y") -> None:
+        for sp in ("top", "right", "bottom", "left"):
+            ax.spines[sp].set_visible(True)
+            ax.spines[sp].set_color(C_BLACK)
+            ax.spines[sp].set_linewidth(0.9)
+        ax.grid(True, axis=grid_axis, linestyle="--", color=C_GRID, linewidth=0.7, alpha=0.65, zorder=0)
+        ax.set_title(title, fontsize=11.0, color=C_BLACK, pad=8)
+
+    with plt.rc_context(zlab_rc):
         fig, (ax1, ax2, ax3) = plt.subplots(
-            1, 3, figsize=(13.4, 3.75),
+            1, 3, figsize=(13.8, 4.05),
             gridspec_kw={"width_ratios": [1.22, 1.02, 0.98], "wspace": 0.34},
         )
 
@@ -968,163 +986,133 @@ def plot_motivation_diagnostics() -> None:
         ]
         d_rates = [0.0, 40 / 214 * 100, 60 / 160 * 100, 76 / 160 * 100, 60 / 124 * 100, 244 / 338 * 100]
         y_pos = np.array([0.0, 1.15, 2.05, 2.95, 3.85, 4.75])
-        bar_cols = [OURS_MAIN, BASE_PALE, BASE_SOFT, BASE_MID, BASE_MID, BASE_DARK]
+        bar_cols = [C_TERRA, C_BLUE_LT, "#7fb0e5", C_BLUE, C_BLUE, C_INDIGO]
 
-        # Subtle divider separating Ours (0%) from Baseline domains
-        ax1.axhline(0.58, color="#CBD5E1", lw=0.85, ls="-", zorder=1)
-
+        ax1.axhline(0.58, color="#888888", lw=0.85, ls="-", zorder=1)
         bars = ax1.barh(
             y_pos[1:], d_rates[1:], height=0.56,
-            color=bar_cols[1:], edgecolor="none", zorder=3,
+            color=bar_cols[1:], edgecolor=C_BLACK, linewidth=0.6, zorder=3,
         )
-        # Explicit 0.0% anchor marker for OrthoDAG
-        ax1.plot(0.6, y_pos[0], marker="o", ms=5.5, color=OURS_MAIN, zorder=4)
+        ax1.plot(0.8, y_pos[0], marker="o", ms=6.2, color=C_TERRA, mec=C_BLACK, mew=0.6, zorder=4)
         ax1.text(
-            3.2, y_pos[0], "0.0%  (0 / 996 duplicated)",
-            ha="left", va="center", fontsize=8.4, fontweight="bold", color=OURS_DARK, zorder=5,
+            3.6, y_pos[0], "0.0%  (0 / 996 duplicated)",
+            ha="left", va="center", fontsize=8.8, fontweight="bold", color=C_TERRA_DK, zorder=5,
         )
 
-        # 5-Domain Mean vertical reference line spanning only baseline rows
-        ax1.plot([48.2, 48.2], [0.72, 5.22], color=OURS_MAIN, ls="--", lw=1.25, zorder=4)
+        # 5-Domain Mean vertical reference line across baseline rows
+        ax1.plot([48.2, 48.2], [0.72, 5.22], color=C_TERRA_DK, ls="--", lw=1.4, zorder=4)
         ax1.text(
-            49.8, 1.18, "Baseline Mean\n48.2% (480/996)",
-            ha="left", va="center", fontsize=7.9, fontweight="bold", color=OURS_DARK,
+            50.0, 1.18, "Baseline Mean\n48.2% (480/996)",
+            ha="left", va="center", fontsize=8.4, fontweight="bold", color=C_TERRA_DK,
         )
 
         for idx_b, (b, v) in enumerate(zip(bars, d_rates[1:])):
-            # Avoid overlapping the 48.2% dashed line on HotpotQA (47.5%) and HumanEval+ (48.4%)
-            pad = 2.4 if abs(v - 48.2) < 1.5 else 1.5
+            pad = 2.6 if abs(v - 48.2) < 1.5 else 1.6
             ax1.text(
                 v + pad, b.get_y() + b.get_height() / 2, f"{v:.1f}%",
-                ha="left", va="center", fontsize=8.3,
+                ha="left", va="center", fontsize=8.8,
                 fontweight="bold" if idx_b == 4 else "normal",
-                color=INK_DARK if idx_b == 4 else INK_MUTED,
+                color=C_BLACK,
             )
 
         ax1.set_yticks(y_pos)
-        ax1.set_yticklabels(d_labels, fontsize=8.4, color=INK_DARK)
-        ax1.get_yticklabels()[0].set_color(OURS_DARK)
+        ax1.set_yticklabels(d_labels, fontsize=9.0)
+        ax1.get_yticklabels()[0].set_color(C_TERRA_DK)
         ax1.get_yticklabels()[0].set_fontweight("bold")
-        ax1.set_xlim(0, 86)
+        ax1.set_xticks([0, 20, 40, 60, 80])
+        ax1.set_xlim(0, 88)
         ax1.set_ylim(-0.55, 5.35)
-        ax1.set_xlabel("Tasks with Cloned Roles (%)", fontsize=9.3, color=INK_DARK, labelpad=5)
-        ax1.spines["top"].set_visible(False)
-        ax1.spines["right"].set_visible(False)
-        ax1.grid(axis="x", color=GRID_LIGHT, lw=0.7, ls="-", zorder=0)
-        ax1.set_title("(a) Homogeneous Role Collapse", loc="left", fontsize=10.3, fontweight="bold", color=INK_DARK, pad=10)
+        ax1.set_xlabel("Tasks with Cloned Roles (%)", fontsize=10.2, labelpad=5)
+        _style_zlab(ax1, "(a) Homogeneous Role Collapse", grid_axis="x")
 
-        # ---- Panel (b): Clean Top-Venue Slope Chart (qwen-flash -> qwen-plus) ----
+        # ---- Panel (b): Clean Slope Chart (qwen-flash -> qwen-plus) ----
         xs = np.array([0.0, 1.0])
         off_y = np.array([84.68, 83.87])
         ours_y = np.array([87.10, 90.32])
 
-        # Vertical slope guides (signature clean slope-chart detail)
         for xv in xs:
-            ax2.axvline(xv, color="#CBD5E1", lw=0.85, ls="-", zorder=1)
-
-        # Very subtle divergence band
-        ax2.fill_between(xs, off_y, ours_y, color=OURS_TINT, alpha=0.85, zorder=1)
+            ax2.axvline(xv, color="#cccccc", lw=0.85, ls="--", zorder=1)
+        ax2.fill_between(xs, off_y, ours_y, color="#f7e7e0", alpha=0.55, zorder=1)
 
         ax2.plot(
-            xs, off_y, color=BASE_MID, lw=2.1, ls="--",
-            marker="o", ms=7.2, mfc="white", mec=BASE_DARK, mew=1.8,
+            xs, off_y, color=C_BLUE, lw=2.5, ls="--",
+            marker="v", ms=8.0, mfc=C_BLUE, mec=C_BLACK, mew=0.6,
             label="ARG-Designer (48.4% dup.)", zorder=5,
         )
         ax2.plot(
-            xs, ours_y, color=OURS_MAIN, lw=2.5, ls="-",
-            marker="o", ms=7.5, mfc=OURS_MAIN, mec="white", mew=1.2,
+            xs, ours_y, color=C_TERRA, lw=2.8, ls="-",
+            marker="^", ms=8.2, mfc=C_TERRA, mec=C_BLACK, mew=0.6,
             label="OrthoDAG (0% dup.)", zorder=6,
         )
 
-        # Crisp endpoint labels
-        ax2.text(-0.06, off_y[0], "84.68%", ha="right", va="center", fontsize=8.4, fontweight="bold", color=BASE_DARK)
-        ax2.text(1.06, off_y[1], "83.87%\n(−0.81%)", ha="left", va="center", fontsize=8.3, fontweight="bold", color=BASE_DARK)
-        ax2.text(-0.06, ours_y[0], "87.10%", ha="right", va="center", fontsize=8.4, fontweight="bold", color=OURS_DARK)
-        ax2.text(1.06, ours_y[1], "90.32%\n(+3.22%)", ha="left", va="center", fontsize=8.4, fontweight="bold", color=OURS_DARK)
+        ax2.text(-0.07, off_y[0], "84.68%", ha="right", va="center", fontsize=8.8, color=C_BLACK)
+        ax2.text(1.07, off_y[1], "83.87%\n(−0.81%)", ha="left", va="center", fontsize=8.7, color=C_BLACK)
+        ax2.text(-0.07, ours_y[0], "87.10%", ha="right", va="center", fontsize=8.8, fontweight="bold", color=C_BLACK)
+        ax2.text(1.07, ours_y[1], "90.32%\n(+3.22%)", ha="left", va="center", fontsize=8.8, fontweight="bold", color=C_BLACK)
 
-        # Clean vertical gap indicator on the right
-        gap_x = 0.92
+        gap_x = 0.91
         ax2.annotate(
-            "", xy=(gap_x, ours_y[1] - 0.18), xytext=(gap_x, off_y[1] + 0.18),
-            arrowprops=dict(arrowstyle="<->", color=OURS_DARK, lw=1.25, shrinkA=0, shrinkB=0),
+            "", xy=(gap_x, ours_y[1] - 0.22), xytext=(gap_x, off_y[1] + 0.22),
+            arrowprops=dict(arrowstyle="<->", color=C_TERRA_DK, lw=1.4, shrinkA=0, shrinkB=0),
             zorder=7,
         )
         ax2.text(
-            gap_x - 0.04, (ours_y[1] + off_y[1]) / 2, "+6.45%",
-            ha="right", va="center", fontsize=8.8, fontweight="bold", color=OURS_DARK,
-            zorder=8,
+            gap_x - 0.05, (ours_y[1] + off_y[1]) / 2, "+6.45%",
+            ha="right", va="center", fontsize=9.2, fontweight="bold", color=C_TERRA_DK, zorder=8,
         )
 
         ax2.set_xticks([0.0, 1.0])
-        ax2.set_xticklabels(["qwen-flash\n(Source)", "qwen-plus\n(Stronger LLM)"], fontsize=8.6, color=INK_DARK)
-        ax2.set_xlim(-0.42, 1.48)
-        ax2.set_ylim(81.8, 92.4)
-        ax2.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=9.3, color=INK_DARK, labelpad=4)
-        ax2.spines["top"].set_visible(False)
-        ax2.spines["right"].set_visible(False)
-        ax2.grid(axis="y", color=GRID_LIGHT, lw=0.7, ls="-", zorder=0)
-        ax2.set_title("(b) Negative Scaling Reversed", loc="left", fontsize=10.3, fontweight="bold", color=INK_DARK, pad=10)
-        ax2.legend(
-            loc="lower left", frameon=False, fontsize=8.0,
-            handlelength=2.2, markerscale=0.78, borderaxespad=0.4, labelspacing=0.38,
-        )
+        ax2.set_xticklabels(["qwen-flash\n(Source)", "qwen-plus\n(Stronger LLM)"], fontsize=9.4)
+        ax2.set_yticks([82, 84, 86, 88, 90, 92])
+        ax2.set_xlim(-0.44, 1.50)
+        ax2.set_ylim(81.5, 92.6)
+        ax2.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=10.2, labelpad=4)
+        _style_zlab(ax2, "(b) Negative Scaling Reversed", grid_axis="y")
+        ax2.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.2)
 
-        # ---- Panel (c): Translucent Bar + Matched Strip Plot of Edge/Node Grad Ratio ----
+        # ---- Panel (c): Bar + Measured 9-Batch Strip Plot of Edge/Node Grad Ratio ----
         real_a0_dots = np.array([7.316, 7.889, 2.637, 14.104, 15.803, 2.454, 10.191, 15.097, 7.308])
         jitter = np.array([-0.11, 0.10, -0.07, -0.09, 0.07, 0.08, -0.02, -0.03, 0.02])
 
         x_g = np.array([0.0, 1.0])
         means = [9.20, 1.10]
 
-        # Left: translucent steel-blue bar with crisp border (lets raw dots breathe cleanly)
-        ax3.bar(
-            x_g[0], means[0], width=0.46,
-            color="#DCE5F2", edgecolor=BASE_DARK, linewidth=1.35, zorder=2,
-        )
-        # Right: refined coral-crimson bar
-        ax3.bar(
-            x_g[1], means[1], width=0.46,
-            color=OURS_MAIN, edgecolor=OURS_DARK, linewidth=1.0, alpha=0.92, zorder=3,
-        )
+        ax3.bar(x_g[0], means[0], width=0.46, color=C_BLUE_LT, edgecolor=C_BLACK, linewidth=0.75, zorder=2)
+        ax3.bar(x_g[1], means[1], width=0.46, color=C_TERRA, edgecolor=C_BLACK, linewidth=0.75, zorder=3)
 
-        # Same-family scatter dots (real 9 batch observations)
         ax3.scatter(
             np.zeros_like(real_a0_dots) + jitter, real_a0_dots,
-            s=30, c=BASE_DARK, edgecolors="white", linewidths=0.75, alpha=0.88,
+            s=36, c=C_INDIGO, edgecolors=C_BLACK, linewidths=0.6, alpha=0.92,
             label="Measured batches (n=9)", zorder=5,
         )
 
-        # Ideal 1.0x reference line in restrained slate gray
-        ax3.axhline(1.0, color=REF_GRAY, ls="--", lw=1.1, zorder=1)
-        ax3.text(0.50, 1.32, "Ideal 1.0×", ha="center", va="bottom", fontsize=7.6, color=REF_GRAY)
+        ax3.axhline(1.0, color=C_BLACK, ls="--", lw=1.1, zorder=1)
+        ax3.text(0.50, 1.32, "Ideal 1.0×", ha="center", va="bottom", fontsize=8.2, color=C_BLACK)
 
-        # Direct, minimal annotations
-        ax3.text(0.27, 9.20, "Mean\n9.2×", ha="left", va="center", fontsize=8.3, fontweight="bold", color=BASE_DARK)
+        ax3.text(0.28, 9.20, "Mean\n9.2×", ha="left", va="center", fontsize=8.8, fontweight="bold", color=C_BLACK)
         ax3.annotate(
             "Peak 15.8×",
-            xy=(0.08, 15.803), xytext=(0.38, 13.85),
-            ha="left", va="center", fontsize=8.1, fontweight="bold", color=BASE_DARK,
-            arrowprops=dict(arrowstyle="->", color=BASE_DARK, lw=0.95, shrinkA=2, shrinkB=3, connectionstyle="arc3,rad=0.14"),
+            xy=(0.08, 15.803), xytext=(0.40, 13.7),
+            ha="left", va="center", fontsize=8.6, fontweight="bold", color=C_INDIGO,
+            arrowprops=dict(arrowstyle="->", color=C_BLACK, lw=1.0, shrinkA=2, shrinkB=3, connectionstyle="arc3,rad=0.14"),
             zorder=7,
         )
-        ax3.text(1.0, 1.10 + 0.50, "1.1×", ha="center", va="bottom", fontsize=9.2, fontweight="bold", color=OURS_DARK, zorder=6)
+        ax3.text(1.0, 1.10 + 0.45, "1.1×", ha="center", va="bottom", fontsize=9.6, fontweight="bold", color=C_TERRA_DK, zorder=6)
 
         ax3.set_xticks(x_g)
-        ax3.set_xticklabels([r"Unbalanced" + "\n" + r"($\alpha=0.2$)", r"OrthoDAG" + "\n" + r"($\alpha=0.5$)"], fontsize=8.6, color=INK_DARK)
+        ax3.set_xticklabels([r"Unbalanced" + "\n" + r"($\alpha=0.2$)", r"OrthoDAG" + "\n" + r"($\alpha=0.5$)"], fontsize=9.4)
+        ax3.set_yticks([0, 4, 8, 12, 16])
         ax3.set_xlim(-0.48, 1.48)
-        ax3.set_ylim(0, 17.8)
-        ax3.set_ylabel("Edge / Node Grad Norm Ratio", fontsize=9.3, color=INK_DARK, labelpad=4)
-        ax3.spines["top"].set_visible(False)
-        ax3.spines["right"].set_visible(False)
-        ax3.grid(axis="y", color=GRID_LIGHT, lw=0.7, ls="-", zorder=0)
-        ax3.set_title(r"(c) $O(n^2)$ Edge-Gradient Flood", loc="left", fontsize=10.3, fontweight="bold", color=INK_DARK, pad=10)
-        ax3.legend(loc="upper right", frameon=False, fontsize=7.9, markerscale=0.88, handletextpad=0.35, borderaxespad=0.35)
+        ax3.set_ylim(0, 18.0)
+        ax3.set_ylabel("Edge / Node Grad Norm Ratio", fontsize=10.2, labelpad=4)
+        _style_zlab(ax3, r"(c) $O(n^2)$ Edge-Gradient Flood", grid_axis="y")
+        ax3.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.1)
 
-        fig.subplots_adjust(left=0.08, right=0.985, top=0.88, bottom=0.17, wspace=0.34)
+        fig.subplots_adjust(left=0.08, right=0.985, top=0.89, bottom=0.17, wspace=0.34)
         for ext in ("png", "pdf"):
             fig.savefig(FIG_DIR / f"fig_motivation_diagnostics.{ext}", bbox_inches="tight", facecolor="white", dpi=300)
         plt.close(fig)
-    print("[Fig 1] Saved Top-Venue fig_motivation_diagnostics.{png,pdf}")
+    print("[Fig 1] Saved Zhuang-Liu-Lab style fig_motivation_diagnostics.{png,pdf}")
 
 
 if __name__ == "__main__":
