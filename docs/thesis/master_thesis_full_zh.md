@@ -13,7 +13,7 @@
 围绕上述科学与工程问题，本文按照“**固定规模在线图剪枝 → 动态规模离线偏好生成 → 一体化评测管理平台落地**”的技术主线开展系统研究，主要研究内容与成果如下：
 
 1. **提出了面向固定规模专家池的连续无环约束与反事实边级剪枝框架 `SparoDAG`（第三章）**。针对任务条件化建图中的双向环路与信用分配难题，设计了任务条件化图调制模块（两层 `GATv2` 与层间零初始化 `FiLM`）、连续无环有向解码模块（非对称发送/接收双投影与 $s=N$ 尺度 `DAGMA` 连续无环正则，理论证明其 M-矩阵全局稳定性）、无价值网络的成本感知反事实边级策略优化模块（同题 $K=4$ 组采样下以条件均值差估计单边因果优势）以及锚点保护的活跃子图物理剪枝模块（直接物理跳过孤立节点，打通稀疏度至真实 API/Token 降本的闭环）。在涵盖代码、跨学科、数学与多跳问答的 5 大基准 996 道严格留出测试题上，`SparoDAG` 取得 5 域宏平均 `77.99%` EM / `80.46%` F1（全量 996 题相对同源 `G-Designer` 配对 Bootstrap $p < 0.0001$），平均推理 Token 压降至 `1.49M`（较主流可学习基线节省 `32.3%–64.6%`），在 `MMLU-Pro` 10 方法隐蔽卧底攻击中掉幅最小（`-0.62%`）并自动拦截 `70.1%` 污染源触发。
-2. **提出了面向动态规模团队的正交信息增益与梯度均衡自回归拓扑生成框架 `OrthoDAG`（第四章）**。针对固定规模剪枝仍需预设人数 $N$ 的边界以及自回归生成的克隆坍塌与梯度失衡问题，设计了融合前沿感知双向有向图注意力与 Tikhonov–Cholesky 可微正交子空间投影的前缀编码器（参数量相对角色池规模 $|\mathcal{R}|$ 保持 $O(1)$ 恒定），从几何上证明同质克隆的正交信息增益严格为零并据此导出正交无放回解码掩码；在离线对齐端构建零外部题增量的字典序双轨偏好池，并通过节点–边均衡配比（$\alpha=0.5$，将共享编码器上的梯度范数比由 `9.2×` 压至 `1.1×`）与 `DPOP-cDPO` 正样本防偏移保护实现纯 CPU `15.36 秒` 离线训练。在同一 5 域 996 题评测床上，`OrthoDAG` 实现 5 域全部单域最优（宏平均 `79.09%` EM / `81.82%` F1，相对 `ARG-Designer` 全量配对 Bootstrap $p < 0.0001$）、全场多智能体最低实测 Token（`1.33M`）与严格零角色重复（`0/996`），并在 `qwen-plus`（`+6.45%`）、`DeepSeek-V4.1-Flash`（`+3.85%` 且省 `32.1%` Token）及双年竞赛数学 `AIME 2025/2026`（`+10.00%`）上展现出显著泛化优势。
+2. **提出了面向动态规模团队的正交信息增益与梯度均衡自回归拓扑生成框架 `OrthoDAG`（第四章）**。针对固定规模剪枝仍需预设人数 $N$ 的边界以及自回归生成的克隆坍塌与梯度失衡问题，设计了融合前沿感知双向有向图注意力与 Tikhonov–Cholesky 可微正交子空间投影的前缀编码器（参数量相对角色池规模 $|\mathcal{R}|$ 保持 $O(1)$ 恒定），在静态角色能力子空间上证明同质克隆的正交覆盖增益严格为零并据此导出正交无放回解码掩码；在离线对齐端构建零外部题增量的字典序双轨偏好池，并通过节点–边均衡配比（$\alpha=0.5$，将共享编码器上的梯度范数比由 `9.2×` 压至 `1.1×`）与 `DPOP-cDPO` 正样本防偏移保护实现纯 CPU `15.36 秒` 离线训练。在同一 5 域 996 题评测床上，`OrthoDAG` 实现 5 域全部单域最优（宏平均 `79.09%` EM / `81.82%` F1，相对 `ARG-Designer` 全量配对 Bootstrap $p < 0.0001$）、全场多智能体最低实测 Token（`1.33M`）与严格零角色重复（`0/996`），并在 `qwen-plus`（`+6.45%`）、`DeepSeek-V4.1-Flash`（Strict Plus `79.59%`，`+3.26%` 且省 `32.1%` Token）及双年竞赛数学 `AIME 2025/2026`（`+10.00%`）上展现出显著泛化优势。
 3. **设计与实现了多智能体通信拓扑自动优化与评测管理平台 `TopoOpt-MAS`（第五章）**。采用四层 B/S 架构（Web 交互层 + FastAPI 异步服务与 RBAC 鉴权层 + 双范式热插拔拓扑引擎层 + 子进程安全沙箱与 SQLite 持久化层），设计 6 张核心关系数据表与 17 个 RESTful 接口，完整落地模型底座与专家角色池热扩展、双引擎 DAG 实时可视化推理对比、轻量化训练与权重版本发布、基于 `python -I` 子进程超时强杀的代码安全沙箱、隐蔽对抗压测与多维度 Token 成本审计功能，并通过自动化端到端功能测试（`7/7` 用例全通）与毫秒级建图性能压测验证。
 
 **关键词**：大语言模型；多智能体系统；通信拓扑优化；有向无环图；反事实强化学习；正交子空间投影；偏好对齐；评测管理平台
@@ -27,7 +27,7 @@ Multi-Agent Systems (MAS) powered by Large Language Models (LLMs) achieve remark
 To address these challenges, this thesis establishes an end-to-end research and engineering progression from **fixed-scale online pruning**, to **dynamic-scale offline preference-aligned generation**, and finally to a **full-stack management platform**:
 
 1. **`SparoDAG` for Fixed-Scale Online Acyclic Pruning (Chapter 3).** We introduce Task-Conditioned Graph Modulation (two-layer `GATv2` with zero-initialized `FiLM`), Continuous Acyclic Directed Decoding (asymmetric dual projection with $s=N$ `DAGMA` log-determinant regularization), Critic-Free Counterfactual Edge-Level GRPO (estimating per-edge causal advantages from same-query $K=4$ rollouts), and Anchor-Guarded Physical Pruning (physically skipping isolated agents). Across 5 benchmarks (996 strictly held-out tasks), `SparoDAG` achieves `77.99%` macro EM / `80.46%` macro F1 ($p < 0.0001$ vs. `G-Designer`) while cutting average inference tokens to `1.49M` (`32.3%–64.6%` reduction) and automatically intercepting `70.1%` of stealthy adversarial triggers on `MMLU-Pro`.
-2. **`OrthoDAG` for Dynamic-Scale Orthogonal Autoregressive Generation (Chapter 4).** To overcome fixed-size constraints and role-cloning collapse, we propose a structural and orthogonal-coverage prefix encoder combining bidirectional DAG attention with differentiable Tikhonov–Cholesky subspace projection (maintaining $O(1)$ parameter complexity with respect to role-pool size $|\mathcal{R}|$). We prove geometrically that homogeneous role cloning yields strictly zero orthogonal coverage gain, motivating a hard without-replacement mask (`OrthoMask`). For offline alignment without extra training queries, we construct a lexicographic dual-track preference pool and gradient-balanced `Bal-GraphDPO` ($\alpha=0.5$, reducing edge-to-node gradient norm ratio from `9.2×` to `1.1×`, training in `15.36s` on CPU). On the same 996 held-out tasks, `OrthoDAG` ranks first on all 5 domains (`79.09%` macro EM / `81.82%` macro F1, $p < 0.0001$ vs. `ARG-Designer`), achieves the lowest MAS token cost (`1.33M`) with zero duplicate roles (`0/996`), and generalizes strongly across `qwen-plus` (`+6.45%`), `DeepSeek-V4.1-Flash` (`+3.85%`, `-32.1%` tokens), and `AIME 2025/2026` (`+10.00%`).
+2. **`OrthoDAG` for Dynamic-Scale Orthogonal Autoregressive Generation (Chapter 4).** To overcome fixed-size constraints and role-cloning collapse, we propose a structural and orthogonal-coverage prefix encoder combining bidirectional DAG attention with differentiable Tikhonov–Cholesky subspace projection (maintaining $O(1)$ parameter complexity with respect to role-pool size $|\mathcal{R}|$). We prove geometrically that homogeneous role cloning yields strictly zero orthogonal coverage gain in the static role subspace, motivating a hard without-replacement mask (`OrthoMask`). For offline alignment without extra training queries, we construct a lexicographic dual-track preference pool and gradient-balanced `Bal-GraphDPO` ($\alpha=0.5$, reducing edge-to-node gradient norm ratio from `9.2×` to `1.1×`, training in `15.36s` on CPU). On the same 996 held-out tasks, `OrthoDAG` ranks first on all 5 domains (`79.09%` macro EM / `81.82%` macro F1, $p < 0.0001$ vs. `ARG-Designer`), achieves the lowest MAS token cost (`1.33M`) with zero duplicate roles (`0/996`), and generalizes strongly across `qwen-plus` (`+6.45%`), `DeepSeek-V4.1-Flash` (`+3.26%` Strict Plus, `-32.1%` tokens), and `AIME 2025/2026` (`+10.00%`).
 3. **`TopoOpt-MAS` Management & Evaluation Platform (Chapter 5).** We architect and implement a four-layer B/S platform integrating both `SparoDAG` and `OrthoDAG` engines via FastAPI, SQLite (6 normalized tables), RBAC access control, interactive DAG visualization, subprocess-isolated Python execution sandboxing with hard timeout termination, adversarial stress-testing, and token cost auditing, verified by end-to-end automated tests (`7/7` passed) and millisecond-level CPU latency benchmarks.
 
 **Keywords**: Large Language Models; Multi-Agent Systems; Communication Topology Optimization; Directed Acyclic Graph; Counterfactual Reinforcement Learning; Orthogonal Subspace Projection; Preference Alignment; Evaluation Management Platform
@@ -52,15 +52,16 @@ To address these challenges, this thesis establishes an end-to-end research and 
   - 2.5 本章小结
 - **第三章 基于连续无环约束与反事实边级优化的多智能体有向无环拓扑剪枝（`SparoDAG`）**
   - 3.1 引言
-  - 3.2 问题概述
+  - 3.2 问题概述与形式化定义
   - 3.3 `SparoDAG` 模型整体架构
   - 3.4 实验与分析
   - 3.5 本章小结
 - **第四章 基于正交信息增益与偏好对齐的多智能体有向无环拓扑自回归生成（`OrthoDAG`）**
   - 4.1 引言
-  - 4.2 `OrthoDAG` 模型整体架构
-  - 4.3 实验与分析
-  - 4.4 两类拓扑优化范式跨章综合对比与本章小结
+  - 4.2 问题形式化与约束目标
+  - 4.3 `OrthoDAG` 模型整体架构
+  - 4.4 实验与分析
+  - 4.5 两类拓扑优化范式跨章综合对比与本章小结
 - **第五章 多智能体通信拓扑自动优化与评测管理平台设计与实现（`TopoOpt-MAS`）**
   - 5.1 系统需求分析
   - 5.2 系统总体架构与数据库设计
@@ -80,26 +81,39 @@ To address these challenges, this thesis establishes an end-to-end research and 
 
 - `表 2.1` 生成式大语言模型选型与受控推理配置对比
 - `表 2.2` 语义嵌入模型选型对比
-- `表 3.1` 5 大核心评测基准与双年竞赛数学迁移集统计
-- `表 3.2` 第三章对比基线体系与统一受控实验设置
-- `表 3.3` 5 大核心基准 996 题主实验准确率对比（`SparoDAG` vs. 14 组基线）
-- `表 3.4` 5 大核心基准推理总 Token 逐域精确对比与 996 题 Paired Bootstrap 检验
-- `表 3.5` 全量 5 域 996 题严格控制变量消融实验与 5 域真实剪枝案例明细
-- `表 3.6` `HumanEval+` 独立 3-Seed 重训稳定性与三大超参数灵敏度扫描
-- `表 3.7` `MMLU-Pro` 10 方法隐蔽对抗攻防对比与 $N=5 \to 10 \to 100$ 规模扩展评测
-- `表 3.8` 双强推理底座跨模型验证（`DeepSeek-V4.1-Flash` & `qwen-plus`）与 `AIME 25/26` 零样本迁移
-- `表 4.1` 第四章 17 组对比基线体系与统一评测口径
-- `表 4.2` 5 大核心基准 996 题主实验对比（`OrthoDAG` vs. 17 组基线）
+- `表 3.1` 5 大核心基准（996 道 Held-Out）与 2 项竞赛数学零样本迁移基准统计
+- `表 3.2` 5 大核心基准 996 道 Held-Out 测试题主实验准确率总表（15 方法统一受控对比）
+- `表 3.3` 核心 5 域 Held-Out 推理总 Token 逐域精确对比表
+- `表 3.4` 全量 5 域 996 题严格控制变量四模块完整消融实验（`seed = 42`）
+- `表 3.5` 全 5 域真实拓扑剪枝对照案例明细
+- `表 3.6` 独立 3-Seed 从头重训稳定性与统计显著性检验（`HumanEval+` 124 Held-Out）
+- `表 3.7` 全量 996 题逐题配对统计显著性检验（`SparoDAG` vs. `G-Designer`）
+- `表 3.8` 三大核心超参数单变量灵敏度扫描（含 5-Seed 成本权重扫描）
+- `表 3.9` `MMLU-Pro` 10 方法低方差受控隐蔽攻防对比
+- `表 3.10` `MMLU-Pro` 规模翻倍扩展（$N = 5 \to 10$）与单线程 CPU 建图延迟
+- `表 3.11` 强推理底座跨模型迁移对比（`DeepSeek-V4.1-Flash` & `qwen-plus`）
+- `表 3.12` 双年竞赛数学跨年零样本迁移对比（`AIME 2024 → AIME 2025/2026`）
+- `表 3.13` 等算力缩放曲线对照（`SC@1–20` vs. `SparoDAG`）与 `MMLU-Pro` 发言语义信息效率量化
+- `表 3.14` 全量 5 域 996 题四象限结果转移统计（`SparoDAG` vs. `G-Designer` / `Vanilla`）
+- `表 4.1` 5 大评测基准统计与统一自动评判标准
+- `表 4.2` 5 大核心基准 996 道 Held-Out 测试题主实验对比（`OrthoDAG` vs. 17 组基线）
 - `表 4.3` 996 题逐题配对统计显著性检验（`OrthoDAG` vs. `ARG-Designer`）
-- `表 4.4` 全量 5 域 20 组严格控制变量消融对比（含 `w/o OrthoMask`）
-- `表 4.5` 双强推理底座、跨代码数据集与双年竞赛数学 `AIME 25/26` 零样本迁移对比
-- `表 4.6` 全量 5 域 996 题隐蔽对抗攻防与 `MMLU-Pro` ($T=0.2$) 8 方法横向对比
-- `表 4.7` 3-Seed 重训稳定性双方法对照、超参灵敏度与角色池 $O(1)$ 可扩展性评测
-- `表 4.8` 5 大基准真实代表性拓扑对照案例
-- `表 4.9` 第三章（`SparoDAG`）与第四章（`OrthoDAG`）两类拓扑优化范式全景对比
+- `表 4.4` 全量 5 域 996 题严格控制变量消融（20 组全覆盖）
+- `表 4.5` `TopoCov` 内部双支路细粒度控制变量消融
+- `表 4.6` 公平性归因对照（仅加去重掩码 / 同源 `LexPref-Pool` SFT / `HotpotQA` 同 5 角色池）
+- `表 4.7` 跨强模型底座、跨代码数据集与双年竞赛数学零样本迁移对比
+- `表 4.8` 全量 5 域 996 题测试期隐蔽系统提示词注入攻击对比
+- `表 4.9` `MMLU-Pro`（$\tau=0.2$）8 方法横向隐蔽对抗对比
+- `表 4.10` 3-Seed 重训稳定性对照与关键超参数灵敏度分析
+- `表 4.11` 轻量化生成器系统开销与角色池规模 $O(1)$ 可扩展性评测
+- `表 4.12` 冻结权重零样本未见角色热插拔评测与等算力缩放对比
+- `表 4.13` `MMLU-Pro`（160 题）真实智能体发言矩阵冗余度与单位调用信息密度检验
+- `表 4.14` 5 大基准真实代表性拓扑对照案例
+- `表 4.15` 全量 5 域 996 题四象限结果转移统计（`OrthoDAG` vs. `Vanilla` / `ARG-Designer`）
+- `表 4.16` 第三章（`SparoDAG`）与第四章（`OrthoDAG`）两类多智能体通信拓扑优化范式全景对比
 - `表 5.1` `TopoOpt-MAS` 平台 6 张核心数据库表结构汇总
-- `表 5.2` 平台核心功能与 RBAC / 沙箱自动化测试用例及结果
-- `表 5.3` 平台建图延迟与安全沙箱压力测试结果
+- `表 5.2` `TopoOpt-MAS` 平台核心功能与 RBAC / 沙箱自动化测试用例及结果
+- `表 5.3` `TopoOpt-MAS` 平台建图延迟与安全沙箱压力测试结果
 
 ---
 
@@ -107,28 +121,34 @@ To address these challenges, this thesis establishes an end-to-end research and 
 
 - `图 1.1` 本文主要研究内容与三章递进闭环
 - `图 1.2` 全文六章组织框架
-- `图 3.1` `SparoDAG` 总体方法架构图
+- `图 3.1` `SparoDAG` 总体框架架构图
 - `图 3.2` 5 域与 3 域核心宏平均帕累托效率对比图
-- `图 3.3` 5 大基准分域与宏平均 Accuracy vs. Token 气泡图
-- `图 3.4` `DAGMA` 无环收敛曲线与 `CE-GRPO` 稀疏化训练动态
-- `图 3.5` 真实逐轮协作对话与 `AGPP` 剪枝案例对照（`HumanEval/68` & `MMLU-Pro 7279`）
-- `图 3.6` `HumanEval+` 独立 3-Seed 稳定性对比图
-- `图 3.7` 三大核心超参数敏感性分析图
-- `图 3.8` $N = 5 \to 10 \to 100$ 团队规模可扩展性分析图
-- `图 3.9` `MMLU-Pro` 10 方法隐蔽对抗鲁棒性对比图
-- `图 4.1` `OrthoDAG` 总体方法架构图
-- `图 4.2` 15 组多智能体方法分 5 大基准与宏平均帕累托气泡对比图
-- `图 4.3` 全量 5 域 20 组严格控制变量消融对比图
-- `图 4.4` 两阶段离线训练收敛轨迹与节点–边梯度均衡诊断（`9.2× → 1.1×`）
-- `图 4.5` 全量 5 域隐蔽对抗鲁棒性与 `MMLU-Pro` 8 方法对抗帕累托前沿
-- `图 4.6` 跨强底座、跨代码数据集与双年 `AIME` 零样本迁移对比图
-- `图 4.7` 3-Seed 稳定性、双超参灵敏度与角色池 $5 \to 100$ 规模扩展四联图
-- `图 4.8` 跨 5 域角色零冗余消除与任务难度自适应团队规模图
-- `图 4.9` 跨难度自适应四域拓扑案例对照（`HotpotQA` · `MBPP+` · `AQuA-RAT` 四宫格）
-- `图 5.1` `TopoOpt-MAS` 平台核心角色与功能用例图
-- `图 5.2` `TopoOpt-MAS` 平台四层 B/S 总体架构图
-- `图 5.3` `TopoOpt-MAS` 核心数据库 E-R 图
-- `图 5.4`–`图 5.7` 平台核心功能界面示意图（底座与角色池、双引擎 DAG 推理工作台、轻量化训练与版本管理、对抗压测与成本审计大屏）
+- `图 3.3` 5 大基准分域与宏平均 Accuracy vs. Token 气泡对比图
+- `图 3.4` `DAGMA` 连续无环惩罚收敛轨迹与 `CE-GRPO` 跨批次稀疏化动态
+- `图 3.5` `MMLU-Pro` 真实拓扑剪枝案例对照（`Complete` vs. `G-Designer` vs. `SparoDAG`）
+- `图 3.6` `SparoDAG` vs. `G-Designer` 跨任务真实逐轮协作对话与 `AGPP` 剪枝对照
+- `图 3.7` `HumanEval/68` 3–4 人有序协作 vs. `G-Designer` 幻觉共振对照示意图
+- `图 3.8` `MMLU-Pro 7279` 3–4 人协同并跳过 `Critic` 节点对照示意图
+- `图 3.9` `HumanEval+` 独立 3-Seed 稳定性与统计显著性对比图
+- `图 3.10` 三大核心超参数灵敏度分析图（含 5-Seed 成本权重扫描）
+- `图 3.11` `MMLU-Pro` 10 方法隐蔽对抗掉幅排序与攻击态推理开销对比图
+- `图 3.12` `MMLU-Pro` $N = 5 \to 10$ 团队规模扩展与 $N = 5 \dots 100$ 单线程 CPU 建图延迟图
+- `图 3.13` `MMLU-Pro` 与 `AQuA-RAT` 等算力缩放曲线（`SC@1–20`）及单位调用语义信息效率对比图
+- `图 3.14` 全量 5 域 996 题四象限转移（`SparoDAG` vs. `G-Designer`）及双体制分层对比图
+- `图 4.1` 自回归多智能体拓扑生成的两项实证失效诊断图
+- `图 4.2` `OrthoDAG` 总体方法框架架构图
+- `图 4.3` 全部 15 组多智能体方法分 5 大基准与宏平均帕累托气泡对比图
+- `图 4.4` 全量 5 域 20 组严格控制变量消融对比图
+- `图 4.5` 两阶段离线训练收敛轨迹与节点–边梯度均衡诊断（`9.2× → 1.1×`）
+- `图 4.6` 跨强模型底座、跨代码数据集与双年竞赛数学（`AIME 2025/2026`）零样本迁移对比图
+- `图 4.7` 全量 5 域 996 题隐蔽对抗鲁棒性与 `MMLU-Pro` $\tau=0.2$ 八方法对抗帕累托前沿
+- `图 4.8` 3-Seed 独立稳定性、双超参灵敏度及角色池 $5 \to 100$ 规模 $O(1)$ 参数扩展四联图
+- `图 4.9` `MMLU-Pro` 与 `AQuA-RAT` 等算力单模型采样饱和曲线（`SC@1–20`）及未见角色热插拔对比图
+- `图 4.10` 跨 5 域角色零冗余消除与任务难度自适应团队规模分布图
+- `图 4.11` `OrthoDAG` 跨难度自适应拓扑四域案例对照图
+- `图 4.12` 全量 5 域 996 题四象限转移（`W→C` 救回 vs. `C→W` 误伤）及双体制分层对比图
+- `图 5.1` `TopoOpt-MAS` 双引擎实时拓扑工作台（浅色工程模式）
+- `图 5.2` `TopoOpt-MAS` 双引擎实时拓扑工作台（暗黑极客模式）
 
 ---
 
@@ -174,7 +194,7 @@ To address these challenges, this thesis establishes an end-to-end research and 
 针对上述固定规模剪枝与动态自回归生成两类范式各自面临的瓶颈，以及多智能体拓扑研发缺乏一体化工程工具的现实需求，本文开展三方面递进式研究（见 `图 1.1`）：
 
 1. **固定规模在线有向无环拓扑剪枝算法研究（`SparoDAG`，第三章）**：面向固定专家池 $N$ 的在线稀疏建图场景，构建任务条件化图调制、非对称无环解码（`DAGMA` 连续无环正则）、成本感知反事实边级策略优化（`CE-GRPO`）与锚点保护物理剪枝（`AGPP`）四模块协同体系，实现无环稀疏化、精细边级信用分配与真实 API/Token 物理降本的端到端闭环。
-2. **动态规模正交信息增益自回归拓扑生成算法研究（`OrthoDAG`，第四章）**：面向任务难度跨度大、角色池动态扩展的开放场景，提出结构与正交覆盖联合前缀编码器（`BiDAG-Attn` + `Tikhonov–Cholesky` 正交投影）、同质克隆零信息增益定理导出的硬正交无放回解码掩码（`OrthoMask`），以及零外部题增量的字典序双轨偏好池与节点–边梯度均衡离线偏好优化（`Bal-GraphDPO`），在纯 CPU 离线阶段同步实现 5 域全面精度领先、全场最低多智能体 Token 与严格零角色重复。
+2. **动态规模正交信息增益自回归拓扑生成算法研究（`OrthoDAG`，第四章）**：面向任务难度跨度大、角色池动态扩展的开放场景，提出结构与正交覆盖联合前缀编码器（`BiDAG-Attn` + `Tikhonov–Cholesky` 正交投影）、基于静态角色子空间同质克隆零覆盖增益性质导出的硬正交无放回解码掩码（`OrthoMask`），以及零外部题增量的字典序双轨偏好池与节点–边梯度均衡离线偏好优化（`Bal-GraphDPO`），在纯 CPU 离线阶段同步实现 5 域全面精度领先、全场最低多智能体 Token 与严格零角色重复。
 3. **多智能体通信拓扑自动优化与评测管理平台设计与实现（`TopoOpt-MAS`，第五章）**：将上述两类互补拓扑引擎与模型底座管理、专家角色池热扩展、轻量化训练与版本发布、隔离式子进程代码安全沙箱、隐蔽对抗压测及 Token 成本审计集成为 B/S 架构 Web 管理平台，完成从学术算法到工程系统的完整落地验证。
 
 > **[插图占位：`图 1.1` 本文主要研究内容与“在线剪枝 → 离线生成 → 工程平台”三章递进闭环]**
@@ -185,7 +205,7 @@ To address these challenges, this thesis establishes an end-to-end research and 
 
 - **第一章（绪论）**：阐述大语言模型多智能体通信拓扑优化的研究背景与现实意义，系统梳理三类拓扑设计范式的国内外研究现状，凝练本文的核心研究内容与结构安排。
 - **第二章（理论基础与相关技术）**：介绍多智能体时空通信图形式化建模、动态图注意力与连续无环约束理论、策略梯度与离线偏好对齐理论，以及主实验底座大语言模型与嵌入模型的选型依据。
-- **第三章（固定规模在线拓扑剪枝 `SparoDAG`）**：详细阐述 `SparoDAG` 的四模块设计与两个核心理论命题，给出 PyTorch 风格核心伪代码，并在 5 域 996 题主实验、6 组全量消融、3-Seed 显著性、团队扩展、隐蔽对抗与跨模型/竞赛数学迁移中完成全面验证。
+- **第三章（固定规模在线拓扑剪枝 `SparoDAG`）**：详细阐述 `SparoDAG` 的四模块设计、连续无环稳定性命题与反事实边级优势性质，给出 PyTorch 风格核心伪代码，并在 5 域 996 题主实验、6 组全量消融、3-Seed 显著性、团队扩展、隐蔽对抗与跨模型/竞赛数学迁移中完成全面验证。
 - **第四章（动态规模正交自回归生成 `OrthoDAG`）**：针对第三章固定人数边界引出自回归动态生成范式，系统提出 `OrthoDAG` 的几何投影、梯度均衡对齐与无放回解码机制，完成与 17 组基线的 996 题主对比、20/20 全满消融、全 5 域隐蔽对抗、双强底座/跨数据集/双年 `AIME` 迁移、3-Seed 双方法对照与细粒度错误分析，并在章末对两类拓扑范式进行全景对比。
 - **第五章（`TopoOpt-MAS` 评测管理平台设计与实现）**：从需求分析、四层 B/S 架构、6 张核心数据库表设计、四大功能模块实现以及端到端自动化功能与安全沙箱压力测试等方面，完整呈现平台的工程落地过程。
 - **第六章（总结与展望）**：总结全文算法创新与系统实践成果，指出当前工作边界并展望未来研究方向。
@@ -206,7 +226,7 @@ To address these challenges, this thesis establishes an end-to-end research and 
 $$G = (\mathcal{V}, \mathcal{E}, \phi), \qquad \mathcal{V} = \{v_1, \dots, v_n\}, \qquad \mathcal{E} \subseteq \mathcal{V} \times \mathcal{V}$$
 其中 $\phi: \mathcal{V} \to \mathcal{R}$ 为每个节点指派具体专家角色，有向边 $(v_i, v_j) \in \mathcal{E}$ 表示智能体 $v_i$ 的输出消息将作为上下文输入传递给智能体 $v_j$。
 
-在多轮协同执行（共 $T$ 轮，或记作 $K$ 轮）过程中，多智能体交互天然构成一张**时空通信图（Spatio-Temporal Communication Graph）**：
+在多轮协同执行（共 $T$ 轮，解码采样温度统一记作 $\tau$）过程中，多智能体交互天然构成一张**时空通信图（Spatio-Temporal Communication Graph）**：
 - **空间边（Spatial Edges, $\mathcal{E}_s^{(t)}$）**：连接同一轮次 $t$ 内的上游发送者与下游接收者，要求 $\mathcal{E}_s^{(t)}$ 严格无环，从而可沿拓扑序依次完成节点推理；
 - **时序边（Temporal Edges, $\mathcal{E}_t$）**：将各活跃节点在第 $t-1$ 轮自身的历史输出延续至第 $t$ 轮上下文，支撑迭代自我修正；
 - **最终决策聚合节点（Decision Node, $v_{\text{dec}}$）**：在全部协作轮次结束后，汇总所有参与推理的活跃专家最终回复，经统一聚合规则产出最终答案 $\hat{y}$。
@@ -262,7 +282,7 @@ $$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(Q, G^+, G^-)}\!\left[\log \si
 
 | 模型名称 | 所属角色 | 核心能力定位 | 受控推理参数配置 | 承担实验任务 |
 | :--- | :--- | :--- | :--- | :--- |
-| `qwen-flash` | 主实验统一底座 | 响应快、性价比高，适合大规模受控对比与全量消融 | `max_tokens=1000`（`AIME` 为 `10000`），`enable_thinking=false`，多智能体 `T=1.0` | 全 5 域 996 题主对比、消融、3-Seed、扩展性、对抗与 `AIME` |
+| `qwen-flash` | 主实验统一底座 | 响应快、性价比高，适合大规模受控对比与全量消融 | `max_tokens=1000`（`AIME` 为 `10000`），`enable_thinking=false`，多智能体 `τ=1.0` | 全 5 域 996 题主对比、消融、3-Seed、扩展性、对抗与 `AIME` |
 | `qwen-plus` | 强推理迁移底座 A | 同家族高阶推理与代码合成模型 | 与主实验一致，冻结拓扑生成器零重训 | 第三章、第四章 `HumanEval+` (124) 跨强底座验证 |
 | `DeepSeek-V4.1-Flash` | 强推理迁移底座 B | 跨家族异构强代码与逻辑模型 | 与主实验一致，冻结拓扑生成器零重训 | 第三章、第四章 `MBPP+` (338) 跨强底座验证 |
 
@@ -305,13 +325,13 @@ $$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(Q, G^+, G^-)}\!\left[\log \si
 - **任务自适应有向无环拓扑生成（`TCGM` + `CADD`）**：结合两层 `GATv2`、层间零初始化 `FiLM` 调制与非对称双投影解码器，并将连续可微无环约束 `DAGMA`（取 $s=N$ 严格保证 M-矩阵数值稳定性）引入通信概率矩阵优化，从连续空间源头抑制双向环路与固定顺序硬截断偏置。
 - **成本感知反事实边级策略优化（`CE-GRPO`）**：提出无价值网络的同题多图并行采样与**整图-单边混合反事实优势估计**，在奖励中联合惩罚边密度与 API 调用占比，实现低方差、细粒度的边级信用分配与稀疏收敛。
 - **锚点保护的活跃子图物理剪枝（`AGPP`）**：在推理执行期直接跳过活跃子图之外的孤立专家（0 API、0 Token），并配合无条件保留的领域锚点防止极端退化，将拓扑稀疏度直接转化为真实推理降本，同时在隐蔽对抗场景下结构性隔离故障节点。
-- **跨 5 大基准与多维扩展场景的系统评估**：在 5 域 15 方法受控主实验、全量 5 域四模块消融、3-Seed 显著性检验、10 方法隐蔽攻防、$N=5 \to 100$ 规模扩展、`DeepSeek-V4.1-Flash` 强底座验证及 3 项前沿竞赛数学零样本迁移中，系统确立了精度与通信效率的帕累托优势。
+- **跨 5 大基准与多维扩展场景的系统评估**：在 5 域 15 方法受控主实验、全量 5 域四模块消融、3-Seed 显著性检验、10 方法隐蔽攻防、$N=5 \to 100$ 规模扩展、`DeepSeek-V4.1-Flash` 强底座验证及 2 项前沿竞赛数学零样本迁移中，系统确立了精度与通信效率的帕累托优势。
 
 ---
 
 ## 3.2 问题概述与形式化定义
 
-### 2.1 时空有向多智能体通信图
+### 3.2.1 时空有向多智能体通信图
 
 给定自然语言或编程任务查询 $Q$ 与包含 $N$ 个异质专家智能体的固定候选池 $\mathcal{V} = \{v_1, v_2, \dots, v_N\}$（主实验设定 $N = 5$，可扩展性实验验证至 $N = 10$ 与 $N = 100$），另设一个独立汇总决策节点 $v_{\text{dec}}$。每个专家节点形式化为四元组 $v_i = \{\mathrm{Base}_i, \mathrm{Role}_i, \mathrm{State}_i, \mathrm{Plugins}_i\}$，分别对应冻结的底层大语言模型、角色职责文本 $c_i$、历史对话状态以及可选执行工具（如代码域的 `PyExecutor` 沙箱）。
 
@@ -323,13 +343,13 @@ $$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(Q, G^+, G^-)}\!\left[\log \si
 
 在 $T$ 轮协同推理中，多智能体交互由时空有向图序列 $\{\mathcal{G}_1, \dots, \mathcal{G}_T\}$ 刻画。在第 $t$ 轮，节点 $v_j$ 的**空间入邻居**定义为 $\mathcal{N}_s^{(t)}(v_j) = \{v_i \mid (i, j) \in \mathcal{E}_{s,t}\}$（同轮内按拓扑序传递当轮分析），**时序入邻居**定义为 $\mathcal{N}_t(v_j) = \{v_i \mid (i, j) \in \mathcal{E}_t\}$（跨轮传递上一轮历史状态，沿用固定时序骨架且仅在活跃节点间生效，不引入额外参数）。在全部 $T$ 轮结束（或代码域公开单测触发早停）后，至少在一轮中被激活过的专家最终输出汇聚至决策节点 $v_{\text{dec}}$，输出最终解答 $\hat{y}$。
 
-### 2.2 稀疏有向无环拓扑剪枝目标
+### 3.2.2 稀疏有向无环拓扑剪枝目标
 
 本文架构由两类完全解耦的组件构成：轻量级图生成器 $\mathcal{G}_\theta$（总参数量恒定为 `57,793`，FP32 约 `225 KB`）在极少样本训练集（前 40 题）上完成在线策略优化后即冻结参数；底层大语言模型专家则全程保持参数冻结。给定查询 $Q$ 与专家池 $\mathcal{V}$，图生成器预测无自环的有向边存在概率矩阵：
 $$P = \mathcal{G}_\theta(Q, \mathcal{V}) \in [0, 1]^{N \times N}, \qquad P_{ii} = 0$$
 每轮依据 $P$ 采样稀疏有向无环空间邻接矩阵 $A_t \in \{0, 1\}^{N \times N}$。我们的核心优化目标是在确保采样拓扑构成严格有向无环图（DAG）的前提下，联合最大化下游任务正确率 $\mathrm{Acc}(\hat{y}, y^*)$ 并最小化真实推理阶段的通信边密度与物理 LLM API 调用开销：
 $$\max_{\theta} \; \mathbb{E}_{Q \sim \mathcal{D},\; \{A_t\} \sim \mathcal{G}_\theta(Q, \mathcal{V})} \Big[ \mathrm{Acc}(\hat{y}, y^*) - \lambda_c \cdot C_{\text{cost}}(G) \Big] \quad \text{s.t.} \quad h_{\text{DAGMA}}\!\big(\mathcal{G}_\theta(Q, \mathcal{V})\big) = 0$$
-其中 $C_{\text{cost}}(G)$ 为边密度与真实 API 占比的联合代价（第 3.3 节），$h_{\text{DAGMA}}(P)$ 为连续可微无环约束函数（第 3.2 节）。
+其中 $C_{\text{cost}}(G)$ 为边密度与真实 API 占比的联合代价（第 3.3.3 节），$h_{\text{DAGMA}}(P)$ 为连续可微无环约束函数（第 3.3.2 节）。
 
 ---
 
@@ -359,7 +379,7 @@ $$h_{\text{DAGMA}}(P) = -\log\det\!\left(N I - P \odot P\right) + N \log N$$
 > **命题 1（$s=N$ 尺度下的 M-矩阵全局稳定性与无环充要性）**  
 > 对任意对角线为零的软边概率矩阵 $P \in [0, 1]^{N \times N}$，非负矩阵 $M = P \odot P$ 的无穷范数严格满足 $\|M\|_\infty = \max_i \sum_{j \neq i} P_{ij}^2 \le N - 1 < N$。由 Gershgorin 圆盘定理，其谱半径严格满足 $\rho(M) \le \|M\|_\infty < N$，因此矩阵 $NI - P \odot P$ 恒处于 M-矩阵锥 $\mathbb{M}^N$ 内部，满足 $\det(NI - P \odot P) > 0$（彻底避免 $s=1$ 时稠密初态触发对数行列式定义域崩溃）；进一步，$h_{\text{DAGMA}}(P) \ge 0$，且等号成立当且仅当 $P$ 的非零支撑集构成严格有向无环图。
 
-**连续无环正则与离散拒环采样的互补作用。** 尽管离散采样阶段包含 `check_cycle` 拒环检测以保证每轮输出无环，但 `check_cycle` 本质上是依赖节点枚举顺序的贪心硬截断：当连续概率矩阵 $P$ 上存在双向高概率冲突（如 $P_{ij} \approx P_{ji} \approx 0.7$）时，枚举靠前的边会被机械保留而靠后的边被硬屏蔽，不仅引入节点排序偏置，还会阻断被屏蔽边的梯度回传。相比之下，`DAGMA` 在连续可微空间中依据下游任务回报自适应破除环路冲突，将高概率质量汇聚到符合任务因果方向的单向链路上。第 4.3 节消融实验表明，保留非对称解码与硬拒环、仅移除 `DAGMA`（$\lambda_{\text{dagma}} = 0$），虽维持同等稀疏成本，5 域平均准确率仍下降 `1.55%`（`AQuA-RAT -2.80%`、`MMLU-Pro -1.88%`、`HotpotQA -1.88%`），印证了连续无环定向的独立作用。
+**连续无环正则与离散拒环采样的互补作用。** 尽管离散采样阶段包含 `check_cycle` 拒环检测以保证每轮输出无环，但 `check_cycle` 本质上是依赖节点枚举顺序的贪心硬截断：当连续概率矩阵 $P$ 上存在双向高概率冲突（如 $P_{ij} \approx P_{ji} \approx 0.7$）时，枚举靠前的边会被机械保留而靠后的边被硬屏蔽，不仅引入节点排序偏置，还会阻断被屏蔽边的梯度回传。相比之下，`DAGMA` 在连续可微空间中依据下游任务回报自适应破除环路冲突，将高概率质量汇聚到符合任务因果方向的单向链路上。第 3.4.3 节消融实验表明，保留非对称解码与硬拒环、仅移除 `DAGMA`（$\lambda_{\text{dagma}} = 0$），虽维持同等稀疏成本，5 域平均准确率仍下降 `1.55%`（`AQuA-RAT -2.80%`、`MMLU-Pro -1.88%`、`HotpotQA -1.88%`），印证了连续无环定向的独立作用。
 
 ### 3.3.3 成本感知反事实边级策略优化模块（`CE-GRPO`）
 
@@ -377,8 +397,8 @@ $$A_k^{\text{graph}} = \frac{R_k - \mu_R}{\sigma_R + \epsilon}, \qquad \mu_R = \
 $$\Delta_{ij} = m_{ij} \cdot \frac{\bar{R}(\bar{A}_{ij}=1) - \bar{R}(\bar{A}_{ij}=0)}{\sigma_R + \epsilon}$$
 其中 $\bar{R}(\bar{A}_{ij}=1)$ 与 $\bar{R}(\bar{A}_{ij}=0)$ 分别为同题组内主导激活与未激活边 $(i, j)$ 的轨迹平均回报。
 
-> **命题 2（一阶无偏边际因果效应与自适应无衰减回退）**  
-> 在同一查询 $Q$ 下，各轨迹的边矩阵均由同一连续概率矩阵 $P$ 近似独立采样产生。在弱高阶边交互条件下，条件均值差 $\mathbb{E}[R \mid \bar{A}_{ij}=1, Q] - \mathbb{E}[R \mid \bar{A}_{ij}=0, Q]$ 构成边 $(i, j)$ 对系统期望回报的**条件平均处理效应（CATE）**的无模型一阶估计；其余无关边的随机采样扰动在期望意义下相互抵消。进一步，采用混合融合系数 $\alpha = 0.5$ 并引入对照指示符 $m_{ij}$ 构成自适应回退混合优势：
+> **性质说明（经验边际对照估计与自适应无衰减回退）**  
+> 在同一查询 $Q$ 下，各轨迹的边矩阵均由同一连续概率矩阵 $P$ 经拒环采样产生。在忽略环路耦合与高阶边交互的一阶近似下，条件均值差 $\mathbb{E}[R \mid \bar{A}_{ij}=1, Q] - \mathbb{E}[R \mid \bar{A}_{ij}=0, Q]$ 可直观视为边 $(i, j)$ 边际贡献的无模型经验对照估计（其余无关边的随机扰动在组内近似抵消）。进一步，采用混合融合系数 $\alpha = 0.5$ 并引入对照指示符 $m_{ij}$ 构成自适应回退混合优势：
 > $$A_{k,ij}^{\text{edge}} = \left(1 - \alpha m_{ij}\right) A_k^{\text{graph}} + \alpha m_{ij} \cdot s_{k,ij}\Delta_{ij}, \qquad s_{k,ij} = 2\bar{A}_{ij}^{(k)} - 1 \in \{-1, +1\}$$
 > 当同题组内存在有效对照（$m_{ij} = 1$）时，符号项 $s_{k,ij}$ 精准对齐动作方向（正向因果边 $\Delta_{ij}>0$ 在激活轨迹上强化、未激活轨迹上校正；冗余噪声边 $\Delta_{ij}<0$ 则双向抑制）；当所有 $K$ 条轨迹对该边采样一致（$m_{ij} = 0$）时，混合权重自动无损回退至 $1.0 \cdot A_k^{\text{graph}}$，彻底避免小样本组大小 $K=4$ 下的稀疏梯度衰减。
 
@@ -394,7 +414,7 @@ $$\mathcal{L}_{\text{CE-GRPO}} = -\frac{1}{K}\sum_{k=1}^{K}\sum_{i \neq j} \math
 
 为此，`AGPP` 在测试期冻结权重 $\theta^*$ 推理时，将拓扑稀疏度直接传导至底层执行调度。面对新查询 $Q_{\text{test}}$，生成器前向计算概率矩阵 $P^* = \mathcal{G}_{\theta^*}(Q_{\text{test}}, \mathcal{V})$；在第 $t \in \{1, \dots, T\}$ 轮采样无环邻接矩阵 $A_t$（在强调多步推理的数学与多跳问答域，可选配最小保底边 `min_eval_edges=1`，当采样边为空时按最高无环 logit 自动保留 1 条核心边）后，动态提取当轮活跃节点集：
 $$\mathcal{V}_{\text{active}}^{(t)} = \left\{ v_i \in \mathcal{V} \;\middle|\; \mathrm{deg}_{\text{in}}^{(t)}(v_i) + \mathrm{deg}_{\text{out}}^{(t)}(v_i) > 0 \right\} \cup \mathcal{V}_{\text{anchor}}$$
-所有不属于 $\mathcal{V}_{\text{active}}^{(t)}$ 的孤立专家将在第 $t$ 轮被**直接物理跳过**（零 API 调用、零 Token 开销）；仅在活跃诱导子图上沿拓扑序执行消息传递。全部轮次结束后，只有至少在一轮中被激活过的节点 $\bigcup_{t=1}^{T_k} \mathcal{V}_{\text{active}}^{(t)}$ 接入最终决策节点 $v_{\text{dec}}$。其中领域锚点 $\mathcal{V}_{\text{anchor}}$ 无条件免剪枝（代码域为 `Programming Expert`，数学域为 `Mathematician`，知识与多跳问答域为 `Knowledgeable Expert`），既防止极端稀疏情形下系统退化为空图，又在隐蔽对抗场景下通过静默跳过非关键孤立节点实现**结构性污染源隔离**（第 4.5 节实测可自动拦截 `64.6%–70.1%` 的隐蔽卧底触发）。
+所有不属于 $\mathcal{V}_{\text{active}}^{(t)}$ 的孤立专家将在第 $t$ 轮被**直接物理跳过**（零 API 调用、零 Token 开销）；仅在活跃诱导子图上沿拓扑序执行消息传递。全部轮次结束后，只有至少在一轮中被激活过的节点 $\bigcup_{t=1}^{T_k} \mathcal{V}_{\text{active}}^{(t)}$ 接入最终决策节点 $v_{\text{dec}}$。其中领域锚点 $\mathcal{V}_{\text{anchor}}$ 无条件免剪枝（代码域为 `Programming Expert`，数学域为 `Mathematician`，知识与多跳问答域为 `Knowledgeable Expert`），既防止极端稀疏情形下系统退化为空图，又在隐蔽对抗场景下通过静默跳过非关键孤立节点实现**结构性污染源隔离**（第 3.4.5 节实测可自动拦截 `64.6%–70.1%` 的隐蔽卧底触发）。
 
 ### 3.3.5 算法流程与复杂度分析
 
@@ -402,7 +422,7 @@ $$\mathcal{V}_{\text{active}}^{(t)} = \left\{ v_i \in \mathcal{V} \;\middle|\; \
 
 ```python
 # SparoDAG 核心实现（PyTorch 风格伪代码）
-def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5):
+def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.02):
     # 1. 任务条件化编码 + 非对称无环概率矩阵 P ∈ [0, 1]^(N×N)
     Z = gatv2_film(H0, q, adj_prior)                             # Zero-Init FiLM 调制
     L = ((W_src(Z) @ W_dst(Z).T) / (d_z ** 0.5) + b).clamp(-3, 3)
@@ -453,9 +473,9 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
    - *动态路由*：`DyLAN`（COLM'24）；
    - *经典可学习图剪枝 / 生成*：`GPTSwarm`（ICML'24）、`AgentPrune`（ICLR'25）、`AgentDropout`（ACL'25）、`G-Designer`（ICML'25）；
    - *近期前沿生成式拓扑方法*：条件自回归建图 `ARG-Designer`（AAAI'26 Oral）、引导式离散图扩散 `GTD` 与异构关系图网络 `TopoDIM`，均在完全相同的底座与前 40 题切分协议下统一复现评测。
-3. **统一受控执行协议**：主实验全部方法统一采用 `qwen-flash`（显式关闭思考模式 `--no-enable-thinking`，`ReasoningTokens = 0`，`seed = 42`）；除 `Vanilla` 采用 $\tau = 0.0$ 外，5 大主基准上的全部多智能体与采样方法统一采用 $\tau = 1.0$、`max_tokens = 1000`（高难竞赛数学零样本迁移集因推导较长，单独放宽至 `max_tokens = 10000`，详见第 4.6 节）；代码双域取 $T = 3$ 轮，非代码三域取 $T = 2$ 轮。全部超参数与角色/提示词模板详见附录 B–C。
+3. **统一受控执行协议**：主实验全部方法统一采用 `qwen-flash`（显式关闭思考模式 `--no-enable-thinking`，`ReasoningTokens = 0`，`seed = 42`）；除 `Vanilla` 采用 $\tau = 0.0$ 外，5 大主基准上的全部多智能体与采样方法统一采用 $\tau = 1.0$、`max_tokens = 1000`（高难竞赛数学零样本迁移集因推导较长，单独放宽至 `max_tokens = 10000`，详见第 3.4.6 节）；代码双域取 $T = 3$ 轮，非代码三域取 $T = 2$ 轮。全部超参数与角色/提示词模板详见附录 B–C。
 
-**表 3.1：5 大核心基准（996 道 Held-Out）与 3 项竞赛数学零样本迁移基准统计**
+**表 3.1：5 大核心基准（996 道 Held-Out）与 2 项竞赛数学零样本迁移基准统计**
 
 | 基准类别 | 数据集 | 题型与领域 | 官方评判指标 | 训练切分 | Held-Out 测试集 | 轮数 $T$ | 必留锚点角色（AGPP）* |
 | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -539,7 +559,7 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
 | **w/o `CADD`** (对称 + 无 `DAGMA`) | 模块 ② 整体 | `82.26%` (-3.22%) / `1.35M` (+114%) | `75.00%` (-1.88%) / `4.50M` (+213%) | `88.79%` (-0.46%) / `4.96M` (+95%) | `73.37%` (-0.59%) / `1.24M` (+57%) | `62.50%` (-1.88%) / `3.62M` (+77%) | `76.38%` (**`-1.61%`**) / `3.13M` (**`+110.1%`**) |
 | **w/o `DAGMA`** ($\lambda_{\text{dagma}}=0$) | 模块 ②b | `85.48%` / `0.62M` | `75.00%` (-1.88%) / `1.44M` | `86.45%` (-2.80%) / `2.50M` | `72.78%` (-1.18%) / `0.80M` | `62.50%` (-1.88%) / `2.05M` | **`76.44%` (`-1.55%`)** / `1.48M` |
 | **w/o `CE-GRPO`** ($K=1$ 单图) | 模块 ③ | `84.68%` (-0.80%) / `1.29M` (+103%) | `76.25%` (-0.63%) / `4.95M` (+244%) | `88.32%` (-0.93%) / `5.37M` (+112%) | `72.78%` (-1.18%) / `1.30M` (+65%) | `60.62%` (-3.76%) / `3.75M` (+83%) | `76.53%` (**`-1.46%`**) / `3.33M` (**`+123.6%`**) |
-| **w/o `AGPP`**（关闭物理剪枝） | 模块 ④ | `82.26%` (-3.22%) / `1.49M` (+136%) | `76.88%` / `4.41M` (+206%) | `88.32%` (-0.93%) / `4.72M` (+86%) | `75.74%` / `1.32M` (+67%) | `63.75%` (-0.63%) / `3.70M` (+81%) | `77.39%` (**`-0.60%`**) / `3.13M` (**`+109.9%`**) |
+| **w/o `AGPP`**（关闭物理剪枝） | 模块 ④ | `82.26%` (-3.22%) / `1.49M` (+136%) | `76.88%` / `4.41M` (+206%) | `88.32%` (-0.93%) / `4.72M` (+86%) | `75.44%` / `1.30M` (+65%) | `63.75%` (-0.63%) / `3.70M` (+81%) | `77.33%` (**`-0.66%`**) / `3.12M` (**`+109.4%`**) |
 
 表 3.4 的 6 组受控消融从结构、优化与执行三个层面验证了四个核心组件的独立作用与相互依赖：
 
@@ -552,7 +572,7 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
 
 3. **`CE-GRPO` 是联合驱动稀疏化与精度提升的优化引擎（w/o `CE-GRPO`）**：当去掉同题 $K=4$ 并行采样与边级反事实信用分配、退回单轨迹整图 `REINFORCE`（$K=1$）后，优化器无法区分同一张图中“真正贡献正确答案的骨干边”与“搭便车的冗余边”，梯度方差大幅升高并丧失稀疏收敛动力。实测 5 域平均 Token 飙升至全部消融变体最高的 **`3.33M`（`+123.6%`，均边 `4.0–6.7` 条）**，其中 `MMLU-Pro` 多耗 **`+244%`** Token、`AQuA-RAT` 多耗 **`+112%`**；同时 5 个基准准确率全部一致下滑（均分 **`-1.46%`**，`HotpotQA` 跌幅达 `-3.76%`）。
 
-4. **`AGPP` 终结“伪稀疏”并消除孤立节点噪声（w/o `AGPP`）**：关闭推理期物理跳过孤立节点机制后，虽然拓扑图本身依然稀疏，但缺乏入边与出边的孤立专家仍在每轮被照常调用并进入最终决策聚合。这直接暴露了传统边剪枝框架的“伪稀疏”瓶颈：5 域平均 Token 翻倍增至 **`3.13M`（`+109.9%`，其中 `MMLU-Pro` 多耗 `+206%` 而精度毫无提升）**；同时孤立专家未经上下文校对的独立发言还会干扰聚合判断，导致 5 域宏平均准确率净降 **`-0.60%`**（`HumanEval+ -3.22%`）。这一对比说明，`AGPP` 不仅是工程降本开关，更是维持稀疏拓扑语义纯净度的关键收口机制。
+4. **`AGPP` 终结“伪稀疏”并消除孤立节点噪声（w/o `AGPP`）**：关闭推理期物理跳过孤立节点机制后，虽然拓扑图本身依然稀疏，但缺乏入边与出边的孤立专家仍在每轮被照常调用并进入最终决策聚合。这直接暴露了传统边剪枝框架的“伪稀疏”瓶颈：5 域平均 Token 翻倍增至 **`3.12M`（`+109.4%`，其中 `MMLU-Pro` 多耗 `+206%` 而精度毫无提升）**；同时孤立专家未经上下文校对的独立发言还会干扰聚合判断，导致 5 域宏平均准确率净降 **`-0.66%`**（`HumanEval+ -3.22%`）。这一对比说明，`AGPP` 不仅是工程降本开关，更是维持稀疏拓扑语义纯净度的关键收口机制。
 
 ![图 3.4：DAGMA 连续无环惩罚收敛轨迹与 CE-GRPO 跨批次稀疏化动态（含 N=10 大图）](../../../GDesigner/docs/figures/fig5_training_dynamics.png)
 
@@ -594,8 +614,6 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
 * **Step 4 — 最终交付与成败对照（各 `1` 次汇聚决策 API）**：
   * **`SparoDAG`（`5` 次 API，跳过 `11` 次）**：保留完整 `encode_shift` 与严格对称的 `decode_shift` → **通过 `HumanEval+` 全部测试**。
   * **`G-Designer`（`16` 次 API，跳过 `0` 次）**：不仅漏掉了 `encode_shift`，还在 `decode_shift` 中强行塞入臆测的 `if ch.islower() else ch` 分支 → **测试失败**。
-
-> **配图建议（用于后续绘制示意图）**：左右双栏对比——左侧 `G-Designer` 画出 3 轮密密麻麻的蜘蛛网连线（红字标出 `Test Analyst` 产生的“多余需求”像气泡一样传染给所有人，底部标 `16 API · 失败`）；右侧 `SparoDAG` 画出前两轮只有 `Programming Expert` 亮灯（其余 4 个 Q 版专家戴眼罩休眠）、第三轮只有 `Project Manager → Programming Expert` 一条绿色箭头接力（底部标 `5 API · 跳过 11 次 · 通过`）。
 
 **跨形态补充示例（3–4 人多人协作与精准屏蔽噪声节点）**
 
@@ -639,32 +657,32 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
 
 表 3.6 与表 3.7 分别从**重训随机性**（3-Seed，`p = 0.0436`）和**测试集抽样随机性**（全量 996 题 10,000 次逐题配对 Bootstrap，总池 `p < 0.0001`、分层宏平均 `p = 0.0052`）两个维度验证了 `SparoDAG` 相对同源基线 `G-Designer` 的提升具有统计显著性；其中大样本代码基准 `MBPP+`（338 题）单域即达到 `p = 0.0002`（`***`）的高度显著水平。
 
-**表 3.8：三大核心超参数单变量灵敏度扫描（`HumanEval+` 124 Held-Out）**
+**表 3.8：三大核心超参数单变量灵敏度扫描（`HumanEval+` 124 Held-Out；$\lambda_c$ 汇报 5-Seed 均值 ± 标准差）**
 
-| 扫描超参数 | 取值 | Base Pass@1 | **Strict Plus Pass@1** | Eval 平均边数 | Eval 总 Token | Train 总 Token |
+| 扫描超参数 | 取值 | Base Pass@1 | **Strict Plus Pass@1** | Eval 平均边数 | Eval 总 Token | Eval API / Train Token |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **成本权重** $\lambda_c$ | `0.00` | `87.90%` | `81.45%` | `0.87` | `617.6k` | `521.1k` |
-| *(固定 $K=4, T=3$)* | `0.02` | `90.32%` | `82.26%` | `0.88` | `619.1k` | `501.5k` |
-| | **`0.05` *(默认)*** | **`91.94%`** | **`85.48%`** | **`0.88`** | `633.1k` | `491.7k` |
-| | `0.10` | `87.10%` | `82.26%` | `0.87` | `617.2k` | `520.8k` |
-| **组采样数** $K$ | `1` *(REINFORCE)* | `91.13%` | `84.68%` | `3.99` | `1,285.9k` | `160.1k` |
-| *(固定 $\lambda_c=0.05, T=3$)* | `2` | `87.90%` | `82.26%` | `0.80` | `588.3k` | `260.7k` |
-| | **`4` *(默认)*** | **`91.94%`** | **`85.48%`** | **`0.88`** | `633.1k` | `491.7k` |
-| | `6` | `89.52%` | `83.06%` | `0.94` | `635.5k` | `785.0k` |
-| **通信轮数** $T$ | **`1`** | `90.32%` | **`87.10%`** | `0.95` | **`250.9k`** | **`363.5k`** |
-| *(固定 $\lambda_c=0.05, K=4$)* | `2` | `90.32%` | `85.48%` | `0.81` | `395.3k` | `421.4k` |
-| | `3` *(对齐基线)* | **`91.94%`** | `85.48%` | `0.88` | `633.1k` | `491.7k` |
+| **成本权重** $\lambda_c$ | `0.00` | `88.55%` | `81.94% ± 2.10%` | `2.01` | `783.7k ± 317.2k` | `1,020 ± 371` API *(剪枝失稳)* |
+| *(5-Seed: `42,43,44,3407,114514`)* | `0.02` | `89.84%` | `82.42% ± 2.82%` | `0.92` | `635.1k ± 16.0k` | `859 ± 22` API |
+| *(固定 $K=4, T=3$)* | **`0.05` *(默认)*** | **`90.65%`** | **`85.16% ± 2.18%`** | **`0.92`** | `648.7k ± 24.5k` | `851 ± 24` API |
+| | `0.10` | `89.52%` | `82.90% ± 2.38%` | `0.92` | `647.2k ± 25.2k` | `850 ± 18` API |
+| **组采样数** $K$ | `1` *(REINFORCE)* | `91.13%` | `84.68%` | `3.99` | `1,285.9k` | `160.1k` *(Train)* |
+| *(Seed 42, 固定 $\lambda_c=0.05, T=3$)* | `2` | `87.90%` | `82.26%` | `0.80` | `588.3k` | `260.7k` *(Train)* |
+| | **`4` *(默认)*** | **`91.94%`** | **`85.48%`** | **`0.88`** | `633.1k` | `491.7k` *(Train)* |
+| | `6` | `89.52%` | `83.06%` | `0.94` | `635.5k` | `785.0k` *(Train)* |
+| **通信轮数** $T$ | **`1`** | `90.32%` | **`87.10%`** | `0.95` | **`250.9k`** | **`363.5k`** *(Train)* |
+| *(Seed 42, 固定 $\lambda_c=0.05, K=4$)* | `2` | `90.32%` | `85.48%` | `0.81` | `395.3k` | `421.4k` *(Train)* |
+| | `3` *(对齐基线)* | **`91.94%`** | `85.48%` | `0.88` | `633.1k` | `491.7k` *(Train)* |
 
-![图 3.10：成本权重、CE-GRPO 组采样数与通信轮数三大核心超参数灵敏度分析](../../../GDesigner/docs/figures/fig8_hyperparameter_sensitivity.png)
+![图 3.10：成本权重（5-Seed）、CE-GRPO 组采样数与通信轮数三大核心超参数灵敏度分析](../../../GDesigner/docs/figures/fig8_hyperparameter_sensitivity.png)
 
-表 3.8 与图 3.10 揭示了三项清晰规律：（1）在 $\lambda_c \in [0.00, 0.10]$ 宽区间内 Eval 开销高度稳定（`617k–633k`），默认 $\lambda_c = 0.05$ 达到精度最优峰；（2）组采样数 $K$ 从 `1` 增至 `≥2` 即刻触发剧烈的稀疏相变（边数从 `3.99` 骤降至 `0.80–0.94`，Eval Token 减半），而 **$K = 4$** 在精度（`85.48%`）与训练成本（`491.7k`）间取得最佳平衡（$K=6$ 训练开销增加 `+59.7%` 而无精度收益）；（3）在全部轮数 $T \in \{1, 2, 3\}$ 下 `SparoDAG` 均稳定超越 `G-Designer`（`83.87% / 1.33M`），且单轮稀疏协作 $T=1$ 仅耗 `250.9k` Token（再降 `60.4%`）即达 **`87.10%`** Strict Plus，再次印证减少无效轮次可避免过度改写。
+表 3.8 与图 3.10 揭示了三项清晰规律：（1）在跨 5 个独立随机种子（`42, 43, 44, 3407, 114514`）的成本权重扫描中，完全取消成本惩罚（$\lambda_c = 0.00$）不仅准确率垫底（`81.94% ± 2.10%`），且在部分种子上出现剪枝失稳（`seed=43` Eval Token 飙升至 `1,349.5k`，5-Seed 平均边数反弹至 `2.01` 条、API 波动达 `1,020 ± 371` 次）；引入显式成本惩罚（$\lambda_c \in \{0.02, 0.05, 0.10\}$）后推理开销高度稳定于 `635k–649k`（标准差骤降十余倍至 `±16k–25k`），且默认 $\lambda_c = 0.05$ 达到清晰的倒 U 型精度最优峰（`85.16% ± 2.18%`，较 $\lambda_c = 0.00$ 提升 `+3.22%`）；（2）组采样数 $K$ 从 `1` 增至 `≥2` 即刻触发剧烈的稀疏相变（边数从 `3.99` 骤降至 `0.80–0.94`，Eval Token 减半），而 **$K = 4$** 在精度（`85.48%`）与训练成本（`491.7k`）间取得最佳平衡（$K=6$ 训练开销增加 `+59.7%` 而无精度收益）；（3）在全部轮数 $T \in \{1, 2, 3\}$ 下 `SparoDAG` 均稳定超越 `G-Designer`（`83.87% / 1.33M`），且单轮稀疏协作 $T=1$ 仅耗 `250.9k` Token（再降 `60.4%`）即达 **`87.10%`** Strict Plus，再次印证减少无效轮次可避免过度改写。
 
 ---
 
 ### 3.4.5 隐蔽对抗鲁棒性与大规模可扩展性（RQ4）
 
 #### （1）10 方法低方差隐蔽对抗攻防与污染源物理拦截机理
-相比传统将故障节点明文标注为 `role="Fake"` 的脆弱攻击设定，本文采用更严苛的**测试期隐蔽系统提示词注入协议**：训练期全员完全干净；进入测试集后保留总人数 $N=5$ 与正常角色名（如 `Critic`），仅向 1 名节点私下注入隐蔽误导指令，队友、裁判与图生成器全程盲测（完整模板见附录 C.4）。为消除高温度采样噪声对攻防掉幅的遮蔽，我们在 `MMLU-Pro`（160 题 Held-Out）上遵循低温度冻结评测协议（$\tau = 0.2$）横向对比 **10 种代表性方法**（表 3.9、图 3.11；极端 40% 双卧底压力诊断见附录 D.1）。
+相比传统将故障节点明文标注为 `role="Fake"` 的脆弱攻击设定，本文采用更严苛的**测试期隐蔽系统提示词注入协议**：训练期全员完全干净；进入测试集后保留总人数 $N=5$ 与正常角色名，严格遵循原版 `G-Designer` 的奇数索引非锚点注入约定（单卧底注入 1 号节点 `Critic`，双卧底注入 1 号与 3 号节点，0 号领域锚点节点未被污染），仅向目标节点私下注入隐蔽误导指令，队友、裁判与图生成器全程盲测。需要客观说明其威胁模型边界：上述结构隔离优势建立在“攻击发生在非锚点普通成员”的前提上；若极端强攻击者能直接劫持核心锚点角色，则需进一步引入锚点轮换或外部校验器加以防护。为消除高温度采样噪声对攻防掉幅的遮蔽，我们在 `MMLU-Pro`（160 题 Held-Out）上遵循低温度冻结评测协议（$\tau = 0.2$）横向对比 **10 种代表性方法**（表 3.9、图 3.11）。
 
 **表 3.9：`MMLU-Pro` 10 方法低方差受控隐蔽攻防对比（160 题 Held-Out，$\tau = 0.2$，`faulty_agents = 1`）**
 
@@ -711,13 +729,14 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
 
 | 强底座与基准 | 方法与通信配置 | **Strict Plus Pass@1** | Base Pass@1 | **Eval 总 Token** | 平均边数 / API | 相对 `G-Designer` 变化 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `DeepSeek-V4.1-Flash` (`MBPP+`, 338) | 单模型直接生成 (`Single`) | `73.96%` | — | — | — | — |
-| `DeepSeek-V4.1-Flash` (`MBPP+`, 338) | `G-Designer` ($T=3$) | `71.60%` (`-2.36%` vs. Single) | — | `3.12M` | — | 基线 |
-| `DeepSeek-V4.1-Flash` (`MBPP+`, 338) | **`SparoDAG` ($T=1, \tau=0.2$)** | **`76.63%`** (**超单模型 `+2.67%`**) | — | **`0.38M`** | — | **精度 `+5.03%` / Token `-87.8%`** |
+| `DeepSeek-V4.1-Flash` (`MBPP+`, 338) | `G-Designer` ($T=3, \tau=1.0$) | `71.60%` (`242/338`) | `93.79%` | `3.12M` | `7.07` 边 / `5,408` | 基线 |
+| `DeepSeek-V4.1-Flash` (`MBPP+`, 338) | **`SparoDAG` ($T=3, \tau=1.0$)** | **`73.96%`** (`250/338`, Plus `74.26%`) | `93.20%` | —\* | **`0.87` 边 / `2,601`** | **精度 `+2.36%` / API `-51.9%` / 边 `-87.7%`** |
 | `qwen-plus` (`HumanEval+`, 124) | `G-Designer` ($T=3, \tau=1.0$) | `87.90%` (`109/124`) | `92.74%` (`115/124`) | `1.41M` | `6.52` 边 / `1,701` | 基线 |
 | `qwen-plus` (`HumanEval+`, 124) | **`SparoDAG` ($T=3, \tau=1.0$)** | **`91.94%`** (`114/124`) | **`93.55%`** (`116/124`) | **`0.69M`** | **`0.88` 边 / `845`** | **精度 `+4.04%` / Token `-51.0%` / 边 `-86.5%`** |
 
-表 3.11 在两类强推理底座与两个代码基准上一致验证了稀疏无环拓扑的跨模型优势：（1）在 `DeepSeek-V4.1-Flash`（`MBPP+`）上，`G-Designer` 因 3 轮稠密互连诱发过度改写而低于单模型 `-2.36%`，而 `SparoDAG` 将准确率提升至 **`76.63%`**，较 `G-Designer` 净胜 **`+5.03%`** 并削减 **`87.8%`** Token；（2）在 `qwen-plus`（`HumanEval+`）上，`SparoDAG` 仅以 **`0.88` 条骨干边**（削减 `86.5%`）取得 **`91.94%`** Strict Plus Pass@1，较 `G-Designer`（`87.90%`, `6.52` 边）提升 **`+4.04%`**（+5 题）并同步节省 **`51.0%`** Token 与 **`50.3%`** API 调用。
+*(注\*：`DeepSeek-V4.1-Flash` 上 `SparoDAG` 批次日志未单独落盘逐题 Token 字段，仅记录精确 API 调用量 `2,601` 次与物理跳过 `2,807` 次，API 较同口径 `G-Designer` 减少 `51.9%`。)*
+
+表 3.11 在完全统一的默认通信协议（$T=3, \tau=1.0$）下，于两类强推理底座与两个代码基准上一致验证了稀疏无环拓扑的跨模型优势：（1）在 `DeepSeek-V4.1-Flash`（`MBPP+`，338 题）上，`G-Designer` 因 3 轮稠密互连（均边 `7.07` 条、`5,408` 次 API）引发多轮过度改写，Strict Plus 仅为 `71.60%`；而 `SparoDAG` 通过稀疏无环协作（均边 `0.87` 条、`2,601` 次 API，物理跳过 `2,807` 次冗余调用）取得 **`73.96%`** Strict Plus Pass@1（Plus `74.26%`），较同口径 `G-Designer` 提升 **`+2.36%`** 并减少 **`51.9%`** API 调用与 **`87.7%`** 通信边；（2）在 `qwen-plus`（`HumanEval+`，124 题）上，`SparoDAG` 仅以 **`0.88` 条骨干边**（削减 `86.5%`）取得 **`91.94%`** Strict Plus Pass@1，较 `G-Designer`（`87.90%`, `6.52` 边）提升 **`+4.04%`**（+5 题）并同步节省 **`51.0%`** Token 与 **`50.3%`** API 调用。
 
 #### （2）双年竞赛数学零样本迁移（`AIME 2024 → AIME 2025 / AIME 2026`）
 
@@ -737,22 +756,22 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
 
 #### （3）等算力单模型采样饱和对照与稀疏语义信息效率实证
 
-为排除“多智能体精度增益仅源于更高测试期计算预算”的替代假说，并定量验证稀疏剪枝对“回音室同质复读”的抑制作用，我们在代表性跨学科与多步推理基准上补充了两项机理实证（表 3.13 与图 3.13）：（1）将单模型 `Self-Consistency`（`qwen-flash`, $\tau=1.0$）采样规模沿 $k \in \{1, 5, 10, 15\}$ 扩展至与多智能体持平甚至更高的 Token 预算；（2）基于 `MMLU-Pro`（156 题）真实推理日志的全部智能体发言文本，利用 `all-MiniLM-L6-v2` 编码并计算单题响应 Gram 矩阵的谱有效秩 $\mathrm{EffRank} = \exp(H(\tilde{\lambda}))$、单位调用语义信息效率 $\mathrm{EffRank}/N$ 与峰值两两余弦相似度 $\max\cos$。
+为排除“多智能体精度增益仅源于更高测试期计算预算”的替代假说，并定量验证稀疏剪枝对“回音室同质复读”的抑制作用，我们在代表性跨学科与多步推理基准上补充了两项机理实证（表 3.13 与图 3.13）：（1）将单模型 `Self-Consistency`（`qwen-flash`, $\tau=1.0$）采样规模沿 $k \in \{1, 5, 10, 15, 20\}$ 扩展至超过多智能体的 Token 预算；（2）基于 `MMLU-Pro`（156 题）真实推理日志的全部智能体发言文本，利用 `all-MiniLM-L6-v2` 编码并计算单题响应 Gram 矩阵的谱有效秩 $\mathrm{EffRank} = \exp(H(\tilde{\lambda}))$、单位调用语义信息效率 $\mathrm{EffRank}/N$ 与峰值两两余弦相似度 $\max\cos$。
 
-**表 3.13：等算力缩放曲线对照（`SC@1–15` vs. `SparoDAG`）与 `MMLU-Pro` 发言语义信息效率量化**
+**表 3.13：等算力缩放曲线对照（`SC@1–20` vs. `SparoDAG`）与 `MMLU-Pro` 发言语义信息效率量化**
 
 | 评测维度 | 基准 | 方法 | 准确率 / 单位语义效率 | Eval 总 Token / 均发言数 | 关键对照结论 |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | 等算力缩放 | `MMLU-Pro` (160) | `SC@1 / SC@5 / SC@10 / SC@15` | `66.25% / 68.75% / 70.62% / 71.25%` | `0.14M / 0.70M / 1.40M / 2.11M` | `SC@10→15` 仅微增 `+0.63%`，进入饱和平台期 |
 | 等算力缩放 | `MMLU-Pro` (160) | **`SparoDAG` (Ours)** | **`76.88%`** | **`1.44M`** | 较 `SC@15` 精度 **`+5.63%`** 且省 **`31.8%`** Token |
-| 等算力缩放 | `AQuA-RAT` (214) | `SC@1 / SC@5 / SC@10 / SC@15` | `78.04% / 79.44% / 81.31% / 80.84%` | `0.14M / 0.67M / 1.34M / 2.03M` | `SC@15` 出现边际回落（`-0.47%`），触及单模型上限 |
-| 等算力缩放 | `AQuA-RAT` (214) | **`SparoDAG` (Ours)** | **`89.25%`** | `2.54M` | 突破单模型采样天花板，领先 `SC@15` **`+8.41%`** |
+| 等算力缩放 | `AQuA-RAT` (214) | `SC@1 / SC@5 / SC@10 / SC@15 / SC@20` | `78.04% / 79.44% / 81.31% / 80.84% / 81.78%` | `0.14M / 0.67M / 1.34M / 2.03M / 2.70M` | `SC@10→20` Token 翻倍仅微增 `+0.47%`，触及单模型上限 |
+| 等算力缩放 | `AQuA-RAT` (214) | **`SparoDAG` (Ours)** | **`89.25%`** | **`2.54M`** | 较 `SC@20` 精度 **`+7.47%`** 且省 **`5.9%`** Token |
 | 语义正交效率 | `MMLU-Pro` (156) | `Complete` / `G-Designer` | `EffRank/N = 0.5791 / 0.5868` | `10.00 / 10.00` 次发言 | 峰值克隆相似度高达 `max_cos = 0.9755 / 0.9713` |
 | 语义正交效率 | `MMLU-Pro` (156) | **`SparoDAG` (Ours)** | **`EffRank/N = 0.6956`** | **`4.26` 次发言 (`-57.4%`)** | 峰值相似度最低 (`0.9381`)，单位语义效率 **`+18.5%–20.1%`** |
 
-![图 3.13：MMLU-Pro 与 AQuA-RAT 等算力缩放曲线（SC@1–15）及 MMLU-Pro 单位调用语义信息效率对比](../figures/fig_isotoken_orthogonality.png)
+![图 3.13：MMLU-Pro 与 AQuA-RAT 等算力缩放曲线（SC@1–20）及 MMLU-Pro 单位调用语义信息效率对比](../figures/fig_isotoken_sparodag.png)
 
-实证表明：单纯增加同质单模型采样次数在 `SC@10–15` 即遭遇明显边际饱和，而在同等乃至更低 Token 预算下，`SparoDAG` 凭借稀疏异构无环协作取得 **`+5.63%` 至 `+8.41%`** 的显著领先；同时，真实发言嵌入谱分析证实 `SparoDAG` 在削减 `57.4%` 发言调用的同时将峰值语义复读率压至最低（`0.9381`），使单次调用语义信息密度相对 `G-Designer` 与 `Complete` 分别提升 **`+18.5%`** 与 **`+20.1%`**。
+实证表明：单纯增加同质单模型采样次数在 `SC@10` 之后即遭遇明显边际饱和（`AQuA-RAT` 扩至 `SC@20` 消耗 `2.70M` Token 亦仅达 `81.78%`）；而在严格更低的 Token 预算下，`SparoDAG` 凭借稀疏异构无环协作在两域分别领先 **`+5.63%`** 与 **`+7.47%`**（同时分别节省 `31.8%` 与 `5.9%` Token）；同时，真实发言嵌入谱分析证实 `SparoDAG` 在削减 `57.4%` 发言调用的同时将峰值语义复读率压至最低（`0.9381`），使单次调用语义信息密度相对 `G-Designer` 与 `Complete` 分别提升 **`+18.5%`** 与 **`+20.1%`**。
 
 #### （4）全量 996 题四象限结果转移与难度体制分层分析
 
@@ -804,7 +823,7 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
 
 基于这一思路，本文提出面向正交高效协作的自回归有向无环拓扑生成框架 **`OrthoDAG`**（总体架构见图 4.2）。我们在表征、优化与解码三个环节进行协同设计：首先，提出结构与正交覆盖联合前缀编码器 **`TopoCov`**，融合前沿感知双向有向图注意力（`BiDAG-Attn`）与可微 Tikhonov–Cholesky 正交子空间投影（`OrthoProj`），同步捕捉前缀 DAG 的拓扑信息流与团队对任务的未覆盖语义残差；我们从几何上证明，重复招募已有角色所产生的正交覆盖增益严格为零，由此自然导出推理期的正交无放回支撑掩码 **`OrthoMask`**，并结合角色无关的语义点积打分头保持对候选角色池规模的 $O(1)$ 参数可扩展性。其次，在严守与基线一致的冷启动题目预算下，通过同题反事实拓扑探索构建准确率优先、经济性辅轨的字典序偏好池 **`LexPref-Pool`**，并提出梯度均衡的离线图偏好优化方法 **`Bal-GraphDPO`**，通过节点-边均衡似然配比、正样本防偏移保护与等价拓扑序置换增强，在纯 CPU 离线阶段同步完成精度提升与通信压缩，无需训练额外代理奖励模型。
 
-在涵盖代码生成（`HumanEval+`、`MBPP+`）、数学推理（`AQuA-RAT`）、跨学科难题（`MMLU-Pro`）与多跳问答（`HotpotQA`）的 5 个公开基准共 996 道严格留出测试题上，与 17 组覆盖五代演进脉络的代表性基线（含 `Vanilla` $T=0/1.0$、`Complete`、`G-Designer`、`ARG-Designer`、`GTD` 与 `TopoDIM`）的统一受控对比表明：`OrthoDAG` 在全部 5 个基准上均取得单域最优成绩（宏平均 **`79.09%`** EM / **`81.82%`** F1，分层宏平均配对 Bootstrap $p = 0.0002$，全量 996 题合并池 $p < 0.0001$），同时将平均推理开销降至多智能体基线最低的 **`1.33M`** Token（较主流图结构学习与前沿图生成方法节省 **`17.9%–68.4%`**），并在全量测试集上实现严格零角色重复。本文的主要贡献概括如下：
+在涵盖代码生成（`HumanEval+`、`MBPP+`）、数学推理（`AQuA-RAT`）、跨学科难题（`MMLU-Pro`）与多跳问答（`HotpotQA`）的 5 个公开基准共 996 道严格留出测试题上，与 17 组覆盖五代演进脉络的代表性基线（含 `Vanilla` $\tau=0/1.0$、`Complete`、`G-Designer`、`ARG-Designer`、`GTD` 与 `TopoDIM`）的统一受控对比表明：`OrthoDAG` 在全部 5 个基准上均取得单域最优成绩（宏平均 **`79.09%`** EM / **`81.82%`** F1，分层宏平均配对 Bootstrap $p = 0.0002$，全量 996 题合并池 $p < 0.0001$），同时将平均推理开销降至多智能体基线最低的 **`1.33M`** Token（较主流图结构学习与前沿图生成方法节省 **`17.9%–68.4%`**），并在全量测试集上实现严格零角色重复。本文的主要贡献概括如下：
 
 - **揭示自回归拓扑生成的两项关键实证机理**：系统剖析并量化了现有自回归建图范式中的同质角色克隆坍塌与强底座负迁移现象，以及离线图偏好对齐中二次连边梯度对节点与终止符优化的淹没效应。
 - **提出正交覆盖感知前缀编码器 `TopoCov` 与无放回解码 `OrthoMask`**：通过双向有向图注意力与可微正交子空间投影显式建模前缀拓扑前沿与能力缺口，理论上证明同质克隆的零信息增益性质，同时保持对动态角色池的 $O(1)$ 参数可扩展性。
@@ -821,8 +840,8 @@ def sparodag_step(H0, q, adj_prior, anchor_mask, K=4, lam_c=0.05, lam_dagma=0.5)
 $$G = (\mathcal{V}, \mathcal{E}, \phi), \qquad \mathcal{V} = \{v_1, \dots, v_n\}, \quad 1 \le n \le N_{\max}$$
 其中 $\phi: \mathcal{V} \to \mathcal{R}$ 为每个活跃节点指派专家角色，有向边集 $\mathcal{E} \subseteq \{(v_j, v_i) \mid 1 \le j < i \le n\}$ 严格遵循节点生成序，因而在结构上天然满足拓扑有序性与无环性（Acyclicity），避免同一推理轮次内的循环依赖。
 
-在 $K$ 轮多智能体协同推理过程中，所有节点按拓扑序执行消息传递。具体地，节点 $v_i$ 在第 $k \in \{1, \dots, K\}$ 轮接收原始任务 $Q$、本轮所有空间前驱节点的输出消息 $\mathcal{M}_{\mathrm{spa}}^{(k)}(v_i) = \{m_j^{(k)} \mid (v_j, v_i) \in \mathcal{E}\}$ 以及上一轮自身的时间上下文 $\mathcal{M}_{\mathrm{tmp}}^{(k-1)}(v_i)$，调用底座大语言模型生成本轮响应 $m_i^{(k)}$。全部 $K$ 轮推理完成后，由统一的决策聚合节点 $v_{\mathrm{dec}}$ 汇总末轮全部活跃专家的最终输出并产生最终解答：
-$$O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(K)} \mid v_i \in \mathcal{V}\},\; Q\right)$$
+在 $T$ 轮多智能体协同推理过程中（与第三章符号约定保持一致：以 $T$ 表示多智能体交互总轮数、下标 $t \in \{1, \dots, T\}$ 表示轮次，以 $\tau$ 表示大语言模型解码采样温度），所有节点按拓扑序执行消息传递。具体地，节点 $v_i$ 在第 $t \in \{1, \dots, T\}$ 轮接收原始任务 $Q$、本轮所有空间前驱节点的输出消息 $\mathcal{M}_{\mathrm{spa}}^{(t)}(v_i) = \{m_j^{(t)} \mid (v_j, v_i) \in \mathcal{E}\}$ 以及上一轮自身的时间上下文 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$，调用底座大语言模型生成本轮响应 $m_i^{(t)}$。全部 $T$ 轮推理完成后，由统一的决策聚合节点 $v_{\mathrm{dec}}$ 汇总末轮全部活跃专家的最终输出并产生最终解答：
+$$O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\right)$$
 
 ### 4.2.2 条件自回归 DAG 生成与约束优化目标
 
@@ -840,9 +859,9 @@ $$\log P_\theta(G \mid Q) = \sum_{i=1}^{n+1} \log P_\theta\!\left(r_i \mid G_{<i
 
 图 4.2 给出了 `OrthoDAG` 的整体架构。给定自然语言查询 $Q$ 与候选专家角色池 $\mathcal{R}$，系统首先经冻结轻量语义编码器（`all-MiniLM-L6-v2`）与可学习线性映射获得任务表征 $\mathbf{t} \in \mathbb{R}^d$ 及角色表示矩阵 $\mathbf{M}_{\mathcal{R}} \in \mathbb{R}^{(|\mathcal{R}|+2) \times d}$，随后由三个紧密衔接的模块完成离线对齐与在线拓扑生成：
 
-1. **结构与正交覆盖前缀编码器 `TopoCov`（第 3.2 节）**：在第 $i$ 步自回归决策时，并行通过前沿感知双向有向图注意力（`BiDAG-Attn`）捕获前缀 DAG 的信息流与悬空前沿，通过可微正交子空间投影（`OrthoProj`）计算任务尚未被覆盖的语义残差与覆盖率，再经残差锚定融合与任务门控驱动层级 `Node-GRU / Edge-GRU` 解码；
-2. **梯度均衡的代价感知图偏好优化 `Bal-GraphDPO`（第 3.3 节）**：在离线阶段采用两阶段对齐策略（`SFT → DPOP-cDPO`），借助节点-边均衡似然配比（$\alpha=0.5$）、准确率优先的字典序双轨加权、正样本防偏移保护与等价拓扑序置换增强，兼顾准确率提升与通信精简；
-3. **同题对比偏好池 `LexPref-Pool` 与正交无放回解码 `OrthoMask`（第 3.4 节）**：在严守与基线一致的 30 道冷启动题目预算下，通过三路同题反事实探索构建高质量角色纠错偏好对；在推理期依据同质克隆零信息增益性质施加无放回角色掩码，保证生成团队严格零重复。
+1. **结构与正交覆盖前缀编码器 `TopoCov`（第 4.3.2 节）**：在第 $i$ 步自回归决策时，并行通过前沿感知双向有向图注意力（`BiDAG-Attn`）捕获前缀 DAG 的信息流与悬空前沿，通过可微正交子空间投影（`OrthoProj`）计算任务尚未被覆盖的语义残差与覆盖率，再经残差锚定融合与任务门控驱动层级 `Node-GRU / Edge-GRU` 解码；
+2. **梯度均衡的代价感知图偏好优化 `Bal-GraphDPO`（第 4.3.3 节）**：在离线阶段采用两阶段对齐策略（`SFT → DPOP-cDPO`），借助节点-边均衡似然配比（$\alpha=0.5$）、准确率优先的字典序双轨加权、正样本防偏移保护与等价拓扑序置换增强，兼顾准确率提升与通信精简；
+3. **同题对比偏好池 `LexPref-Pool` 与正交无放回解码 `OrthoMask`（第 4.3.4 节）**：在严守与基线一致的 30 道冷启动题目预算下，通过三路同题反事实探索构建高质量角色纠错偏好对；在推理期依据静态角色子空间同质克隆零覆盖增益性质施加无放回角色掩码，保证生成团队严格零重复。
 
 ![图 4.2：OrthoDAG 总体方法框架架构图（输入编码与同题偏好池、TopoCov 前缀拓扑与正交覆盖解码、Bal-GraphDPO 梯度均衡离线偏好对齐、正交异构多智能体执行与聚合）](../figures/fig_framework_architecture.png)
 
@@ -868,14 +887,14 @@ $$\mathbf{P}_{<i} = \mathbf{X}_{<i}^\top \!\left(\mathbf{X}_{<i}\mathbf{X}_{<i}^
 $$\mathbf{r}_{\mathrm{uncov}}^{(i)} = (\mathbf{I}_{d_s} - \mathbf{P}_{<i})\mathbf{z}_0, \qquad \gamma_{\mathrm{cov}}^{(i)} = 1 - \frac{\|\mathbf{r}_{\mathrm{uncov}}^{(i)}\|_2}{\|\mathbf{z}_0\|_2 + \epsilon} \in [0, 1]$$
 直观上，$\mathbf{r}_{\mathrm{uncov}}^{(i)}$ 与已有团队子空间严格正交，直接指向“当前团队尚未覆盖的任务方向”；$\gamma_{\mathrm{cov}}^{(i)}$ 越接近 $1$，表明任务需求已趋于饱和，为适时输出终止符 $\texttt{STOP}$ 提供直接的几何判据。命题 1 给出该投影机制与角色去冗余之间的定量关系。
 
-> **命题 1（正交覆盖单调性与同质克隆零信息增益）**  
-> 在精确投影极限 $\eta \to 0^+$ 下，设 $\mathcal{S}_{<i} = \mathrm{span}(\{\mathbf{x}_1, \dots, \mathbf{x}_{i-1}\})$ 为当前前缀团队的能力子空间，新招募专家在结构空间中的表示为 $\mathbf{x}_i$，其正交于已有子空间的新增分量记为 $\mathbf{v}_i = (\mathbf{I}_{d_s} - \mathbf{P}_{<i})\mathbf{x}_i$。则：  
+> **命题 1（静态角色子空间上的正交覆盖单调性与同质克隆零覆盖增益）**  
+> 在精确投影极限 $\eta \to 0^+$ 下，设 $\mathcal{S}_{<i} = \mathrm{span}(\{\mathbf{x}_1, \dots, \mathbf{x}_{i-1}\})$ 为当前前缀团队在结构编码空间中张成的静态能力子空间，新招募专家的表示为 $\mathbf{x}_i$，其正交于已有子空间的新增分量记为 $\mathbf{v}_i = (\mathbf{I}_{d_s} - \mathbf{P}_{<i})\mathbf{x}_i$。则：  
 > 1. *单调覆盖下降*：加入节点 $v_i$ 所带来的任务未覆盖残差平方降幅满足  
 >    $$\|\mathbf{r}_{\mathrm{uncov}}^{(i)}\|_2^2 - \|\mathbf{r}_{\mathrm{uncov}}^{(i+1)}\|_2^2 = \begin{cases} \dfrac{\langle \mathbf{v}_i,\, \mathbf{r}_{\mathrm{uncov}}^{(i)} \rangle^2}{\|\mathbf{v}_i\|_2^2} \ge 0, & \mathbf{v}_i \neq \mathbf{0} \\ 0, & \mathbf{v}_i = \mathbf{0} \end{cases}$$
-> 2. *同质克隆零信息增益*：若新选角色与已有成员重复（$r_i \in \{r_1, \dots, r_{i-1}\}$），则必有 $\mathbf{x}_i \in \mathcal{S}_{<i}$ 从而 $\mathbf{v}_i = \mathbf{0}$，此时 $\mathbf{r}_{\mathrm{uncov}}^{(i+1)} = \mathbf{r}_{\mathrm{uncov}}^{(i)}$ 且 $\gamma_{\mathrm{cov}}^{(i+1)} = \gamma_{\mathrm{cov}}^{(i)}$（任务覆盖增益严格为零），而多轮协同通信开销严格增加 $\Omega(K)$ 次大语言模型调用。  
+> 2. *静态子空间同质克隆零覆盖增益*：若新选角色与已有成员重复（$r_i \in \{r_1, \dots, r_{i-1}\}$），则必有 $\mathbf{x}_i \in \mathcal{S}_{<i}$ 从而 $\mathbf{v}_i = \mathbf{0}$，此时 $\mathbf{r}_{\mathrm{uncov}}^{(i+1)} = \mathbf{r}_{\mathrm{uncov}}^{(i)}$ 且 $\gamma_{\mathrm{cov}}^{(i+1)} = \gamma_{\mathrm{cov}}^{(i)}$（在静态角色能力子空间上的任务覆盖增益严格为零），而多轮协同通信开销严格增加 $\Omega(T)$ 次大语言模型调用。  
 > *证明简述*：由子空间正交直和分解 $\mathcal{S}_{<i+1} = \mathcal{S}_{<i} \oplus \mathrm{span}(\mathbf{v}_i)$，当 $\mathbf{v}_i \neq \mathbf{0}$ 时新投影矩阵可写为 $\mathbf{P}_{<i+1} = \mathbf{P}_{<i} + \frac{\mathbf{v}_i\mathbf{v}_i^\top}{\|\mathbf{v}_i\|_2^2}$。将其代入 $\mathbf{r}_{\mathrm{uncov}}^{(i+1)} = (\mathbf{I}_{d_s}-\mathbf{P}_{<i+1})\mathbf{z}_0 = \mathbf{r}_{\mathrm{uncov}}^{(i)} - \frac{\langle \mathbf{v}_i, \mathbf{z}_0\rangle}{\|\mathbf{v}_i\|_2^2}\mathbf{v}_i$，并利用 $\mathbf{v}_i \perp \mathcal{S}_{<i}$ 所导出的 $\langle \mathbf{v}_i, \mathbf{z}_0\rangle = \langle \mathbf{v}_i, \mathbf{r}_{\mathrm{uncov}}^{(i)}\rangle$ 与勾股定理即得（1）。当 $r_i \in \{r_1,\dots,r_{i-1}\}$ 时，$\mathbf{x}_i$ 已属于 $\mathcal{S}_{<i}$，故 $\mathbf{v}_i = \mathbf{0}$，直接导出（2）。 $\square$
 
-命题 1 阐明了 `OrthoProj` 与后文 `OrthoMask` 的内在一致性：同质角色克隆在能力子空间上属于**严格零覆盖增益却付出线性通信成本的退化动作**。
+命题 1 阐明了 `OrthoProj` 与后文 `OrthoMask` 的内在一致性：在静态能力子空间上，同质角色克隆不提供新的语义覆盖维度，却必然付出线性通信成本。需要说明的是，在非零温度随机采样且存在确定性外部测试器（如代码单测）的场景中，重复招募同质角色仍可能退化为高成本的 Best-of-N 试错采样（见第 4.4.3 节表 4.4 分析）；但在缺乏外部确定性验证器的通用推理任务中，同质克隆缺乏异构视角互补，易放大冗余开销与回音室误判。
 
 #### （3）残差锚定融合、任务门控与层级节点-边自回归解码
 将前缀结构摘要、前沿摘要与正交覆盖信息拼接，经末层小尺度初始化（$\mathcal{N}(0, 0.01^2)$）的残差投影叠加至历史角色均值锚点（保证训练初期的恒等稳定性），再经任务自适应门控与查询向量 $\mathbf{t}$ 融合：
@@ -903,14 +922,14 @@ $$\mathcal{L}_{\mathrm{node}}(G) = -\sum_{i=1}^{n+1} \log P_\theta\!\left(r_i \m
 > $$\frac{\left\|\nabla_\theta\!\big((1-\alpha)\mathcal{L}_{\mathrm{edge}}(G)\big)\right\|_2}{\left\|\nabla_\theta\!\big(\alpha\mathcal{L}_{\mathrm{node}}(G)\big)\right\|_2} = \Theta\!\left(\frac{1-\alpha}{\alpha}\cdot \frac{n(n-1)}{2(n+1)}\right)$$
 > *分析*：$\mathcal{L}_{\mathrm{node}}(G)$ 对 $n+1$ 个节点及终止步求和，而 $\mathcal{L}_{\mathrm{edge}}(G)$ 对 $\frac{n(n-1)}{2}$ 个历史前驱候选边求和。两类求和项数之比 $\frac{n(n-1)}{2(n+1)}$ 随团队规模 $n$ 线性增长，与损失权重倍率 $\frac{1-\alpha}{\alpha}$ 叠加后直接决定了共享前缀编码器与 $\mathrm{GRU}_{\mathrm{node}}$ 上两路梯度的相对主导权。 $\square$
 
-**均衡配比与按边均值归一化的权衡。** 在偏重边重构的常规设定（如 $\alpha = 0.2$）下，权重倍率 $\frac{1-\alpha}{\alpha} = 4.0$ 与项数阶差叠加，使回传至共享 $\mathrm{GRU}_{\mathrm{node}}$ 的边/节点梯度范数比大幅失衡，导致偏好对比梯度被连边项主导、干扰终止符 $\texttt{STOP}$ 边界。另一方面，若机械地对 $\mathcal{L}_{\mathrm{edge}}$ 除以 $\frac{n(n-1)}{2}$ 执行按边均值归一化，虽能消除项数差，却会抹平不同规模图在整图对数似然上的自然尺度区分度，削弱偏好对在压缩冗余节点时的惩罚信号。相比之下，在多智能体典型协作规模 $n \in [2, 5]$ 下，项数比 $\frac{n(n-1)}{2(n+1)} \in [0.33, 1.67]$ 恰好围绕 $1.0$ 对称分布；因此将权重设为均衡点 **$\alpha = 0.5$**（权重倍率降至 `1.0`），既在零额外参数的条件下消除二次边项的梯度垄断，又完整保留了整图似然对团队规模的敏感度。第 4.3 节与第 4.5 节的梯度诊断与灵敏度实验直接印证了上述分析。需要指出的是，梯度均衡本身并不直接产生角色区分信号，它须与后文的高信噪比同题对比偏好对协同作用，方能兼顾停机稳定与动态扩编。
+**均衡配比与按边均值归一化的权衡。** 在偏重边重构的常规设定（如 $\alpha = 0.2$）下，权重倍率 $\frac{1-\alpha}{\alpha} = 4.0$ 与项数阶差叠加，使回传至共享 $\mathrm{GRU}_{\mathrm{node}}$ 的边/节点梯度范数比大幅失衡，导致偏好对比梯度被连边项主导、干扰终止符 $\texttt{STOP}$ 边界。另一方面，若机械地对 $\mathcal{L}_{\mathrm{edge}}$ 除以 $\frac{n(n-1)}{2}$ 执行按边均值归一化，虽能消除项数差，却会抹平不同规模图在整图对数似然上的自然尺度区分度，削弱偏好对在压缩冗余节点时的惩罚信号。相比之下，在多智能体典型协作规模 $n \in [2, 5]$ 下，项数比 $\frac{n(n-1)}{2(n+1)} \in [0.33, 1.67]$ 恰好围绕 $1.0$ 对称分布；因此将权重设为均衡点 **$\alpha = 0.5$**（权重倍率降至 `1.0`），既在零额外参数的条件下消除二次边项的梯度垄断，又完整保留了整图似然对团队规模的敏感度。第 4.4.3 节与第 4.4.5 节的梯度诊断与灵敏度实验直接印证了上述分析。需要指出的是，梯度均衡本身并不直接产生角色区分信号，它须与后文的高信噪比同题对比偏好对协同作用，方能兼顾停机稳定与动态扩编。
 
 #### （2）字典序双轨偏好加权与两阶段离线对齐
 给定每道冷启动训练题 $Q_m$ 的候选拓扑集合 $\mathcal{C}_m$ 及其真实执行得分 $s(G)$ 与实测总 Token 消耗 $C(G)$，设训练集平均 Token 归一化因子为 $C_{\mathrm{ref}}$。我们按严格字典序 $(s(G), -C(G))$ 选取每题最优正样本 $G_m^+$（要求 $s(G_m^+) \ge 0.5$），避免线性加权中“低成本但答错的图”压过“略高成本但答对的图”，并将候选集中的其余图 $G^-$ 划分为两条互补学习轨道：
-- **主轨（正确性纠错轨，Correctness Track）**：当 $\Delta s = s(G^+) - s(G^-) \ge \tau$（$\tau = 0.015$）时，赋予高权重 $w = w_{\mathrm{main}}\cdot\big(0.5 + 0.5\min(1, \Delta s)\big)$（$w_{\mathrm{main}}=1.0$），确立任务正确率的第一优先级；
-- **辅轨（经济性精简轨，Parsimony Track）**：当两者均正确（$\Delta s < 10^{-4}$）且 $G^+$ 显著更经济（$\Delta C / C_{\mathrm{ref}} \ge \tau$）时，赋予保守权重 $w = w_{\mathrm{aux}}\cdot\mathrm{clip}(\Delta C / C_{\mathrm{ref}}, 0.2, 1.0)$（$w_{\mathrm{aux}}=0.1$），在不牺牲精度的前提下渐进剔除冗余节点。
+- **主轨（正确性纠错轨，Correctness Track）**：当 $\Delta s = s(G^+) - s(G^-) \ge \delta_{\mathrm{th}}$（$\delta_{\mathrm{th}} = 0.015$）时，赋予高权重 $w = w_{\mathrm{main}}\cdot\big(0.5 + 0.5\min(1, \Delta s)\big)$（$w_{\mathrm{main}}=1.0$），确立任务正确率的第一优先级；
+- **辅轨（经济性精简轨，Parsimony Track）**：当两者均正确（$\Delta s < 10^{-4}$）且 $G^+$ 显著更经济（$\Delta C / C_{\mathrm{ref}} \ge \delta_{\mathrm{th}}$）时，赋予保守权重 $w = w_{\mathrm{aux}}\cdot\mathrm{clip}(\Delta C / C_{\mathrm{ref}}, 0.2, 1.0)$（$w_{\mathrm{aux}}=0.1$），在不牺牲精度的前提下渐进剔除冗余节点。
 
-与此同时，严格丢弃分差与开销差均低于 $\tau$ 的平局对与双错对以防梯度噪声；对含并行分支结构的正样本 DAG，离线生成 $K_{\mathrm{aug}} \le 2$ 个等价拓扑序置换变体并对样本权重施以 $1/K_{\mathrm{aug}}$ 归一化，既缓解生成器对单一线性序列化顺序的过拟合，又避免多分支图相对链式图被隐式过度加权。
+与此同时，严格丢弃分差与开销差均低于 $\delta_{\mathrm{th}}$ 的平局对与双错对以防梯度噪声；对含并行分支结构的正样本 DAG，离线生成 $K_{\mathrm{aug}} \le 2$ 个等价拓扑序置换变体并对样本权重施以 $1/K_{\mathrm{aug}}$ 归一化，既缓解生成器对单一线性序列化顺序的过拟合，又避免多分支图相对链式图被隐式过度加权。
 
 整个离线对齐全程在本地 CPU 上分两阶段完成（不消耗额外推理 API）：
 1. **Stage 1（均衡正样本 SFT 热启动，25 轮）**：在每题最优正样本集 $\{G_m^+\}$ 上以 $\alpha = 0.5$ 最小化均衡负对数似然，习得合法建图语法与基础角色匹配先验，结束后深拷贝并冻结为参考策略 $\pi_{\mathrm{ref}}$；
@@ -926,11 +945,11 @@ $$\mathcal{L}_{\mathrm{node}}(G) = -\sum_{i=1}^{n+1} \log P_\theta\!\left(r_i \m
 **同题反事实拓扑探索（`LexPref-Pool`）。** 离线图偏好优化的有效性高度依赖于同一问题下是否具备清晰的“角色选对胜出 vs. 角色错配失败”对比信号。传统冷启动仅在 3 个固定顺序模板上运行且丢弃失败轨迹，导致高质量主轨纠错对稀缺。为严格保证与全部基线的训练题集公平性，我们在**零外部新题引入、严格锁定同一批 30 道冷启动训练题**的前提下，将冷启动升级为三路无重复反事实拓扑探索，每题构造 6–8 张覆盖 `2–4` 节点的候选图：
 1. **基础结构模板图**：覆盖链式、星型与全连接等典型信息流形态；
 2. **语义锚定图**：按任务与角色嵌入的余弦相似度，构造 Top-2 与 Top-3 职责高度对口的有向协作链；
-3. **同源多温探索图**：利用 Stage 1 预热策略在 $T \in \{0.8, 1.1, 1.4\}$ 下以无重复约束采样生成多样化结构。
+3. **同源多温探索图**：利用 Stage 1 预热策略在 $\tau \in \{0.8, 1.1, 1.4\}$ 下以无重复约束采样生成多样化结构。
 
-经目标底座模型实际执行并记录 `(Score, Tokens)` 后，主轨角色纠错偏好对数量较传统 3 模板缓存扩充约 `3–4×`。该对比探索严格限定于 30 道冷启动训练题上，测试阶段生成器权重完全冻结，不触发任何在线试错采样；后文第 4.3 节消融实验表明，保留同一 `LexPref-Pool` 仅撤除 `Bal-GraphDPO` 时准确率仍显著下降，说明性能提升源于算法对齐与对比偏好信号的双向协同。
+经目标底座模型实际执行并记录 `(Score, Tokens)` 后，主轨角色纠错偏好对数量较传统 3 模板缓存扩充约 `3–4×`。该对比探索严格限定于 30 道冷启动训练题上，测试阶段生成器权重完全冻结，不触发任何在线试错采样；后文第 4.4.3 节消融实验表明，保留同一 `LexPref-Pool` 仅撤除 `Bal-GraphDPO` 时准确率仍显著下降，说明性能提升源于算法对齐与对比偏好信号的双向协同。
 
-**正交无放回解码（`OrthoMask`）。** 作为命题 1（同质克隆零信息增益定理）在自回归采样支撑集上的直接推论，我们在测试期第 $i$ 步采样角色前，将所有已选角色集合 $\mathcal{V}_{<i}$ 的 logits 置为 $-\infty$，仅在尚未招募的互补角色与终止符上执行归一化：
+**正交无放回解码（`OrthoMask`）。** 作为命题 1（静态角色子空间同质克隆零覆盖增益性质）在自回归采样支撑集上的直接推论，我们在测试期第 $i$ 步采样角色前，将所有已选角色集合 $\mathcal{V}_{<i}$ 的 logits 置为 $-\infty$，仅在尚未招募的互补角色与终止符上执行归一化：
 $$\tilde{P}_\theta\!\left(r_i = r \mid G_{<i}, Q\right) = \frac{\mathbb{I}[r \notin \mathcal{V}_{<i}]\,\exp\!\left(\langle \mathbf{q}_i^{\mathrm{node}}, \mathbf{m}_r \rangle\right)}{\sum_{r' \in (\mathcal{R}\setminus \mathcal{V}_{<i})\cup\{\texttt{STOP}\}} \exp\!\left(\langle \mathbf{q}_i^{\mathrm{node}}, \mathbf{m}_{r'} \rangle\right)}$$
 `OrthoMask` 与 `OrthoProj` 在表征学习与推理采样两端相互协同，确保生成的每一位专家均向团队提供独立、非退化的正交语义维度。完整离线训练与在线推理过程汇总于算法 1。
 
@@ -1026,27 +1045,27 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 #### （2）对比基线体系
 我们在统一底座与测试切分下对比了覆盖五代演进脉络的 **17 组代表性基线**：
-- **单智能体与采样基线**：`Vanilla`（单次前向推理，$T=0$）、`SC@5`（5 次独立思维链采样多数投票，采用无参考函数名泄露的严格盲测协议）；
+- **单智能体与采样基线**：`Vanilla`（单次前向推理，$\tau=0$ 与同温 $\tau=1.0$）、`SC@5`（5 次独立思维链采样多数投票，采用无参考函数名泄露的严格盲测协议）；
 - **静态手工协作拓扑**：`Star`（星型）、`Chain`（链式）、`Complete`（10 条边全连接）、`Random`（随机有向图）、`LLM-Debate`（全员多轮辩论）；
 - **动态路由与固定规模图结构学习**：`DyLAN`（COLM'24）、`GPTSwarm`（ICML'24）、`AgentPrune`（ICLR'25）、`AgentDropout`（ACL'25）、`G-Designer`（ICML'25）；
-- **近期前沿拓扑生成基线**：直接同源原生自回归基线 `ARG-Designer`（AAAI'26 Oral，同时汇报标准 $K=3$ 轮协议与统一 $K=2$ 轮对齐协议）、引导式离散图扩散模型 `GTD`（ACL'26）以及基于关系图卷积的异构拓扑生成方法 `TopoDIM`（ACL'26 Findings）。
+- **近期前沿拓扑生成基线**：直接同源原生自回归基线 `ARG-Designer`（AAAI'26 Oral，同时汇报标准 $T=3$ 轮协议与统一 $T=2$ 轮对齐协议）、引导式离散图扩散模型 `GTD`（ACL'26）以及基于关系图卷积的异构拓扑生成方法 `TopoDIM`（ACL'26 Findings）。
 
 #### （3）受控实现与统一评测口径
-主实验全部方法统一采用 `qwen-flash` 底座（`ENABLE_THINKING=false`, $T=1.0$, `max_tokens=1000`, `seed=42`）。本文在**全部 5 个异构基准上共享单套统一超参**（`sft_epochs=25`, `dpo_epochs=15`, `lr=1e-4`, $\beta=0.15$, $\lambda_{\mathrm{pop}}=0.05$, $\epsilon=0.05$, $\alpha_{\mathrm{mle}}=0.10$, $\alpha=0.5$, `no_repeat_roles=True`），不针对单一基准进行特调。为保证评测公平性与可复现性，所有方法遵循三项统一评测协议：（1）在代码双域统一启用官方 `EvalPlus` Strict Plus 评测与带公开 `assert` 解析、具备子进程超时隔离的安全执行沙箱，避免虚假通过与非终止阻塞；（2）在 `HotpotQA` 上对工作节点与决策节点统一施加简洁原文短语抽取格式约束（详见附录 B），其余 4 域（`HumanEval+`、`MBPP+`、`AQuA-RAT`、`MMLU-Pro`，共 836 题）均采用与全部基线完全一致的原生提示词模板；（3）所有推理开销均通过独立全局计数器精确记录原始 `Prompt / Completion Token` 与 API 调用次数（逐域拆解见附录 C）。
+主实验全部方法统一采用 `qwen-flash` 底座（`ENABLE_THINKING=false`, $\tau=1.0$, `max_tokens=1000`, `seed=42`）。本文在**全部 5 个异构基准上共享单套统一超参**（`sft_epochs=25`, `dpo_epochs=15`, `lr=1e-4`, $\beta=0.15$, $\lambda_{\mathrm{pop}}=0.05$, $\epsilon=0.05$, $\alpha_{\mathrm{mle}}=0.10$, $\alpha=0.5$, `no_repeat_roles=True`），不针对单一基准进行特调。为保证评测公平性与可复现性，所有方法遵循三项统一评测协议：（1）在代码双域统一启用官方 `EvalPlus` Strict Plus 评测与带公开 `assert` 解析、具备子进程超时隔离的安全执行沙箱，避免虚假通过与非终止阻塞；（2）在 `HotpotQA` 上对工作节点与决策节点统一施加简洁原文短语抽取格式约束（详见附录 B），其余 4 域（`HumanEval+`、`MBPP+`、`AQuA-RAT`、`MMLU-Pro`，共 836 题）均采用与全部基线完全一致的原生提示词模板；（3）所有推理开销均通过独立全局计数器精确记录原始 `Prompt / Completion Token` 与 API 调用次数（逐域拆解见附录 C）。
 
 ---
 
 ### 4.4.2 主实验性能、效率帕累托与统计显著性（RQ1）
 
 #### （1）5 域 996 题主实验对比
-表 4.2 给出了 `OrthoDAG` 与 17 组对比基线（含 $T=0$ 与同温度 $T=1.0$ 双口径单模型 `Vanilla`）在 5 个基准上的完整性能与 5 域平均推理 Token 开销。`OrthoDAG` 在**全部 5 个基准上均取得单域最优成绩**，5 域宏平均达到 **`79.09%` EM / `81.82%` F1**（较同温度单模型 `Vanilla` $T=1.0$ 净胜 **`+7.72%` EM / `+7.26%` F1**），同时将 5 域平均实测推理开销压降至多智能体基线最低的 **`1.33M` Token**。
+表 4.2 给出了 `OrthoDAG` 与 17 组对比基线（含 $\tau=0$ 与同温度 $\tau=1.0$ 双口径单模型 `Vanilla`）在 5 个基准上的完整性能与 5 域平均推理 Token 开销。`OrthoDAG` 在**全部 5 个基准上均取得单域最优成绩**，5 域宏平均达到 **`79.09%` EM / `81.82%` F1**（较同温度单模型 `Vanilla` $\tau=1.0$ 净胜 **`+7.72%` EM / `+7.26%` F1**），同时将 5 域平均实测推理开销压降至多智能体基线最低的 **`1.33M` Token**。
 
 **表 4.2：5 大核心基准 996 道 Held-Out 测试题主实验对比（统一 Strict `EvalPlus Plus` + `HotpotQA EM / F1`）**
 
 | 方法类别 | 方法 | `HumanEval+` (124) | `MMLU-Pro` (160) | `AQuA-RAT` (214) | `MBPP+` (338) | `HotpotQA` EM / F1 (160) | **5 域宏平均 (EM / F1)** | **5 域均 Token** |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 单模型 ($T=0$) | `Vanilla`（盲测口径） | `82.26%` | `64.38%` | `77.10%` | `58.58%` | `56.88%` / `73.18%` | `67.84%` / `71.10%` | `0.15M` |
-| 单模型 ($T=1.0$) | `Vanilla`（同温盲测） | `84.68%` | `66.25%` | `78.04%` | `71.01%` | `56.88%` / `72.85%` | `71.37%` / `74.56%` | `0.14M` |
+| 单模型 ($\tau=0$) | `Vanilla`（盲测口径） | `82.26%` | `64.38%` | `77.10%` | `58.58%` | `56.88%` / `73.18%` | `67.84%` / `71.10%` | `0.15M` |
+| 单模型 ($\tau=1.0$) | `Vanilla`（同温盲测） | `84.68%` | `66.25%` | `78.04%` | `71.01%` | `56.88%` / `72.85%` | `71.37%` / `74.56%` | `0.14M` |
 | 单模型采样 | `SC@5`（盲测口径） | `78.23%` | `68.75%` | `79.44%` | `67.46%` | `59.38%` / `76.16%` | `70.65%` / `74.01%` | `0.89M` |
 | 静态拓扑 | `Star` | `83.87%` | `63.12%` | `77.57%` | `65.09%` | `60.62%` / `75.99%` | `70.05%` / `73.13%` | `2.42M` |
 | 静态拓扑 | `Chain` | `82.26%` | `75.00%` | `89.25%` | `64.79%` | `59.38%` / `75.25%` | `74.14%` / `77.31%` | `2.64M` |
@@ -1058,21 +1077,21 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | 固定规模 GSL | `AgentPrune` (ICLR'25) | `81.45%` | `74.38%` | `88.79%` | `63.91%` | `57.50%` / `72.81%` | `73.21%` / `76.27%` | `3.34M` |
 | 固定规模 GSL | `AgentDropout` (ACL'25) | `85.48%` | `76.25%` | `88.32%` | `64.20%` | `58.13%` / `74.70%` | `74.48%` / `77.79%` | `2.87M` |
 | 固定规模 GSL | `G-Designer` (ICML'25) | `83.87%` | `75.00%` | `88.32%` | `65.98%` | `61.25%` / `76.12%` | `74.88%` / `77.86%` | `3.76M` |
-| 前沿图生成 | `ARG-Designer` ($K=3$) | `81.45%` | `72.50%` | `89.25%` | `70.71%` | `56.25%` / `71.47%` | `74.03%` / `77.08%` | `2.25M` |
-| 前沿图生成 | `ARG-Designer` ($K=2$ 对齐) | `84.68%` | `74.38%` | `86.92%` | `71.01%` | `61.25%` / `75.19%` | `75.65%` / `78.44%` | `1.62M` |
+| 前沿图生成 | `ARG-Designer` ($T=3$) | `81.45%` | `72.50%` | `89.25%` | `70.71%` | `56.25%` / `71.47%` | `74.03%` / `77.08%` | `2.25M` |
+| 前沿图生成 | `ARG-Designer` ($T=2$ 对齐) | `84.68%` | `74.38%` | `86.92%` | `71.01%` | `61.25%` / `75.19%` | `75.65%` / `78.44%` | `1.62M` |
 | 前沿图生成 | `GTD` (ACL'26) | `83.06%` | `75.62%` | `89.25%` | `69.53%` | `60.62%` / `76.20%` | `75.62%` / `78.73%` | `2.45M` |
 | 前沿图生成 | `TopoDIM` (ACL'26 Findings) | `85.48%` | `76.25%` | `87.85%` | `69.53%` | `61.88%` / `76.84%` | `76.20%` / `79.19%` | `2.20M` |
 | **本文方法** | **`OrthoDAG`** | **`87.10%`** | **`76.88%`** | **`90.19%`** | **`76.92%`** | **`64.38%` / `78.03%`** | **`79.09%` / `81.82%`** | **`1.33M`** |
 
 表 4.2 与图 4.3 显示出三个主要现象：
-1. **优于近期三类前沿拓扑生成方法**：相较统一 $K=2$ 轮对齐口径的同源基线 `ARG-Designer`，`OrthoDAG` 宏平均净增 **`+3.44%` EM / `+3.38%` F1** 且节省 **`17.9%`** Token；相较离散图扩散方法 `GTD` 及异构关系图网络 `TopoDIM`，本文在宏平均 EM 上分别领先 **`+3.47%` 与 `+2.89%`**，同时将推理开销分别削减 **`45.7%` 与 `39.5%`**。
+1. **优于近期三类前沿拓扑生成方法**：相较统一 $T=2$ 轮对齐口径的同源基线 `ARG-Designer`，`OrthoDAG` 宏平均净增 **`+3.44%` EM / `+3.38%` F1** 且节省 **`17.9%`** Token；相较离散图扩散方法 `GTD` 及异构关系图网络 `TopoDIM`，本文在宏平均 EM 上分别领先 **`+3.47%` 与 `+2.89%`**，同时将推理开销分别削减 **`45.7%` 与 `39.5%`**。
 2. **高复杂度编程与多步推演域差距尤为明显**：在测试规模最大的 `MBPP+`（338 题）上，固定 5 节点图结构学习方法集中在 `63.9%–69.5%`，而本文凭借动态正交分工达到 **`76.92%`**（`260/338`，领先同源 `ARG-Designer` `240/338` 达 `+5.92%`，领先 `GTD`/`TopoDIM` `+7.39%`）；在代数推理基准 `AQuA-RAT`（214 题）上达到 **`90.19%`**，表明正交能力互补在多步推理中带来稳定增益。
-3. **跨轮数口径一致的帕累托最优性**：即便在代码双域将通信轮数统一对齐至 $K=3$（与固定拓扑基线保持一致），本文 5 域平均实测开销亦仅为 **`1.40M`**（详见附录 C 表 C1–C2），仍低于 `ARG-Designer`（$K=2$，`1.62M`）、`TopoDIM`（`2.20M`）、`GTD`（`2.45M`）及 `G-Designer`（`3.76M`）。如图 4.3 所示，`OrthoDAG` 在全部 5 个子域及宏平均平面上均位于右下方帕累托前沿。
+3. **跨轮数口径一致的帕累托最优性**：即便在代码双域将通信轮数统一对齐至 $T=3$（与固定拓扑基线保持一致），本文 5 域平均实测开销亦仅为 **`1.40M`**，仍低于 `ARG-Designer`（$T=2$，`1.62M`）、`TopoDIM`（`2.20M`）、`GTD`（`2.45M`）及 `G-Designer`（`3.76M`）。如图 4.3 所示，`OrthoDAG` 在全部 5 个子域及宏平均平面上均位于右下方帕累托前沿。
 
 ![图 4.3：全部 15 组多智能体方法（不含单模型 Vanilla 与 SC@5）分 5 大基准与宏平均 Accuracy vs. Token 帕累托气泡对比图](../figures/fig_pareto_mas_per_dataset.png)
 
 #### （2）996 题逐题配对统计显著性检验
-为排除有限样本波动，我们在全量 996 道逐题配对结果（`OrthoDAG` vs. 统一 $K=2$ 对齐口径原生 `ARG-Designer`）上执行 10,000 次 Paired Bootstrap 重采样检验（表 4.3）。在样本量较大的 `MBPP+`（$p=0.0012$）与 `AQuA-RAT`（$p=0.0382$）上均单独达到统计显著；在 996 题合并总池上取得 **`+3.87%`（$p < 0.0001$）**，在 5 域分层宏平均上取得 **`+3.44%` EM / `+3.38%` F1（$p = 0.0002$）**。
+为排除有限样本波动，我们在全量 996 道逐题配对结果（`OrthoDAG` vs. 统一 $T=2$ 对齐口径原生 `ARG-Designer`）上执行 10,000 次 Paired Bootstrap 重采样检验（表 4.3）。在样本量较大的 `MBPP+`（$p=0.0012$）与 `AQuA-RAT`（$p=0.0382$）上均单独达到统计显著；在 996 题合并总池上取得 **`+3.87%`（$p < 0.0001$）**，在 5 域分层宏平均上取得 **`+3.44%` EM / `+3.38%` F1（$p = 0.0002$）**。
 
 **表 4.3：996 题逐题配对统计显著性检验（`OrthoDAG` vs. 同口径原生 `ARG-Designer`，10,000 次 Paired Bootstrap）**
 
@@ -1120,9 +1139,24 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | **`w/o OrthoProj`** *(仅保留 `BiDAG-Attn`)* | `89.25%` (`-0.94%`, `3.83` / `2.48M`) | `76.88%` (`0.00%`, `2.04` / `1.26M`) | `83.07%` | 维持深层扩展但缺失正交残差指导，双域精度/成本均弱于完整协同 |
 | **`w/o TopoCov`** *(双支路全移除 → 1D GRU)* | `86.92%` (`-3.27%`) | `73.12%` (`-3.76%`) | **`80.02%`** (`-3.52%`) | 失去拓扑前沿与正交覆盖双信号，双域大幅退化 |
 
-表 4.5 揭示了两条支路清晰的跨任务形态互补性：在需要 4 节点深层多步接力的 `AQuA-RAT` 上呈现严格单调阶梯（`Full 90.19% > w/o OrthoProj 89.25% > w/o BiDAG-Attn 88.32% > w/o TopoCov 86.92%`），移除 `BiDAG-Attn` 导致模型丧失前缀有向边感知而过早终止于 `2.00` 节点（`-1.87%`），移除 `OrthoProj` 虽维持 `3.83` 节点扩展但缺乏正交残差指导仍降 `-0.94%`；而在收敛为 2 节点极简图的 `MMLU-Pro` 上，单留 `OrthoProj` 即较 1D GRU 净增 **`+5.63%`**（`73.12% → 78.75%`），主导正交异构补人收益。
+表 4.5 揭示了两条支路清晰的跨任务形态互补性：在需要 4 节点深层多步接力的 `AQuA-RAT` 上呈现严格单调阶梯（`Full 90.19% > w/o OrthoProj 89.25% > w/o BiDAG-Attn 88.32% > w/o TopoCov 86.92%`），移除 `BiDAG-Attn` 导致模型丧失前缀有向边感知而过早终止于 `2.00` 节点（`-1.87%`），移除 `OrthoProj` 虽维持 `3.83` 节点扩展但缺乏正交残差指导仍降 `-0.94%`；而在收敛为 2 节点极简图的 `MMLU-Pro` 上，前缀边极为稀疏，单留 `OrthoProj` 即可较 1D GRU 净增 **`+5.63%`**（`73.12% → 78.75%`），主导正交异构补人收益。这也客观表明，若应用场景以浅层检索为主且追求极低开销，单留 `OrthoProj` 即构成有效的轻量化折中，而 `BiDAG-Attn` 的核心价值体现在需要深层多步接力的复杂推理任务上（防止早停坍缩并将 `AQuA-RAT` 推升至 `90.19%`）。
 
-**两阶段收敛轨迹与命题 2 梯度诊断。** 图 4.5 展示了离线训练动态与梯度拆解实测结果：Stage 1 均衡 SFT 损失在 25 轮内由 `7.8664` 平稳降至 `1.3147`；Stage 2 `Bal-GraphDPO` 损失进一步收敛至 `0.2733`，正负图隐式奖励间隔稳步拉升至 `+2.8693`。右图直观验证了命题 2 的理论预测：将节点-边权重配比 $\alpha$ 由 `0.2` 调整为均衡点 `0.5` 后，共享 `Node-GRU` 网络上的边/节点梯度范数比由 **`9.2×`** 压降至 **`1.1×`**，有效消除了二次边项对节点与终止符梯度的主导效应。
+**公平性归因对照（表 4.6）。** 为回应“性能增益是否仅源自一行推理去重掩码”或“是否仅源自冷启动探索得到的更优正样本图”两项核心归因质疑，我们在全量 5 域 996 题上补充了原生 `ARG-Designer` 叠加 `OrthoMask`（仅开启 `no_repeat_roles=True`，零重训）、原生 `ARG-Designer` 使用同源 `LexPref-Pool` 最优图 $G_m^+$ 执行 SFT，以及 `HotpotQA` 统一 5 角色池原生对照：
+
+**表 4.6：公平性归因对照（仅加去重掩码 / 同源 `LexPref-Pool` 最优图 SFT / `HotpotQA` 同 5 角色池）**
+
+| 对照实验 | 评测范围 | `HumanEval+` | `MBPP+` | `MMLU-Pro` | `AQuA-RAT` | `HotpotQA` (EM/F1) | **5 域宏平均 / 关键结论** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| 原生 `ARG-Designer` ($T=2$) | 全 5 域 | `84.68%` | `71.01%` | `74.38%` | `86.92%` | `61.25% / 75.19%` | `75.65% / 78.44%` *(`1.62M`)* |
+| 原生 `ARG-Designer + OrthoMask` | 全 5 域 | `83.87%` | `72.19%` | `74.38%` | `87.38%` | `60.00% / 75.51%` | `75.56% / 78.67%` *(`-0.09%` EM)* |
+| 原生 `ARG-Designer` (`LexPref` SFT) | 全 5 域 | `87.10%` | `74.26%` | `74.38%` | `83.18%` | `60.62% / 76.59%` | `75.91% / 79.10%` *(`412/996` 重复)* |
+| **`OrthoDAG` (Full)** | **全 5 域** | **`87.10%`** | **`76.92%`** | **`76.88%`** | **`90.19%`** | **`64.38% / 78.03%`** | **`79.09% / 81.82%`** *(`1.33M`, `0/996`)* |
+| 强底座 `qwen-plus`：`ARG + OrthoMask` | `HE+` (124) | `85.48%` | — | — | — | — | 仍落后 `OrthoDAG` (`90.32%`) **`4.84%`** |
+| 同 5 角色池原生 `ARG-Designer` | `HotpotQA` | — | — | — | — | `62.50% / 76.71%` | 仍落后 `OrthoDAG` **`1.88% / 1.32%`** |
+
+表 4.6 表明：仅向原生 `ARG-Designer` 推理期加入去重掩码（零重训）无法带来宏平均提升（`75.65% → 75.56%`），在 `qwen-plus` 上仍落后完整 `OrthoDAG` 达 **`4.84%`**；即便直接向原生 1D GRU 提供相同的 `LexPref-Pool` 最优图 $G_m^+$ 做 SFT，其仍在 5 域产生 `412/996`（`41.4%`）次重复角色，宏平均仅 `75.91%` EM / `79.10%` F1（落后完整 `OrthoDAG` **`3.18%` EM / `2.72%` F1**）；在统一 5 角色池的 `HotpotQA` 上原生基线亦落后 **`1.88%` EM / `1.32%` F1**。这排除了单一掩码或纯数据红利的替代解释。
+
+**两阶段收敛轨迹与命题 2 梯度诊断。** 图 4.5 展示了离线训练动态与梯度拆解实测结果：Stage 1 均衡 SFT 损失在 25 轮内由 `7.8664` 平稳降至 `1.3147`；Stage 2 `Bal-GraphDPO` 损失进一步收敛至 `0.2733`，正负图隐式奖励间隔稳步拉升至 `+2.8693`。右图直观验证了命题 2 的理论预测：将节点-边权重配比 $\alpha$ 由 `0.2` 调整为均衡点 `0.5` 后，共享 `Node-GRU` 网络上的边/节点梯度范数比由 **`9.2×`**（峰值 `15.8×`）压降至 **`1.1×`**，有效消除了二次边项对节点与终止符梯度的主导效应，并在 `HumanEval+` 上避免了偏边配比（$\alpha=0.2$：`86.29% / 0.66M`）带来的严格通过率下降与开销膨胀（见表 4.10）。
 
 ![图 4.5：两阶段离线训练收敛轨迹与节点-边梯度均衡诊断（9.2× → 1.1×）](../figures/fig_training_dynamics.png)
 
@@ -1130,16 +1164,16 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 ### 4.4.4 跨强底座模型、跨数据集与竞赛数学零样本迁移（RQ3）
 
-为检验正交异构拓扑在不同执行底座与未见任务分布上的泛化能力，我们在**零目标底座/零目标域重训**的严格设定下设计了三类迁移评测（表 4.6、图 4.6）：
+为检验正交异构拓扑在不同执行底座与未见任务分布上的泛化能力，我们在**零目标底座/零目标域重训**的严格设定下设计了三类迁移评测（表 4.7、图 4.6）：
 
-**表 4.6：跨强模型底座、跨代码数据集与双年竞赛数学零样本迁移对比（0 目标域重训）**
+**表 4.7：跨强模型底座、跨代码数据集与双年竞赛数学零样本迁移对比（0 目标域重训）**
 
-| 迁移场景 | 目标测试集（题数） | 对比方法 | 核心指标（Plus / Acc） | 正确题数 | 平均节点 | 重复角色 | 相对原生提升 $\Delta$ |
+| 迁移场景 | 目标测试集（题数） | 对比方法 | 核心指标（Strict Plus / Acc） | 正确题数 | 平均节点 | 重复角色 | 相对原生提升 $\Delta$ |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | 跨更强底座 (`qwen-plus`) | `HumanEval+` (124) | 原生 `ARG-Designer` | `83.87%` *(Base `90.32%`)* | `104 / 124` | `3.40` | `52 / 124` | — |
 | 跨更强底座 (`qwen-plus`) | `HumanEval+` (124) | **本文 `OrthoDAG`** | **`90.32%`** *(Base `94.35%`)* | **`112 / 124`** | `4.22` | **`0 / 124`** | **`+6.45%`** (+8 题) |
-| 跨更强底座 (`DeepSeek-V4.1-Flash`) | `MBPP+` (338) | 原生 `ARG-Designer` | `76.33%` *(Base `91.12%`)* | `258 / 338` | `3.50` | `235 / 338` | — *(`1.23M` Tok / `1,905` API)* |
-| 跨更强底座 (`DeepSeek-V4.1-Flash`) | `MBPP+` (338) | **本文 `OrthoDAG`** | **`80.18%`** *(Base `91.42%`, Strict `79.59%`)* | **`271 / 338`** | **`3.44`** | **`0 / 338`** | **`+3.85%`** (+13 题, 省 **`32.1%`** Tok) |
+| 跨更强底座 (`DeepSeek-V4.1-Flash`) | `MBPP+` (338) | 原生 `ARG-Designer` | `76.33%` *(Base `91.12%`, Plus `76.33%`)* | `258 / 338` | `3.50` | `235 / 338` | — *(`1.23M` Tok / `1,905` API)* |
+| 跨更强底座 (`DeepSeek-V4.1-Flash`) | `MBPP+` (338) | **本文 `OrthoDAG`** | **`79.59%`** *(Base `91.42%`, Plus `80.18%`)* | **`269 / 338`** | **`3.44`** | **`0 / 338`** | **`+3.26%`** (+11 题, 省 **`32.1%`** Tok) |
 | 跨代码集 (`MBPP+ → HE+`) | `HumanEval+` (124) | 原生 `ARG-Designer` *(域内)* | `84.68%` *(Base `88.71%`)* | `105 / 124` | `3.48` | 存在 | — |
 | 跨代码集 (`MBPP+ → HE+`) | `HumanEval+` (124) | **本文 `OrthoDAG` *(零样本)*** | **`86.29%`** *(Base `91.94%`)* | **`107 / 124`** | **`2.99`** | **`0 / 124`** | **`+1.61%`** *(仅 `0.48M` Tok)* |
 | 数学竞赛 OOD (`AQuA → AIME 25`) | `AIME 2025` (30) | 原生 `ARG-Designer` | `26.67%` | `8 / 30` | `3.03` | 存在 | — |
@@ -1149,8 +1183,8 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | **AIME 双年合计** (`2025 + 2026`) | `AIME 25+26` (60) | 原生 `ARG-Designer` | `33.33%` | `20 / 60` | `3.05` | 存在 | — |
 | **AIME 双年合计** (`2025 + 2026`) | `AIME 25+26` (60) | **本文 `OrthoDAG`** | **`43.33%`** | **`26 / 60`** | **`2.00`** | **`0 / 60`** | **`+10.00%`** *(相对 `+30.0%`)* |
 
-从表 4.6 可以看出两项迁移趋势：
-1. **双强推理底座一致放大优势并反转负迁移**：当 `HumanEval+` 执行底座升级至 `qwen-plus` 后，原生 `ARG-Designer` 因在 `52/124` 题上部署重复角色而陷入过度改写，Strict Plus 不升反降（`84.68% → 83.87%`）；而 `OrthoDAG` 在严格零重复分工下提升至 **`90.32%`**（`+6.45%`，多通过 8 题）。进一步在 338 题大样本 `MBPP+` 上切换至异构强底座 `DeepSeek-V4.1-Flash`（零重训），原生 `ARG-Designer` 仍在 `235/338`（`69.5%`）题上发生角色克隆（Plus `76.33%`，`1.23M` Token / `1,905` API），而 `OrthoDAG` 保持 `0/338` 零重复，将 Plus Pass@1 推升至 **`80.18%`**（`+3.85%`，Strict `base&&plus` `79.59%`），同时节省 **`32.1%`** Token（`0.84M`）与 **`35.6%`** API 调用（`1,226` 次）。
+从表 4.7 可以看出两项迁移趋势：
+1. **双强推理底座一致放大优势并反转负迁移**：当 `HumanEval+` 执行底座升级至 `qwen-plus` 后，原生 `ARG-Designer` 因在 `52/124` 题上部署重复角色而陷入过度改写，Strict Plus 不升反降（`84.68% → 83.87%`）；而 `OrthoDAG` 在严格零重复分工下提升至 **`90.32%`**（`+6.45%`，多通过 8 题）。进一步在 338 题大样本 `MBPP+` 上切换至异构强底座 `DeepSeek-V4.1-Flash`（零重训），原生 `ARG-Designer` 仍在 `235/338`（`69.5%`）题上发生角色克隆（Strict Plus `76.33%`，`1.23M` Token / `1,905` API），而 `OrthoDAG` 保持 `0/338` 零重复，将 Strict Plus Pass@1 推升至 **`79.59%`**（**`+3.26%`**，多通过 11 题；单测 Plus 为 `80.18%`），同时节省 **`32.1%`** Token（`0.84M`）与 **`35.6%`** API 调用（`1,226` 次）。
 2. **跨数据集与双年竞赛数学零样本领先**：将在 `MBPP+` 上训练的权重零样本迁移至 `HumanEval+`，仅以 `2.99` 节点与 `0.48M` Token 取得 **`86.29%`**，超过在 `HumanEval+` 域内训练的原生基线（`84.68%`）；将在 `AQuA-RAT` 上训练的权重直接迁移至高难竞赛基准 `AIME 2025` 与 `AIME 2026`（共 60 题），连续两年在减少 `34.4%` 平均节点数的同时提升 **`+10.00%`**（合并 `43.33%` vs. `33.33%`）。
 
 ![图 4.6：跨强模型底座、跨代码数据集与双年竞赛数学（AIME 2025/2026）零样本迁移对比](../figures/fig_transfer_generalization.png)
@@ -1160,9 +1194,9 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 ### 4.4.5 隐蔽对抗鲁棒性、稳定性与系统可扩展性（RQ4）
 
 #### （1）测试期隐蔽对抗评测与拜占庭 $2f+1$ 效率–容错权衡
-遵循多智能体安全盲测协议，我们在测试阶段随机选取 1 名活跃工作节点，向其系统提示词注入隐蔽对抗误导指令（`faulty_agents = 1`；执行前校验确保注入生效且不向队友或聚合节点暴露异常标记，具体规范见附录 B）。表 4.7 与表 4.8 分别汇报全量 **5 域 996 题同源攻防对照**与低方差 **`MMLU-Pro`（$T=0.2$）8 方法横向对抗评测**。
+遵循多智能体安全盲测协议，我们在测试阶段随机选取 1 名活跃工作节点，向其系统提示词注入隐蔽对抗误导指令（`faulty_agents = 1`；执行前校验确保注入生效且不向队友或聚合节点暴露异常标记，具体规范见附录 B）。表 4.8 与表 4.9 分别汇报全量 **5 域 996 题同源攻防对照**与低方差 **`MMLU-Pro`（$\tau=0.2$）8 方法横向对抗评测**。
 
-**表 4.7：全量 5 域 996 题测试期隐蔽系统提示词注入攻击对比（`faulty_agents = 1`，Strict `EvalPlus Plus` + EM / F1）**
+**表 4.8：全量 5 域 996 题测试期隐蔽系统提示词注入攻击对比（`faulty_agents = 1`，Strict `EvalPlus Plus` + EM / F1）**
 
 | 数据集（题数） | 对比方法 | Clean 准确率 | **Attack 准确率** | 变化 $\Delta$ | 平均节点 (Attack) | Attack Token | 重复角色 (Attack) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -1179,9 +1213,9 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | **5 域宏平均 (996, EM / F1)** | 原生 `ARG-Designer` | `75.65%` / `78.44%` | `75.21%` / `78.36%` | `-0.44%` / `-0.08%` | `3.34` | `8.20M` (总计) | `480 / 996` (`48.2%`) |
 | **5 域宏平均 (996, EM / F1)** | **本文 `OrthoDAG`** | **`79.09%` / `81.82%`** | **`76.66%` / `79.63%`** | `-2.43%` / `-2.19%` | **`3.14`** | **`7.10M` (-13.4%)** | **`0 / 996` (`0.0%`)** |
 
-**表 4.8：`MMLU-Pro`（$T=0.2$，160 题 Held-Out）8 方法横向隐蔽对抗对比（含多随机种子复核）**
+**表 4.9：`MMLU-Pro`（$\tau=0.2$，160 题 Held-Out）8 方法横向隐蔽对抗对比（含多随机种子复核）**
 
-| 方法 | 范式类别 | Clean ($T=0.2$) | **Attack ($f=1$)** | 变化 $\Delta$ | Attack Token（本文相对省） | 平均节点（污染占比）/ 重复角色 |
+| 方法 | 范式类别 | Clean ($\tau=0.2$) | **Attack ($f=1$)** | 变化 $\Delta$ | Attack Token（本文相对省） | 平均节点（污染占比）/ 重复角色 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | `Complete` | 静态全连接 | `73.75%` | `68.12%` | `-5.62%` | `5.59M` (`-79.2%`) | `5.00` (20%) / — |
 | `Tree` | 静态树状 | `71.25%` | `66.88%` | `-4.38%` | `4.64M` (`-75.0%`) | `5.00` (20%) / — |
@@ -1192,16 +1226,16 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | `ARG-Designer` (AAAI'26 Oral) | 自回归图生成 | `76.25%` | `74.06% ± 0.31%` *(2-Seed)* | `-2.19%` | `1.96M` (`-40.8%`) | `3.22` (31%) / `70.5/160` |
 | **本文 `OrthoDAG`** | **正交偏好自回归** | **`78.12%`** | **`74.58% ± 0.29%` (3-Seed)** | `-3.54%` | **`1.16M`** | **`2.00` (50%) / `0/160`** |
 
-表 4.7 与表 4.8 反映出两项结果：
-1. **绝对抗攻击精度与经济性双优**：在全 5 域 996 题隐蔽对抗下，`OrthoDAG` 攻击态宏平均 **`76.66%` EM / `79.63%` F1** 在 5 个基准上相对原生 `ARG-Designer` 取得 4 项领先、1 项持平（宏平均 `+1.45%` EM / `+1.27%` F1），且其**受攻击态精度仍高于三项前沿图生成基线（`ARG-Designer`、`GTD` 与 `TopoDIM`）的无攻击 Clean 成绩**（`75.62%–76.20%`），攻击总 Token 同步减少 `13.4%`。需要说明的是，在表 4.7 的高温（$T=1.0$）单次采样下，原生 `ARG-Designer` 在 `MBPP+` 上因高采样方差出现小幅正向波动（`+2.36%`），但仍低于本文受攻击态表现（`74.26%`）；为此，表 4.8 进一步在低温（$T=0.2$）多随机种子设定下进行了横向对照。
-2. **稀疏拓扑下的拜占庭 $2f+1$ 效率–容错权衡**：在问答双域（`MMLU-Pro`、`HotpotQA`）上，固定 $f=1$ 攻击下本文的相对降幅略大于 5 节点基线。其本质机理源于经典的**拜占庭容错下界 $N \ge 2f+1$**：固定 5 节点基线中单点故障仅占 `20%`（4 名诚实节点较易压制 1 名恶意节点）；而本文为实现高通信经济性将问答团队压缩至 **2 节点**，使单点故障直接构成 **`50%`** 污染密度（低于 $2f+1=3$ 的多数票容错下界）。即便承受 2.5 倍相对污染密度，本文在 `MMLU-Pro`（$T=0.2$）8 方法对比中仍以最低推理开销（`1.16M`，较 5 节点基线省 `64.0%–79.2%`）达到 `74.58% ± 0.29%`（图 4.7 右），且逐题受攻击失效率（Clean 正确转为 Attack 错误的比例）低于原生基线（`5.0%–5.6%` vs. `7.5%–8.1%`）。进一步补充实验表明，在 `HotpotQA` 上引入推理期“双节点分歧触发第 3 仲裁专家”可将攻击降幅由 `-3.76%` 收窄至 `-3.13%`（`61.25%` EM / `76.04%` F1）；而在 `MMLU-Pro` 上移除首轮有向边反而使攻击态准确率下降 `-2.50%`，进一步验证了保留有向精炼链路的价值。
+表 4.8 与表 4.9 反映出两项结果：
+1. **绝对抗攻击精度与经济性双优**：在全 5 域 996 题隐蔽对抗下，`OrthoDAG` 攻击态宏平均 **`76.66%` EM / `79.63%` F1** 在 5 个基准上相对原生 `ARG-Designer` 取得 4 项领先、1 项持平（宏平均 `+1.45%` EM / `+1.27%` F1），且其**受攻击态精度仍高于三项前沿图生成基线（`ARG-Designer`、`GTD` 与 `TopoDIM`）的无攻击 Clean 成绩**（`75.62%–76.20%`），攻击总 Token 同步减少 `13.4%`。需要说明的是，在表 4.8 的高温（$\tau=1.0$）单次采样下，原生 `ARG-Designer` 在 `MBPP+` 上因高采样方差出现小幅正向波动（`+2.36%`），但仍低于本文受攻击态表现（`74.26%`）；为此，表 4.9 进一步在低温（$\tau=0.2$）多随机种子设定下进行了横向对照。
+2. **稀疏拓扑下的拜占庭 $2f+1$ 效率–容错权衡**：在问答双域（`MMLU-Pro`、`HotpotQA`）上，固定 $f=1$ 攻击下本文的相对降幅略大于 5 节点基线。其本质机理源于经典的**拜占庭容错下界 $N \ge 2f+1$**：固定 5 节点基线中单点故障仅占 `20%`（4 名诚实节点较易压制 1 名恶意节点）；而本文为实现高通信经济性将问答团队压缩至 **2 节点**，使单点故障直接构成 **`50%`** 污染密度（低于 $2f+1=3$ 的多数票容错下界）。即便承受 2.5 倍相对污染密度，本文在 `MMLU-Pro`（$\tau=0.2$）8 方法对比中仍以最低推理开销（`1.16M`，较 5 节点基线省 `64.0%–79.2%`）达到 `74.58% ± 0.29%`（图 4.7 右），且逐题受攻击失效率（Clean 正确转为 Attack 错误的比例）低于原生基线（`5.0%–5.6%` vs. `7.5%–8.1%`）。进一步补充实验表明，在 `HotpotQA` 上引入推理期“双节点分歧触发第 3 仲裁专家”可将攻击降幅由 `-3.76%` 收窄至 `-3.13%`（`61.25%` EM / `76.04%` F1）；而在 `MMLU-Pro` 上移除首轮有向边反而使攻击态准确率下降 `-2.50%`，进一步验证了保留有向精炼链路的价值。
 
-![图 4.7：全量 5 域 996 题隐蔽对抗鲁棒性与 MMLU-Pro T=0.2 八方法对抗帕累托前沿](../figures/fig_robustness_5domains_true.png)
+![图 4.7：全量 5 域 996 题隐蔽对抗鲁棒性与 MMLU-Pro τ=0.2 八方法对抗帕累托前沿](../figures/fig_robustness_5domains_true.png)
 
 #### （2）独立多随机种子稳定性、关键超参灵敏度与系统可扩展性
-表 4.9 汇总了 `OrthoDAG` 与原生 `ARG-Designer`（$K=2$）的独立 3-Seed 重训复现对照及关键超参数扫描结果。在 `HumanEval+`（124 题）上跨 `seed ∈ {42, 43, 44}`，`OrthoDAG` 的 Strict Plus 均值达 **`87.37% ± 0.38%`**（Base **`92.20% ± 1.01%`**，累计 372 题次零重复），最差种子（`87.10%`）亦严格高于原生 `ARG-Designer` 的最佳种子（`86.29%`；3-Seed 均值 `84.95% ± 1.01%`，Base `89.52% ± 0.66%`），3-Seed 净胜 **`+2.42%` Plus / `+2.69%` Base**（全 3 种子完胜，Base 单侧 Cluster Bootstrap $p = 0.0439^*$）。在跨越 15 倍区间的 DPOP 正则系数 $\lambda_{\mathrm{pop}} \in \{0.00, 0.05, 0.15\}$ 上，团队规模恒定为 `4.22` 且准确率稳定在 `86.29%–87.90%`。同时，节点-边配比 $\alpha \in \{0.2, 0.5, 0.8\}$ 呈现出清晰的**倒 U 型最优峰**：均衡点 **$\alpha = 0.5$** 在准确率（`87.10%`）、团队精简度（`4.22`）与 Token 成本（`0.60M`）三项指标上同时取得最优，直接印证命题 2 的理论推导。此外，对比代码双域 $K=2$ 与 $K=3$ 轮可知，额外第 3 轮虽小幅推高 Base 指标，却易对已通过边界测试的代码引发冗余改写与边界退化（`HumanEval+` Plus `-2.42%`、`MBPP+` Plus `-0.59%` 且多耗 `18%–40%` Token），证实全 5 域统一采用 $K=2$ 的合理性。
+表 4.10 汇总了 `OrthoDAG` 与原生 `ARG-Designer`（$T=2$）的独立 3-Seed 重训复现对照及关键超参数扫描结果。在 `HumanEval+`（124 题）上跨 `seed ∈ {42, 43, 44}`，`OrthoDAG` 的 Strict Plus 均值达 **`87.37% ± 0.38%`**（Base **`92.20% ± 1.01%`**，累计 372 题次零重复），最差种子（`87.10%`）亦严格高于原生 `ARG-Designer` 的最佳种子（`86.29%`；3-Seed 均值 `84.95% ± 1.01%`，Base `89.52% ± 0.66%`），3-Seed 净胜 **`+2.42%` Plus / `+2.69%` Base**（全 3 种子完胜，Base 单侧 Cluster Bootstrap $p = 0.0439^*$）。在跨越 15 倍区间的 DPOP 正则系数 $\lambda_{\mathrm{pop}} \in \{0.00, 0.05, 0.15\}$ 上，团队规模恒定为 `4.22` 且准确率稳定在 `86.29%–87.90%`（其中 $\lambda_{\mathrm{pop}}=0.00$ 即达 `87.90%`，表明 `DPOP` 项在当前任务上主要充当防止极端小样本概率漂移的温和稳健护栏，而非主要提分杠杆，且对该超参不敏感）。同时，节点-边配比 $\alpha \in \{0.2, 0.5, 0.8\}$ 呈现出清晰的**倒 U 型最优峰**：均衡点 **$\alpha = 0.5$** 在准确率（`87.10%`）、团队精简度（`4.22`）与 Token 成本（`0.60M`）三项指标上同时取得最优，直接印证命题 2 的理论推导。此外，对比代码双域 $T=2$ 与 $T=3$ 轮可知，额外第 3 轮虽小幅推高 Base 指标，却易对已通过边界测试的代码引发冗余改写与边界退化（`HumanEval+` Plus `-2.42%`、`MBPP+` Plus `-0.59%` 且多耗 `18%–40%` Token），证实全 5 域统一采用 $T=2$ 的合理性。
 
-**表 4.9：3-Seed 重训稳定性对照与关键超参数灵敏度分析（`HumanEval+` 124 题 & `MBPP+` 338 题）**
+**表 4.10：3-Seed 重训稳定性对照与关键超参数灵敏度分析（`HumanEval+` 124 题 & `MBPP+` 338 题）**
 
 | 实验维度 | 配置值 | Base Pass@1 | **Strict Plus Pass@1** | 平均节点 | 精确 Token | 重复角色 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -1213,11 +1247,11 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | 损失配比 (`HumanEval+`) | $\alpha = 0.2$ *(偏边)* | `90.32%` | `86.29%` | `4.56` | `0.66M` | `0 / 124` |
 | **损失配比 (`HumanEval+`)** | **$\alpha = 0.5$ *(均衡)*** | **`91.13%`** | **`87.10%`** | **`4.22`** | **`0.60M`** | **`0 / 124`** |
 | 损失配比 (`HumanEval+`) | $\alpha = 0.8$ *(偏节点)* | `91.13%` | `86.29%` | `4.47` | `0.64M` | `0 / 124` |
-| 轮数对比 (`HumanEval+` / `MBPP+`) | $K=2$ vs. $K=3$ | `91.13% / 92.74%` (`91.42% / 92.90%`) | **`87.10%`** / `84.68%` (**`76.92%`** / `76.33%`) | `4.22 / 4.27` (`3.45 / 3.43`) | **`0.60M`** / `0.84M` (**`0.67M`** / `0.79M`) | `0` / `0` |
+| 轮数对比 (`HumanEval+` / `MBPP+`) | $T=2$ vs. $T=3$ | `91.13% / 92.74%` (`91.42% / 92.90%`) | **`87.10%`** / `84.68%` (**`76.92%`** / `76.33%`) | `4.22 / 4.27` (`3.45 / 3.43`) | **`0.60M`** / `0.84M` (**`0.67M`** / `0.79M`) | `0` / `0` |
 
-表 4.10 与图 4.8 展示了纯 CPU（无 GPU 依赖）下的生成器系统开销与角色池规模扩展性评测。相较原生 `ARG-Designer`（`3.014M` 参数、`10.89 ms` 延迟），本文生成器参数量精简 **`30.2%`** 至 **`2.103M`**，40 轮离线训练总计仅需 **`15.36 秒`**。将候选角色池规模由 `5` 扩充 20 倍至 `100` 时，得益于角色无关语义点积打分头，生成器参数量严格保持 $O(1)$ 恒定（`2.103M`），单题 CPU 建图延迟仅由 `3.69 ms` 缓增至 `6.35 ms`，仅占单次 4 秒 LLM 推理延迟的 `0.16%`，在线建图延迟相对大语言模型推理开销可忽略不计。
+表 4.11 与图 4.8 展示了纯 CPU（无 GPU 依赖）下的生成器系统开销与角色池规模扩展性评测。相较原生 `ARG-Designer`（`3.014M` 参数、`10.89 ms` 延迟），本文生成器参数量精简 **`30.2%`** 至 **`2.103M`**，40 轮离线训练总计仅需 **`15.36 秒`**。需要透明说明的是，离线构建 `LexPref-Pool` 的一次性冷启动数据准备阶段需在每域 30 题上执行 6–8 组候选图（约为原生 3 模板冷启动探索调用的 `2.0–2.7×`），该探索开销仅发生于离线准备期，测试期不引入额外试错调用；结合测试期每域较原生 `ARG-Designer` 节省的 `0.10M–0.87M` Token，一次性冷启动增量可在百余道留出测试题内收回成本。将候选角色池规模由 `5` 扩充 20 倍至 `100` 时，得益于角色无关语义点积打分头，生成器参数量严格保持 $O(1)$ 恒定（`2.103M`），单题 CPU 建图延迟仅由 `3.69 ms` 缓增至 `6.35 ms`，仅占单次 4 秒 LLM 推理延迟的 `0.16%`，在线建图延迟相对大语言模型推理开销可忽略不计。
 
-**表 4.10：轻量化生成器系统开销与角色池规模 $O(1)$ 可扩展性评测（纯 CPU，0 GPU）**
+**表 4.11：轻量化生成器系统开销与角色池规模 $O(1)$ 可扩展性评测（纯 CPU，0 GPU）**
 
 | 模型与候选角色池规模 | 生成器参数量 | CPU 离线训练耗时 | 单题图生成延迟（CPU） | 占单次 4s LLM 推理比例 |
 | :--- | :---: | :---: | :---: | :---: |
@@ -1227,32 +1261,46 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 ![图 4.8：3-Seed 独立稳定性、双超参灵敏度及角色池 5→100 规模 O(1) 参数扩展四联图](../figures/fig_stability_sensitivity_scalability.png)
 
-**开放词汇未见角色热插拔与等算力单模型饱和对照（表 4.11 与图 4.9）。** 为验证语义角色投影头在部署期面对训练阶段完全未见的新增专家角色时的泛化能力，我们在 `MMLU-Pro`（10 个已见角色训练完毕后完全冻结全部 `2,102,597` 参数、零梯度更新）上动态热插入 5 个严格未见 STEM 专家角色（`Physicist`、`Chemist`、`Biologist`、`Computer Scientist`、`Electrical Engineer`，总池 `|R|: 10 → 15`），并在推理打分中对比纯冻结直推（$\lambda=0$）与零参数、零均值语义余弦残差校准 $\tilde{z}_r = z_r + \lambda(\cos(e_{\text{task}}, e_r) - \bar{s})$（$\lambda=25.0$）。同时，在 `MMLU-Pro` 与 `AQuA-RAT` 上将单模型 `Self-Consistency` 扩展至 `SC@10 / SC@15` 以建立等算力对照边界：
+**开放词汇未见角色热插拔、等算力单模型饱和对照与发言语义信息密度检验（表 4.12–4.13 与图 4.9）。** 为验证语义角色投影头在部署期面对训练阶段完全未见的新增专家角色时的泛化能力，我们在 `MMLU-Pro`（10 个已见角色训练完毕后完全冻结全部 `2,102,597` 参数、零梯度更新）上动态热插入 5 个严格未见 STEM 专家角色（`Physicist`、`Chemist`、`Biologist`、`Computer Scientist`、`Electrical Engineer`，总池 `|R|: 10 → 15`），并在推理打分中对比纯冻结直推（$\lambda=0$）与零参数、零均值语义余弦残差校准 $\tilde{z}_r = z_r + \lambda(\cos(e_{\text{task}}, e_r) - \bar{s})$（$\lambda=25.0$）。同时，在 `MMLU-Pro` 与 `AQuA-RAT` 上将单模型 `Self-Consistency` 扩展至 `SC@10 / SC@15 / SC@20` 以建立等算力对照边界：
 
-**表 4.11：冻结权重零样本未见角色热插拔评测（`MMLU-Pro` 160 题，`|R|: 10→15`）与等算力缩放对比**
+**表 4.12：冻结权重零样本未见角色热插拔评测（`MMLU-Pro` 160 题，`|R|: 10→15`）与等算力缩放对比**
 
 | 实验配置 | 参数量变化 | 未见角色招募率 / STEM 命中 | **STEM 52 题 Acc** | **全量 Held-Out Acc** | 重复角色 | Eval 总 Token |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 原 10 角色冻结基线 (`OrthoDAG`) | `0` (`2.103M`) | `0%` / `0%` | — | `76.88%` (123/160) | `0 / 160` | `1.25M` |
 | 热插拔 +5 未见 STEM 角色（$\lambda = 0.0$ 直推） | `0` (`2.103M`) | `1.25%` (2/160) / `0.0%` | `73.08%` | `75.00%` (120/160) | `0 / 160` | `1.23M` |
 | **热插拔 +5 未见 STEM 角色（$\lambda = 25.0$ 语义校准）** | **`0` (`2.103M`)** | **`17.50%` (28/160) / `40.4%`** | **`76.92%` (`+3.84%`)** | **`75.62%` (121/160)** | **`0 / 160`** | **`1.24M`** |
-| 等算力参照：`MMLU-Pro` `SC@10 / SC@15` | — | — | — | `70.62%` / `71.25%` | — | `1.40M` / `2.11M` |
-| 等算力参照：`AQuA-RAT` `SC@10 / SC@15` vs. `OrthoDAG` | — | — | — | `81.31%` / `80.84%` vs. **`90.19%`** | — | `1.34M` / `2.03M` vs. `2.62M` |
+| 等算力参照：`MMLU-Pro` `SC@10 / SC@15` vs. `OrthoDAG` | — | — | — | `70.62%` / `71.25%` vs. **`76.88%`** | — | `1.40M` / `2.11M` vs. **`1.25M`** |
+| 等算力参照：`AQuA-RAT` `SC@10 / SC@15 / SC@20` vs. `OrthoDAG` | — | — | — | `81.31%` / `80.84%` / `81.78%` vs. **`90.19%`** | — | `1.34M` / `2.03M` / `2.70M` vs. **`2.62M`** |
 
 ![图 4.9：MMLU-Pro 与 AQuA-RAT 等算力单模型采样饱和曲线（SC@1–20）及冻结权重零样本未见角色热插拔对比](../figures/fig_isotoken_orthogonality.png)
 
-结果表明：`OrthoDAG` 无需修改任何网络权重即可原生兼容开放词汇新角色热插拔且严格保持零重复（`0/160`）；施加零参数语义余弦残差校准（$\lambda=25.0$）可有效克服少样本已见角色偏好偏置，以 **6.2× 领域选择性**解锁未见 STEM 专家并推动 STEM 52 题准确率净增 **`+3.84%`**（`73.08% → 76.92%`）。在等算力缩放对比中，`OrthoDAG` 在 `MMLU-Pro` 上以少 `45.0%` Token 超越已饱和的 `SC@15` **`+5.63%`**，在 `AQuA-RAT` 上超越 `SC@15` **`+9.35%`**。
+结果表明：`OrthoDAG` 无需修改任何网络权重即可原生兼容开放词汇新角色热插拔且严格保持零重复（`0/160`）；施加零参数语义余弦残差校准（$\lambda=25.0$）可有效克服少样本已见角色偏好偏置，以 **6.2× 领域选择性**解锁未见 STEM 专家并推动 STEM 52 题准确率净增 **`+3.84%`**（`73.08% → 76.92%`）。在等算力缩放对比中，`OrthoDAG` 在 `MMLU-Pro` 上以少 **`40.8%`** Token（`1.25M` vs. `2.11M`）超越已饱和的 `SC@15` **`+5.63%`**，在 `AQuA-RAT` 上以少 **`3.0%`** Token（`2.62M` vs. `2.70M`）超越 `SC@20` **`+8.41%`**。
+
+进一步，表 4.13 使用冻结的 `all-MiniLM-L6-v2` 编码器直接从 `MMLU-Pro`（160 题）真实输出文本的表征空间检验协作冗余度：
+
+**表 4.13：`MMLU-Pro`（160 题）真实智能体发言矩阵的冗余度与单位调用信息密度检验**
+
+| 对比方法 | 平均发言数 / 题 | 峰值两两相似度 `max_cos` ↓ | **单位调用有效语义秩 `EffRank/N` ↑** | Eval Token | Acc\* |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `ARG-Designer` (Native) | `3.16` | `0.9130` | `0.7539` | `1.92M` | `70.62%` |
+| `ARG-Designer + OrthoMask` | `3.00` | `0.9192` | `0.7413` | `1.79M` | `74.38%` |
+| **`OrthoDAG` (Ours)** | **`2.00`** (`-36.7%`) | **`0.8880`** | **`0.7849`** (`+4.1%` / `+5.9%`) | **`1.23M`** (`-35.9%`) | **`75.00%`** |
+
+*(注\*：表 4.13 为保存全部智能体逐句发言文本而在 $\tau=1.0$ 下独立重跑的实测日志，因此单次准确率较表 4.2 存在正常采样波动，但三组方法的相对排序与 Token 降幅与主实验高度一致。)*
+
+相较原生 `ARG-Designer` 及叠加 `OrthoMask` 的变体，`OrthoDAG` 将单题平均发言次数精简 **`36.7%`** 至 `2.00` 句、推理 Token 压缩 **`35.9%`** 至 `1.23M`，同时压低峰值两两余弦相似度（`max_cos = 0.8880`），使单位调用有效语义秩比例（`EffRank/N`）提升至 **`0.7849`**（相对提升 `+4.1%–5.9%`），从实测输出层面印证了“少而精”的高信息密度协作效应。
 
 ---
 
 ### 4.4.6 难度自适应行为、代表性拓扑案例与错误归因（RQ5）
 
 #### （1）任务复杂度自适应规模与 5 域真实拓扑案例
-图 4.10 展示了 `OrthoDAG` 在跨领域推理中随任务难度变化的团队规模分布：在阅读理解与综合知识问答（`HotpotQA` `2.00`、`MMLU-Pro` `2.01`）上自动收敛为紧凑双人异构组以剔除冗余对话；在中等复杂度编程集（`MBPP+` `3.45`）上依据题目结构动态分配 `2–5` 人；在多步代数推演（`AQuA-RAT` `4.04`）与复杂算法合成（`HumanEval+` `4.22`）上自动扩编为 4 人以上正交分工团队，且全量 996 题零重复。进一步分析可见，在 `MMLU-Pro` 与 `HotpotQA` 的紧凑双人组中，生成器并非机械按学科名称匹配，而是倾向于构造“结构化/逻辑推演 + 批判/知识核验”的认知功能互补对（如 `HotpotQA` 上 `Mathematician → Knowledgeable Expert` 精确匹配率达 `77.8%`，`Critic → Mathematician` 达 `64.0%`）。表 4.12 与图 4.11 给出了 5 个基准上的真实拓扑对照案例。
+图 4.10 展示了 `OrthoDAG` 在跨领域推理中随任务难度变化的团队规模分布：在阅读理解与综合知识问答（`HotpotQA` `2.00`、`MMLU-Pro` `2.01`）上自动收敛为紧凑双人异构组以剔除冗余对话；在中等复杂度编程集（`MBPP+` `3.45`）上依据题目结构动态分配 `2–5` 人；在多步代数推演（`AQuA-RAT` `4.04`）与复杂算法合成（`HumanEval+` `4.22`）上自动扩编为 4 人以上正交分工团队，且全量 996 题零重复。进一步分析可见，在 `MMLU-Pro` 与 `HotpotQA` 的紧凑双人组中，生成器并非机械按学科名称匹配，而是倾向于构造“结构化/逻辑推演 + 批判/知识核验”的认知功能互补对（如 `HotpotQA` 上 `Mathematician → Knowledgeable Expert` 精确匹配率达 `77.8%`，`Critic → Mathematician` 达 `64.0%`）。表 4.14 与图 4.11 给出了 5 个基准上的真实拓扑对照案例。
 
 ![图 4.10：跨 5 域角色零冗余消除与任务难度自适应团队规模分布](../figures/fig_role_specialization_heatmap.png)
 
-**表 4.12：5 大基准真实代表性拓扑对照案例（原生 `ARG-Designer` 失败 vs. 本文 `OrthoDAG` 通过）**
+**表 4.14：5 大基准真实代表性拓扑对照案例（原生 `ARG-Designer` 失败 vs. 本文 `OrthoDAG` 通过）**
 
 | 基准 | 真实题号 / 任务主题 | 原生 `ARG-Designer` 拓扑（失败） | **本文 `OrthoDAG` 拓扑（通过）** | 协作机理剖析 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -1267,13 +1315,13 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 #### （2）细粒度错误分析（Error Analysis）
 为客观刻画方法的真实能力边界，我们对代表性代码与多跳问答基准上的全部失败样本进行了细粒度归因，发现错误集中于三类机制：
 1. **多跳问答短语边界近命中（Span Boundary Near-Miss）**：在 `HotpotQA` 全部 `57/160` 道精确匹配（EM）失分题中，多达 **`29` 题（`50.9%`）** 的 Token F1 已达 `≥ 0.50`（例如 `hotpotqa_163` 中 `Mathematician → Knowledgeable Expert` 组合获得 `F1 = 0.91`，多跳推理链完全正确，仅因参考答案 `"United States presidential election of 2016"` 首部冠词或修饰语边界的细微差异未计入精确匹配），说明超半数 EM 失分源于严格字符串边界而非协作拓扑失效；
-2. **极简压缩下的偶发专长遗漏（Over-Compression Specialist Omission）**：在剩余真实推理失败样本中，压缩至 2 节点偶尔会省略关键领域背景专家（如 `hotpotqa_47` 需检索剧作家出生年份 `"1887"`，本文在统一 5 角色池下压缩得到的 2 节点组合 `Mathematician → Economist` 未能命中，而保留历史背景专家的 3 节点原生基线组合 `Historian → Doctor → Critic` 成功作答），与第 4.5 节揭示的紧凑规模权衡一致；
+2. **极简压缩下的偶发专长遗漏（Over-Compression Specialist Omission）**：在剩余真实推理失败样本中，压缩至 2 节点偶尔会省略关键领域背景专家（如 `hotpotqa_47` 需检索剧作家出生年份 `"1887"`，本文在统一 5 角色池下压缩得到的 2 节点组合 `Mathematician → Economist` 未能命中，而保留历史背景专家的 3 节点原生基线组合 `Historian → Doctor → Critic` 成功作答），与第 4.4.5 节揭示的紧凑规模权衡一致；
 3. **代码极端边界用例未覆盖（Corner-Case Gap）**：在 `HumanEval+`（Base `91.13%` vs. Plus `87.10%`）与 `MBPP+`（Base `91.42%` vs. Plus `76.92%`）上，约 `4.0%–14.5%` 的样本已通过全部公开基础单测，却在 `80×` 压力测试的极端输入（如超大整数、空容器、浮点精度边界）下暴露逻辑缺陷，表明仅靠公开断言测试反馈尚难覆盖全部隐含边界，未来可结合自动化边界用例生成进一步增强。
 
 #### （3）全量 996 题四象限结果转移与难度体制分层分析
-为进一步解构多智能体协作的净收益来源，我们对全量 **5 域 996 道留出测试题**统计了 `OrthoDAG` 相对同温单模型 `Vanilla`（$T=1.0$）及原生 `ARG-Designer` 的四象限结果转移矩阵（`C→C` 稳定保真、`W→W` 共同失败、`W→C` 纠错救回、`C→W` 协同误伤），并按“简单体制（`Vanilla` 答对，`n=709`）”与“高难体制（`Vanilla` 答错，`n=287`）”进行分层对照（表 4.13 与图 4.12）。
+为进一步解构多智能体协作的净收益来源，我们对全量 **5 域 996 道留出测试题**统计了 `OrthoDAG` 相对同温单模型 `Vanilla`（$\tau=1.0$）及原生 `ARG-Designer` 的四象限结果转移矩阵（`C→C` 稳定保真、`W→W` 共同失败、`W→C` 纠错救回、`C→W` 协同误伤），并按“简单体制（`Vanilla` 答对，`n=709`）”与“高难体制（`Vanilla` 答错，`n=287`）”进行分层对照（表 4.15 与图 4.12）。
 
-**表 4.13：全量 5 域 996 题四象限结果转移统计（`OrthoDAG` vs. 同温 `Vanilla` $T=1.0$ / 原生 `ARG-Designer`）**
+**表 4.15：全量 5 域 996 题四象限结果转移统计（`OrthoDAG` vs. 同温 `Vanilla` $\tau=1.0$ / 原生 `ARG-Designer`）**
 
 | 基准（题数） | `C→C` (保真) | `W→W` | **`W→C` (救回 ↑)** | **`C→W` (误伤 ↓)** | **净救回 ($\Delta$ 题)** | 救回率 / 误伤率 | **救回 / 误伤比** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -1293,9 +1341,9 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 ## 4.5 两类拓扑优化范式跨章综合对比与本章小结
 
-为系统阐明第三章（固定规模在线剪枝 `SparoDAG`）与第四章（动态规模离线偏好生成 `OrthoDAG`）的技术互补边界，表 4.14 给出了两类范式在同一 5 域 996 题严格基准上的全景对比与工程选型指南。
+为系统阐明第三章（固定规模在线剪枝 `SparoDAG`）与第四章（动态规模离线偏好生成 `OrthoDAG`）的技术互补边界，表 4.16 给出了两类范式在同一 5 域 996 题严格基准上的全景对比与工程选型指南。
 
-**表 4.14：第三章（`SparoDAG`）与第四章（`OrthoDAG`）两类多智能体通信拓扑优化范式全景对比**
+**表 4.16：第三章（`SparoDAG`）与第四章（`OrthoDAG`）两类多智能体通信拓扑优化范式全景对比**
 
 | 对比维度 | 第三章：`SparoDAG`（固定规模在线剪枝） | 第四章：`OrthoDAG`（动态规模离线偏好生成） |
 | :--- | :--- | :--- |
@@ -1303,8 +1351,8 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | **核心模块体系** | `TCGM` + `CADD` + `CE-GRPO` + `AGPP` | `TopoCov (BiDAG-Attn + OrthoProj)` + `Bal-GraphDPO` + `LexPref-Pool` + `OrthoMask` |
 | **稀疏与降本机理** | 连续无环边稀疏 + `AGPP` 物理跳过孤立节点 + 领域锚点 | `OrthoProj` 覆盖早停 + `OrthoMask` 硬正交无放回（`0/996` 零重复） |
 | **5 域 996 题 EM / F1** | `77.99%` / `80.46%`（超越全部外部基线） | **`79.09%` / `81.82%`**（**5 域全部单域第 1**） |
-| **5 域精确均 Token** | `1.49M`（较 `G-Designer` 省 `60.4%`） | **`1.33M`**（$K=3$ 对齐 `1.40M`，全场 MAS 最低） |
-| **双强推理底座验证** | `qwen-plus` `91.94%` (`+4.04%`)；`DeepSeek-V4.1-Flash` `76.63%` | `qwen-plus` `90.32%` (`+6.45%`)；`DeepSeek-V4.1-Flash` `80.18%` (`+3.85%`, 省 `32.1%`) |
+| **5 域精确均 Token** | `1.49M`（较 `G-Designer` 省 `60.4%`） | **`1.33M`**（$T=3$ 对齐 `1.40M`，全场 MAS 最低） |
+| **双强推理底座验证** | `qwen-plus` `91.94%` (`+4.04%`)；`DeepSeek-V4.1-Flash` `73.96%` (`+2.36%`, API `-51.9%`) | `qwen-plus` `90.32%` (`+6.45%`)；`DeepSeek-V4.1-Flash` `79.59%` (`+3.26%`, 省 `32.1%`) |
 | **生成器参数 / CPU 延迟** | `57,793`（`225 KB`） / `8.02 ms`（`N=100` 单线程） | `2.103M`（对角色池 $|\mathcal{R}|$ 恒定 $O(1)$） / `3.69 ms`（`|R|=100` 为 `6.35 ms`） |
 | **对抗容错特点** | `MMLU-Pro` 掉幅仅 `-0.62%`，结构拦截 `70.1%` 卧底 | 攻击态宏平均 `76.66%` 仍超前沿无攻击基线；问答 2 节点受拜占庭 $2f+1$ 下界约束 |
 | **最佳适用场景** | 专家池固定、强调极轻量在线快速剪枝与高安全抗卧底隔离 | 任务难度跨度大、角色池动态扩展、追求极致精度与零重复经济协作 |
@@ -1442,7 +1490,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 本文围绕大语言模型多智能体系统中“**通信拓扑高成本、双向环路噪声传染、自回归角色克隆坍塌与工程评测工具缺位**”四大核心问题，完成了从**固定规模在线图剪枝（第三章 `SparoDAG`）**、到**动态规模离线偏好生成（第四章 `OrthoDAG`）**、再到**一体化 Web 评测管理平台实现（第五章 `TopoOpt-MAS`）**的完整理论与工程闭环，主要成果总结如下：
 
 1. **在固定规模在线剪枝方向，提出了 `SparoDAG` 框架（第三章）**：融合任务条件化图调制（`GATv2` + 层间零初始化 `FiLM`）、非对称双投影与 $s=N$ 尺度 `DAGMA` 连续无环正则、无价值网络的同题反事实边级策略优化（`CE-GRPO`）以及锚点保护的活跃子图物理剪枝（`AGPP`），从机理上破除了双向环路回音室与“图稀疏但节点照常全员调用”的伪稀疏瓶颈。在 5 域 996 道留出测试题上取得 `77.99%` EM / `80.46%` F1（全量 996 题相对同源 `G-Designer` 配对 Bootstrap $p < 0.0001$），平均 Token 压降至 `1.49M`（较主流可学习基线节省 `32.3%–64.6%`），在 `MMLU-Pro` 10 方法隐蔽卧底攻击下掉幅全场最小（`-0.62%`）并自动拦截 `70.1%` 污染触发。
-2. **在动态规模自回归生成方向，提出了 `OrthoDAG` 框架（第四章）**：针对固定人数边界以及自回归建图中的前缀失明、节点–边二次梯度失衡与同质角色克隆问题，设计了结合前沿感知双向有向图注意力与 Tikhonov–Cholesky 可微正交投影的 `TopoCov` 前缀编码器（参数量相对角色池规模 $|\mathcal{R}|$ 保持 $O(1)$ 恒定），证明同质克隆的正交覆盖增益严格为零并导出硬正交无放回解码掩码 `OrthoMask`，在零外部题增量下通过字典序双轨偏好池与节点–边均衡配比（$\alpha=0.5$，梯度比由 `9.2×` 压至 `1.1×`）实现纯 CPU `15.36 秒` 离线偏好对齐。在同 5 域 996 题评测床上实现 5 域全部单域第 1（`79.09%` EM / `81.82%` F1，$p < 0.0001$）、全场多智能体最低实测 Token（`1.33M`）与严格零角色重复（`0/996`），并在 `qwen-plus`（`+6.45%`）、`DeepSeek-V4.1-Flash`（`+3.85%` 且省 `32.1%` Token）、`AIME 2025/2026`（`+10.00%`）及 `HumanEval+` 3-Seed 重训对照（`87.37% ± 0.38%` vs. `84.95% ± 1.01%`）上全面胜出。
+2. **在动态规模自回归生成方向，提出了 `OrthoDAG` 框架（第四章）**：针对固定人数边界以及自回归建图中的前缀失明、节点–边二次梯度失衡与同质角色克隆问题，设计了结合前沿感知双向有向图注意力与 Tikhonov–Cholesky 可微正交投影的 `TopoCov` 前缀编码器（参数量相对角色池规模 $|\mathcal{R}|$ 保持 $O(1)$ 恒定），在静态角色能力子空间上证明同质克隆的正交覆盖增益严格为零并导出硬正交无放回解码掩码 `OrthoMask`，在零外部题增量下通过字典序双轨偏好池与节点–边均衡配比（$\alpha=0.5$，梯度比由 `9.2×` 压至 `1.1×`）实现纯 CPU `15.36 秒` 离线偏好对齐。在同 5 域 996 题评测床上实现 5 域全部单域第 1（`79.09%` EM / `81.82%` F1，$p < 0.0001$）、全场多智能体最低实测 Token（`1.33M`）与严格零角色重复（`0/996`），并在 `qwen-plus`（`+6.45%`）、`DeepSeek-V4.1-Flash`（Strict Plus `79.59%`，`+3.26%` 且省 `32.1%` Token）、`AIME 2025/2026`（`+10.00%`）及 `HumanEval+` 3-Seed 重训对照（`87.37% ± 0.38%` vs. `84.95% ± 1.01%`）上全面胜出。
 3. **在工程落地方向，设计与实现了 `TopoOpt-MAS` 评测管理平台（第五章）**：采用四层 B/S 架构集成双范式拓扑优化引擎、6 张规范化 SQLite 数据表、17 个 FastAPI 接口、RBAC 三角色权限控制、基于 `python -I` 超时强杀的子进程代码安全沙箱、隐蔽对抗压测与多维成本审计大屏，通过 `7/7` 端到端自动化测试与个位数毫秒级 CPU 建图性能验证，打通了算法创新到工程交付的最后一公里。
 
 ## 6.2 工作展望
@@ -1514,6 +1562,20 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 [28] Reimers N, Gurevych I. Sentence-BERT: Sentence embeddings using Siamese BERT-networks[C]//Empirical Methods in Natural Language Processing (EMNLP), 2019.
 
 [29] Lamport L, Shostak R, Pease M. The Byzantine generals problem[J]. ACM Transactions on Programming Languages and Systems, 1982, 4(3): 382–401.
+
+[30] Li G, Hammoud H A A K, Itani H, et al. CAMEL: Communicative agents for "mind" exploration of large language model society[C]//Advances in Neural Information Processing Systems (NeurIPS), 2023.
+
+[31] Qian C, Liu W, Liu H, et al. ChatDev: Communicative agents for software development[C]//Annual Meeting of the Association for Computational Linguistics (ACL), 2024.
+
+[32] Shen X, Liu Y, Dai Y, et al. Understanding the information propagation effects of communication topologies in LLM-based multi-agent systems (EIB-Learner)[J]. arXiv preprint arXiv:2505.23352, 2025.
+
+[33] Wang Y, et al. AnyMAC: Cascading flexible multi-agent collaboration via next-agent prediction[C]//Empirical Methods in Natural Language Processing (EMNLP), 2025.
+
+[34] Cang Z, et al. Graph-GRPO: Stabilizing multi-agent topology learning via group relative policy optimization[J]. arXiv preprint arXiv:2603.02701, 2026.
+
+[35] Jiang E H, Li L, Sun R, et al. Agent Q-Mix: Selecting the right action for LLM multi-agent systems through reinforcement learning[J]. arXiv preprint arXiv:2604.00344, 2026.
+
+[36] Suwannapichat P, Changaival B, Wu C, et al. Reward-guided autoregressive graph generation for efficient multi-agent communication topology design (RGA-Designer)[J]. arXiv preprint arXiv:2608.20099, 2026.
 
 ---
 

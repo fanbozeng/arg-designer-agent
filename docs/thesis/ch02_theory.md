@@ -10,7 +10,7 @@
 $$G = (\mathcal{V}, \mathcal{E}, \phi), \qquad \mathcal{V} = \{v_1, \dots, v_n\}, \qquad \mathcal{E} \subseteq \mathcal{V} \times \mathcal{V}$$
 其中 $\phi: \mathcal{V} \to \mathcal{R}$ 为每个节点指派具体专家角色，有向边 $(v_i, v_j) \in \mathcal{E}$ 表示智能体 $v_i$ 的输出消息将作为上下文输入传递给智能体 $v_j$。
 
-在多轮协同执行（共 $T$ 轮，或记作 $K$ 轮）过程中，多智能体交互天然构成一张**时空通信图（Spatio-Temporal Communication Graph）**：
+在多轮协同执行（共 $T$ 轮，解码采样温度统一记作 $\tau$）过程中，多智能体交互天然构成一张**时空通信图（Spatio-Temporal Communication Graph）**：
 - **空间边（Spatial Edges, $\mathcal{E}_s^{(t)}$）**：连接同一轮次 $t$ 内的上游发送者与下游接收者，要求 $\mathcal{E}_s^{(t)}$ 严格无环，从而可沿拓扑序依次完成节点推理；
 - **时序边（Temporal Edges, $\mathcal{E}_t$）**：将各活跃节点在第 $t-1$ 轮自身的历史输出延续至第 $t$ 轮上下文，支撑迭代自我修正；
 - **最终决策聚合节点（Decision Node, $v_{\text{dec}}$）**：在全部协作轮次结束后，汇总所有参与推理的活跃专家最终回复，经统一聚合规则产出最终答案 $\hat{y}$。
@@ -66,7 +66,7 @@ $$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(Q, G^+, G^-)}\!\left[\log \si
 
 | 模型名称 | 所属角色 | 核心能力定位 | 受控推理参数配置 | 承担实验任务 |
 | :--- | :--- | :--- | :--- | :--- |
-| `qwen-flash` | 主实验统一底座 | 响应快、性价比高，适合大规模受控对比与全量消融 | `max_tokens=1000`（`AIME` 为 `10000`），`enable_thinking=false`，多智能体 `T=1.0` | 全 5 域 996 题主对比、消融、3-Seed、扩展性、对抗与 `AIME` |
+| `qwen-flash` | 主实验统一底座 | 响应快、性价比高，适合大规模受控对比与全量消融 | `max_tokens=1000`（`AIME` 为 `10000`），`enable_thinking=false`，多智能体 `τ=1.0` | 全 5 域 996 题主对比、消融、3-Seed、扩展性、对抗与 `AIME` |
 | `qwen-plus` | 强推理迁移底座 A | 同家族高阶推理与代码合成模型 | 与主实验一致，冻结拓扑生成器零重训 | 第三章、第四章 `HumanEval+` (124) 跨强底座验证 |
 | `DeepSeek-V4.1-Flash` | 强推理迁移底座 B | 跨家族异构强代码与逻辑模型 | 与主实验一致，冻结拓扑生成器零重训 | 第三章、第四章 `MBPP+` (338) 跨强底座验证 |
 
