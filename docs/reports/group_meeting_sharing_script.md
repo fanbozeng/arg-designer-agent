@@ -1,42 +1,43 @@
-# 技术分享稿 / 组会演讲全流程指南：`DAG-DPO-ARG` 到底是怎么训练和工作的？
+# 技术分享稿 / 组会演讲全流程指南：`OrthoDAG` 到底是怎么训练和工作的？
 
 > **这份文档干嘛用的？**  
-> 专门写给人看的“口语化技术分享稿”（与工作一 [GDesigner/docs/reports/group_meeting_sharing_script.md](file:///Users/caobenhui/Documents/01工作/项目学习/魔改idea/GDesigner/docs/reports/group_meeting_sharing_script.md) 完全镜像对齐）。以后不管是组会汇报、答辩、写论文 Method 章节，还是自己忘了“为什么加了富偏好池和去重就能 5 域全面翻盘”，直接翻这一篇就全明白了。
+> 专门写给人看的“口语化技术分享稿”（已与最新版论文 [paper_draft_zh_v2.md](file:///Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/docs/reports/paper_draft_zh_v2.md) 100% 同步对齐，并与工作一 `SparoDAG` [group_meeting_sharing_script.md](file:///Users/caobenhui/Documents/01工作/项目学习/魔改idea/GDesigner/docs/reports/group_meeting_sharing_script.md) 镜像配套）。以后不管是组会汇报、答辩、还是应付审稿人刁钻提问，直接翻这一篇就全明白了。
 
 ---
 
 ## 第一部分：开场白——我们在解决什么问题？（1 分钟）
 
-大家好，今天分享我们在 **`ARG-Designer`**（一个负责给多智能体“现场派人组队”的模型）上做的改进工作：**`DAG-DPO-ARG`**。
+大家好，今天分享我们在 **`ARG-Designer`**（一个负责给多智能体“现场派人组队”的自回归图生成模型）上做的改进工作：**`OrthoDAG`**。
 
 用最直白的一句话概括我们在干嘛：**培养一个更聪明的“AI 派单员”**——每来一道新题，它要现场决定：**“今天派几个人？派哪几个专家？谁干完把结果交给谁？人够了什么时候喊停？”**
 
-先看图，3 秒就能看懂 **原版派单员为什么老翻车，以及我们怎么逐个治好它**：
+先看下面两张图，3 秒就能看懂 **原版派单员的实证病根，以及我们怎么逐个治好它**：
 
-![为什么原版 ARG-Designer 翻车 vs 本文 DAG-DPO-ARG 怎么解决](../figures/fig_beginner_4problems_vs_ours.jpg)
+![为什么原版 ARG-Designer 翻车 vs 本文 OrthoDAG 怎么解决](../figures/fig_beginner_4problems_vs_ours.jpg)
 
-我们在 5 个领域共 **996 道题**上实测了官方原版 `ARG-Designer`（AAAI'26 Oral）：它平均每道题派出 **3.33 个专家**（全 5 域近半数题目派了重复角色，`MBPP+` 更是高达 `72.2%`），5 域宏平均只有 **75.65% EM / 78.44% F1**；一旦测试时混进 1 个隐蔽卧底，原版在 `HotpotQA` 上直接下跌 `-3.12% EM`，且在全 5 域 996 题攻击态下有 `480/996 (48.2%)` 题出现重复克隆人。
+![图 1：自回归拓扑生成的实证失效诊断（a. 48.2% 同质克隆坍塌 vs 0%；b. 强底座负迁移反转 +6.45%；c. 二次边梯度淹没 9.2×/峰值 15.8× → 1.1×）](../figures/fig_motivation_diagnostics.png)
 
-**对照上面那张图，原版有 4 个一听就懂的硬伤**：
+我们在 5 个领域共 **996 道严格留出题**上实测了官方原版 `ARG-Designer`（AAAI'26 Oral）：它平均每道题派出 **3.33 个专家**，但在全 5 域有近半数题目（**`48.2%`**，`MBPP+` 更是高达 **`72.2%`**）派出了**重复克隆角色**，5 域宏平均只有 **75.65% EM / 78.44% F1**；更离谱的是，把底座从 `qwen-flash` 升级成更强的 `qwen-plus` 时，原版不仅没涨分反而**倒退 `-0.81%`**（强底座负迁移）！
 
-1. **看图“拍扁了”（丢掉了谁连谁）**：原版用一维序列网络（1D GRU）把已经叫来的专家排成一排记名册，**把他们之间的传话箭头全擦掉了**。
+**对照上面两张图，原版有 4 个一听就懂的硬伤**：
+
+1. **看图“拍扁了”（丢掉了谁连谁 + 算不出还缺啥本领）**：原版用一维序列网络（1D GRU）把已经叫来的专家排成一排记名册，**把他们之间的传话箭头和“悬空没交棒的人”全擦掉了**。
    - *举个例子*：同样叫了 `[算法师, 编程专家, 测试员]` 3 个人，“算法→编程→测试”单线接力，跟“算法和编程同时汇报给测试员”双线对照，干活方式完全不同，但在原版眼里它们长得一模一样！而且它不会算“现在队伍还缺哪种本领”，下一步该叫谁全靠蒙。
 2. **训练“只背好评、不看错题本”，还把“喊停键（`STOP`）”踩坏了**：
-   - *只背好评*：原版只拿做对的图反复抄，**做错的图直接扔垃圾桶**，从来不学“哪些组合千万别派”；而且 `2 人做对` 和 `5 人做对` 在它眼里都是满分，毫无省钱意识。
-   - *踩坏喊停键*：画一个 4 人图只需做 **5 次选人/喊停决定**，却要做 **6 次连不连线决定**（人越多，连线数按平方暴涨）。原版又给了选人 `0.2`、连线 `0.8` 的权重，实测**改连线的嗓门是喊停的 9.2 倍**——就像 9 个人大喊改连线、1 个人小声喊“停手”，直接把 `STOP` 按钮踩穿，换个随机种子就失控招满 5 人。
-3. **教材“死板切香肠”（不会换专家）**：原版冷启动给每道题只按固定顺序切前 2 人、前 3 人、前 4 人当 3 张模板图。
-   - *举个例子*：3 张图开头全是同一批人（比如全是 `项目经理 → 算法师 → ...`），只是人多一点、人少一点。整本教材里几乎没有**“同样只派 2 个人，派`编程+算法`赢了，派`项目经理+测试`输了”**的对比题（实测 `MBPP+` 30 道题里这种样本只有 **1 对**！），模型自然学不会看题挑人。
-4. **上考场“抽签不划名”（老派复读机）**：原版每抽中一个专家，**不把他的名字从名单里划掉**，下一秒又放回箱子继续抽！
-   - *举个例子*：在真实测试题 `Mbpp/130` 上，原版连续抽了 5 遍，派出去 **`5× Bug Fixer`（5 个一模一样的修 Bug 员）**，没人写代码也没人测边界，白烧 Token 还答错；在 `MMLU-Pro #52` 甚至派出了 **`4× Critic`（4 个杠精互相抬杠）**。
+   - *只背好评*：原版只拿做对的图反复抄（单向 SFT），**做错的图直接扔垃圾桶**，从来不学“哪些组合千万别派”；而且 `2 人做对` 和 `5 人做对` 在它眼里都是满分，毫无省钱意识。
+   - *踩坏喊停键（命题 2 二次边梯度失衡）*：画一个 $n$ 人图只需做 **$n+1$ 次选人/喊停决定**，却要做 **$\frac{n(n-1)}{2}$ 次连不连线决定**（人越多，连线数按平方暴涨）。原版又给了选人 `0.2`、连线 `0.8` 的权重，实测**改连线的嗓门平均是喊停的 9.2 倍（峰值 15.8 倍）**——直接把 `STOP` 按钮踩穿，换个随机种子就失控招满 5 人。
+3. **教材“死板切香肠”（缺对比题）**：原版冷启动给每道题只按固定顺序切前 2 人、前 3 人、前 4 人当 3 张模板图，整本教材里几乎没有**“同样只派 2–3 个人，换批对口专家赢了、错配专家输了”**的反事实对比题（实测 `MBPP+` 30 道题里这种样本只有 **1 对**！），模型自然学不会看题挑人。
+4. **上考场“抽签不划名”（老派复读机，越强模型越翻车）**：原版每抽中一个专家，**不把他的名字从名单里划掉**，下一秒又放回箱子继续抽！
+   - *举个例子*：在真实测试题 `Mbpp/130` 上，原版连续抽了 5 遍，派出去 **`5× Bug Fixer`**（5 个一模一样的修 Bug 员），没人写代码也没人测边界，白烧 Token 还答错；在 `MMLU-Pro #52` 甚至派出了 **`4× Critic`**（4 个杠精互相抬杠）；换强底座时，重复克隆人还会对同一段好代码反复魔改，反而把边界条件改炸！
 
-**我们的解法刚好 4 招一一对应，形成严密闭环**（顺手附一张“大白话 ↔ 论文黑话”速查表）：
+**我们的解法刚好 4 招一一对应，形成“表征–优化–解码”正交闭环**（顺手附一张“大白话 ↔ 论文专业叫法”速查表）：
 
 | 小学生大白话（干了啥） | 论文里的专业叫法 |
 | :--- | :--- |
-| **招 1**：不买新题，拿旧题多试几种组队，用“冠军单挑制”造出《好评 vs 差评错题本》 | **M3a**：同题多解富偏好池合成 + 字典序双轨配对 |
-| **招 2**：给派单员装一双新眼睛——既看清谁连谁，又能做减法算出“还缺啥本领” | **M1**：`StructDec`（`F-DAGNN` + `OrthoCov`） |
-| **招 3**：拿错题本在本地 CPU 特训 15 秒，夸冠军骂差评 + 安全绳防掉分 + 50:50 修好 `STOP` 键 | **M2**：`Cost-Aware Graph-DPO` + `DPOP` + `50-50` 梯度均衡 |
-| **招 4**：正式上考场时，点名点一个立刻划掉一个，绝不派克隆人 | **M3b**：推理期正交无放回角色掩码（`no_repeat_roles=True`） |
+| **招 1**：不买新题，拿原 30 道旧题多试几种组队，用“冠军单挑制”造出《对错 + 省钱错题本》 | **`LexPref-Pool`**：同题反事实拓扑探索 + 字典序双轨偏好池 |
+| **招 2**：给派单员装一双新眼睛——既看清谁连谁/谁悬空，又能做减法算出“还缺啥本领”，且扩到 100 角色参数不涨 | **`TopoCov`**：`BiDAG-Attn`（前沿感知双向有向注意力）+ `OrthoProj`（可微正交覆盖投影）+ $O(1)$ 点积打分头 |
+| **招 3**：拿错题本在本地 CPU 特训 15 秒，夸冠军骂差评 + 防掉分安全绳 + 50:50 修好 `STOP` 键 | **`Bal-GraphDPO`**：节点–边 `50:50` 梯度均衡（$\alpha=0.5$）+ `DPOP-cDPO` 离线对齐 |
+| **招 4**：正式上考场时，依据“同质克隆零覆盖增益”定理，点名点一个立刻划掉一个，绝不派克隆人 | **`OrthoMask`**：推理期正交无放回支撑掩码（`no_repeat_roles=True`） |
 
 ---
 
@@ -44,385 +45,472 @@
 
 ```mermaid
 flowchart LR
-    A["原 30 道冷启动训练题<br/>(严守 0 新增外部题)"] --> B["第 1 步：同题多解图合成<br/>原 3 模板 + 2 语义锚定图<br/>+ 3 同源多温无重复图"]
-    B --> C["第 2 步：构造成对偏好池<br/>按效用分 U(G) 配对<br/>(主轨纠错对 + 辅轨省钱对)"]
-    C --> D["第 3 步：两阶段训练<br/>Stage 1: SFT 25 轮热启动<br/>Stage 2: Graph-DPO 15 轮<br/>(StructDec + 50-50 梯度均衡)"]
-    D --> E["冻住生成器权重<br/>(统一超参通吃 5 域)"]
-    E --> F["996 道没见过的测试题<br/>+ AIME 2025/2026 & 跨代码集零样本真题"]
-    F --> G["开启 no_repeat_roles=True<br/>现场自回归生成自适应正交 DAG<br/>(0 重复角色) → 协作交卷"]
+    A["原 30 道冷启动训练题<br/>(严守 0 新增外部题)"] --> B["第 1 步：LexPref-Pool 偏好池<br/>基础模板 + 语义锚定图<br/>+ Stage-1 多温无重复探索图"]
+    B --> C["第 2 步：字典序双轨配对<br/>按 (Score, -Tokens) 选冠军<br/>(主轨纠错 w=1.0 + 辅轨省钱 w=0.1)"]
+    C --> D["第 3 步：纯 CPU 两阶段对齐 (15.36s)<br/>Stage 1: 均衡 SFT 25 轮<br/>Stage 2: Bal-GraphDPO 15 轮<br/>(TopoCov + α=0.5 梯度均衡)"]
+    D --> E["冻住 2.103M 权重<br/>(全 5 域单套统一超参)"]
+    E --> F["996 题主测 + 双强底座<br/>+ AIME 25/26 零样本<br/>+ 未见角色热插拔"]
+    F --> G["开启 OrthoMask 无放回解码<br/>现场自回归生成正交 DAG<br/>(0/996 重复) → 协同交卷"]
 ```
 
 > **划重点（两个顶会级加分硬指标）**：
-> 1. **绝对公平红线**：严格锁死与基线完全相同的 **30 道训练题**，0 新增题目、0 外部数据污染；
-> 2. **零数据集特调**：**全部 5 个完全不同的领域（代码、数学、多跳问答、综合百科）使用 100% 一模一样的同一套超参**（`sft=25, dpo=15, lr=1e-4, beta=0.15, lam_pop=0.05, node_loss_alpha=0.5, no_repeat_roles=True`）。
+> 1. **绝对公平红线**：严格锁死与基线完全相同的 **每域前 30 道冷启动训练题**，0 新增外部题目、0 合成新题、0 测试集泄题；
+> 2. **零数据集特调**：**全部 5 个完全不同的领域（代码、数学、多跳问答、综合学科）共享 100% 一模一样的同一套超参**（`sft=25, dpo=15, lr=1e-4, beta=0.15, lam_pop=0.05, eps=0.05, alpha_mle=0.10, alpha=0.5, no_repeat_roles=True`）。
 
 ---
 
-## 第三部分：手把手带你看懂完整架构与公式（上一步的输出 = 下一步的输入）
+## 第三部分：手把手看懂核心 4 步（完整公式 + 逐符号人话翻译 + 数字手算）
 
-先看下面这张 **4 步总览图** 建立全局直觉，再沿着**同一道代码题 `is_prime(n)`** 带着具体数字，把每一步的**架构模块、公式符号与灵感来源**逐一拆透：
+先扫一眼下面这张 **MethodDraw 可编辑中文顶会全览图**（附同目录 `.pptx / .svg / .pdf` 可直接进 PPT 修改），再沿着**同一道示范题 `is_prime(n)`** 带着具体数字，把每一步的**精确公式、每个符号的意思、代入数字怎么算出来**彻底拆透：
 
-![一张图秒懂 DAG-DPO-ARG 四步全流程](../figures/fig_beginner_4step_story.jpg)
+![OrthoDAG 中文四栏深度学习全览架构图（MethodDraw 可编辑矢量版）](../figures/fig_orthodag_dl_zh.png)
+
+![图 2：OrthoDAG 总体方法框架架构图（论文英文正式版）](../figures/fig_framework_architecture.png)
 
 > **本节固定示范题与专家池**：
 > - **训练示范题 $Q_{\text{train}}$**（第 1–3 步）：“写一个 Python 函数 `is_prime(n)`，判断整数是否为质数，需正确处理 `n <= 1`、偶数及大整数边界。”
 > - **代码域 5 位候选专家池 $\mathcal{R}$**：`Programming Expert`（编程专家）、`Algorithm Designer`（算法设计师）、`Test Analyst`（测试分析师）、`Bug Fixer`（修 Bug 专家）、`Project Manager`（项目经理）。
-> - **真考场验证题**（第 4 步）：复杂代码题 **`Mbpp/130`** 与简单多跳题 **`HotpotQA #42`**。
-
-![DAG-DPO-ARG v2 总体方法架构图（左至右：输入与同题偏好池、StructDec 前缀解码、梯度均衡离线 Graph-DPO 与正交异构执行）](../figures/fig_framework_architecture.png)
+> - **真考场验证题**（第 4 步）：跨 4 域真实考题 **`hotpotqa_105`、`Mbpp/256`、`Mbpp/130`、`aqua_236`**。
 
 ---
 
-### 第 1 步：不造新题，怎么构造“好图 vs 坏图”偏好池？（`M3a`）
+### 第 1 步：不买新题，怎么造出“好组队 vs 差组队”偏好池？（`LexPref-Pool`）
 
-> **【灵感来源 / 借鉴了什么】**：
-> - **同题多轨迹采样**：借鉴大模型 RLHF / DPO 后训练里的 **Best-of-N / 多温度轨迹探索（On-Policy Rollouts）**——不额外买新题，而是对同一道题多生成几种不同拓扑方案来比高下；
-> - **语义锚定图**：借鉴信息检索里的 **双塔稠密向量匹配（Dense Bi-Encoder Cosine Matching）**，用本地免费小模型算“题目和专家简介有多对口”；
-> - **冠军单挑 + 字典序双轨配对**：借鉴多目标优化里的 **字典序优先排序（Lexicographic Ranking）**——把“答对”永远锁在第一优先级，“省钱”放在第二优先级。
+> **先搞懂动机与先后时间线（彻底分清「1.0 临时探路模型」和「2.0 正式模型」）**：
+> - 后面第 3 步要用 **DPO（偏好对比学习）** 训练派单员，必须给它同一道题的 **“好图 $G^+$ vs 差图 $G^-$”** 错题本；
+> - 原版每道题只有 3 张按花名册轮流发牌的基础模板（`Chain-2 / Chain-3 / Star-4`），经常全对或全错，凑不出有效对比样本；我们又严守 **0 新增外部题**（锁死原 30 道旧题），所以只能**对同一道旧题多试 5 种不同专家组队去真考一遍**！
+> - **关键时间线（两个完全独立的模型，一前一后）**：
+>   1. 先拿原版 3 张旧模板在本地 CPU 临时练 5 秒，得到一个 **「1.0 探路小模型 `sft_model`」**，专门让它帮忙画 3 张新图扩充题库——**画完图这个 1.0 小模型直接扔掉不用！**
+>   2. 拿到扩充好的每题 8 张图大偏好池后，第 3 步再**从零重新初始化一个干干净净的「2.0 正式模型」**，正式跑完 Stage 1 (SFT) + Stage 2 (`Bal-GraphDPO`)！
 
-1. **起点：原版只给了 3 张固定顺序模板图**
-   - 原版按死顺序给 $Q_{\text{train}}$ 跑 3 张模板图，例如：
-     - `图 1（原模板）`：`Project Manager → Test Analyst`（2 人，**答错 ❌**，0 分，`800` Token）
-     - `图 2（原模板）`：`Project Manager → Algorithm Designer → Programming Expert`（3 人，**答对 ✅**，1 分，`1,400` Token）
-     - `图 3（原模板）`：`Project Manager → Algorithm Designer → Programming Expert → Test Analyst`（4 人，**答对 ✅**，1 分，`1,900` Token）
+```mermaid
+flowchart LR
+    S0["原 30 题每题 3 张旧模板<br/>(Chain-2 / Chain-3 / Star-4)"] --> S1["临时练 5 秒 (用完即弃)<br/>1.0 探路小模型 sft_model"]
+    S0 --> S2A["第 2 路：语义锚定补 2 张<br/>(相似度排榜前2名 / 前3名连单链)"]
+    S1 --> S2B["第 3 路：1.0 探路模型抽 3 张<br/>(T=0.8/1.1/1.4, 不重复不撞车)"]
+    S2A --> S3["新补图送 qwen-flash 真考打分<br/>凑齐每题 8 张图成绩单"]
+    S2B --> S3
+    S3 --> S4["字典序排榜 + 冠军 1v7 单挑<br/>→ 输出「冠军集 {G+}」+「带权偏好对」"]
+    S4 --> OUT["扔掉 1.0 探路模型！<br/>第 3 步从零正式训练 2.0 最终版 OrthoDAG"]
+```
 
-2. **第一路补图：语义锚定图（2 张，`semantic_top_roles`）**
-   - **① 编码成向量**：用本地 `all-MiniLM-L6-v2`（0 LLM API 费）把题目 $Q_{\text{train}}$ 编成 384 维向量 $\mathbf{q}$，把 5 个专家的岗位描述编成 $\mathbf{e}_1, \dots, \mathbf{e}_5$；
-   - **② 算余弦相似度排对口榜**：计算 $\cos(\mathbf{q}, \mathbf{e}_r)$，例如：`Programming Expert (0.62) > Algorithm Designer (0.58) > Test Analyst (0.49) > Bug Fixer (0.41) > Project Manager (0.33)`；
-   - **③ 掐尖连成 2 张链式图**：
-     - **`图 4（Top-2 语义锚定图）`**：`Programming Expert → Algorithm Designer`（2 节点链）
-     - **`图 5（Top-3 语义锚定图）`**：`Programming Expert → Algorithm Designer → Test Analyst`（3 节点链）
+![机制精讲 ①：LexPref-Pool 同题偏好池构造、1.0→2.0 建模时间线与双轨权重手算（MethodDraw 矢量版）](../figures/fig_methoddraw_step1_lexpref.png)
 
-3. **第二路补图：同源多温探索图（3 张）**
-   - 先拿老 3 张模板热身训 25 轮（纯 CPU 几秒钟）得到初级生成器，再在 3 个采样温度（`T = 0.8 / 1.1 / 1.4`）下开启 `no_repeat_roles=True` 各采 1 张与前面不重样的新图：
-     - **`图 6（T=0.8 稳妥）`**：`Algorithm Designer → Programming Expert`（2 人，交换顺序）
-     - **`图 7（T=1.1 适中）`**：`Programming Expert → {Algorithm Designer, Bug Fixer}`（3 人，偶发分支 DAG）
-     - **`图 8（T=1.4 发散）`**：`Bug Fixer → Test Analyst`（2 人，偏门尝试）
-   - *(实测说明：候选池以最省钱的 **Chain-2 / Chain-3 换不同专家** 为主力，分支图只占少数——因为 2–5 人小团队里“选对人”比“花式连线”影响大一个数量级；推理期自回归连边器仍会按需自然长出 `Mbpp/130` 那种 4 节点分支 DAG。)*
+#### （1）8 张候选图从哪三路凑出来？（缺一不可）
 
-4. **真实考试打分 + 字典序双轨配对（输出给第 3 步的偏好对 $(G^+, G^-)$）**
-   - 把这 8 张图丢给 `qwen-flash` 真实跑一遍判分，拿到每张图的真实得分 $\text{Acc}$ 和消耗 Token。
+| 哪一路 | 具体怎么造图？（对照真实代码） | **为什么必须要有它？** |
+| :--- | :--- | :--- |
+| **第 1 路：基础模板（3 张）** | [run_pilot_dag_dpo_general.py](file:///Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/experiment/run_pilot_dag_dpo_general.py#L123)：`Chain-2`（`0→1`）、`Chain-3`（`0→1→2`）、`Star-4`（`0→{1,2,3}`），角色按代码花名册 `itertools.cycle` 轮流发牌（`MBPP+` 另多 1 张 `Chain-1`） | **保底起步**：沿用原版冷启动底子，先跑出基本盘 |
+| **第 2 路：语义锚定（2 张，0 LLM 费）** | [run_exp18_humaneval_pilot.py](file:///Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/experiment/run_exp18_humaneval_pilot.py#L61-L96)：用 `all-MiniLM-L6-v2` 算题目与专家简介余弦相似度，**从高分排到低分**，取**前 2 名**连单链 `第1名→第2名`、取**前 3 名**连单链 `第1名→第2名→第3名` | **专门造“好榜样（正样本）”**：把最对口的精简王牌组强制塞进池子，确保撞出高分又省钱的冠军 |
+| **第 3 路：1.0 探路模型多温抽 3 张** | [run_exp18_domain_pilot.py](file:///Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/experiment/run_exp18_domain_pilot.py#L166-L181)：让临时 1.0 小模型 `sft_model` 按 3 个温度 `T = 0.8 / 1.1 / 1.4`（保守 / 适中 / 叛逆）各抽 1 张图，同时守住两层不重复：① **图内无重复**（`no_repeat_roles=True`，抽中即从卡池拿走防克隆）；② **图间不重样**（跟前面已造组合撞车就作废重抽，最多试 5 次） | **专门造“自己的错题本 + 分叉结构”**：① 暴露模型自己爱犯的错（On-Policy 靶向纠偏）；② 高温 `1.4` 故意抽偏门组合造真实错图当 DPO 负样本；③ 打破纯单链限制，自然长出分叉 DAG |
 
-   > **【逐步拆解①：8 张图怎么配对？（代码 `build_preference_pairs` 的 5 条精确规则）】**
-   > - **不是随机配，也不是 8 张图两两全配，而是「擂台赛：冠军单挑制」**：
-   >   1. **先按字典序排总榜**（`key = (round(score, 4), -total_tokens)`）：答对的排前面，同分谁省 Token 谁排前面：
-   >      - 第 1 名：**`图 4`**（`Prog → Algo`，**答对 1.0**，`750` Token）$\longleftarrow$ **🏆 唯一冠军 $G^+$**
-   >      - 第 2 名：`图 6`（`Algo → Prog`，**答对 1.0**，`755` Token — 与冠军差不到 1%）
-   >      - 第 3–6 名：`图 5 / 图 2 / 图 7 / 图 3`（3–4 人，**答对 1.0**，`1,250–1,900` Token）
-   >      - 第 7–8 名：**`图 1`**（`PM → Test`，**答错 0.0**，`800` Token）、**`图 8`**（**答错 0.0**）
-   >   2. **冠军校验**：只有第 1 名得分 $\ge 0.5$ 才当正样本 $G^+$；如果 8 张图全答错，这道题直接跳过不配对；
-   >   3. **冠军逐个单挑第 2~8 名，分两条轨道赋权重**：
-   >      - **主轨“角色纠错对”（`correctness`）**：冠军答对 vs 对手答错（如 `图 4 vs 图 1`），只要分差 $\ge 0.015$ 就入选，发**高权重** $w \in [0.5, 1.0]$（分差 `1.0` 时拉满 **`w = 1.0`**）；
-   >      - **辅轨“省钱精简对”（`parsimony`）**：两张都答对、但冠军省 Token 比例 $\ge 1.5\%$（如 `图 4 vs 图 3`），发**温和低权重** $w \in [0.02, 0.10]$，保住“做对永远优先”；
-   >   4. **两类垃圾对一律扔掉**：差距 $< 1.5\%$ 的平局（如 `图 4 vs 图 6`）扔掉；**两个错图绝不互配**（`图 1 vs 图 8` 扔掉）；
-   >   5. **每题上限 `6` 对 + 分支等价增强**：按“主轨优先、权重从高到低”截取最多 6 对；若冠军图带并行分支，免费生成 2 种等价拓扑序（`dag_aug_perms=2`）并平分权重 `w / 2`。
-   > - **实测效果**：一道外部题没加，`MMLU-Pro` 主轨角色纠错对从 `10` 对暴涨至 **`43` 对**，`HotpotQA` 达 **`80` 对**！
+#### （2）真考拿到 8 张图成绩单，怎么按公式算权重配对？（附逐符号人话翻译 + 手算演示）
+把新补的 5 张图送去 `qwen-flash` 实测打分，合并老模板后得到 `is_prime(n)` 的 8 张图成绩单（假设全训练集 30 题所有候选图平均开销 $C_{\text{ref}} = 1,300$ Token）：
 
----
+| 字典序排名 | 候选图 | 来源 | 专家团队结构 | 实测得分 $s(G)$ | 消耗 $C(G)$ | 在擂台赛里的身份 |
+| :---: | :--- | :--- | :--- | :---: | :---: | :--- |
+| **第 1 名** | **`图 4`** | 语义前 2 名链 | `Prog → Algo` | **`1.0` ✅** | **`750`** | **🏆 唯一冠军正样本 $G_m^+$** |
+| 第 2 名 | `图 6` | `T=0.8` 保守抽 | `Algo → Prog` | `1.0` ✅ | `755` | 只差 `0.38% < 1.5%`，**平局扔掉** |
+| 第 3 名 | `图 5` | 语义前 3 名链 | `Prog → Algo → Test` | `1.0` ✅ | `1,250` | 冠军更省钱 → 辅轨省钱对 |
+| 第 4 名 | `图 7` | `T=1.1` 适中抽 | `Prog → {Algo, Bug Fixer}` | `1.0` ✅ | `1,300` | 冠军更省钱 → 辅轨省钱对 |
+| 第 5 名 | `图 2` | 原模板 `Chain-3` | `PM → Algo → Prog` | `1.0` ✅ | `1,400` | 冠军更省钱 → 辅轨省钱对 |
+| 第 6 名 | `图 3` | 原模板 `Star-4` | `PM → {Algo, Prog, Test}` | `1.0` ✅ | `1,900` | 冠军更省钱 → 辅轨省钱对 |
+| 第 7 名 | **`图 1`** | 原模板 `Chain-2` | `PM → Test` | **`0.0` ❌** | `800` | 冠军对 vs 它错 → **主轨纠错对！** |
+| 第 8 名 | **`图 8`** | `T=1.4` 叛逆抽 | `Bug Fixer → Test` | **`0.0` ❌** | `780` | 冠军对 vs 它错 → **主轨纠错对！** |
 
-### 第 2 步：带你看懂 `StructDec` 神经网络架构与核心公式（`M1`）
+对照论文第 3.3 节与代码 [train_dag_dpo.py](file:///Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/experiment/train_dag_dpo.py#L139-L225)，按 **4 条规则 + 双轨权重公式** 生成训练对：
 
-先对照下面这张完整的深度学习架构图，我们按 **左 → 中（分支 A + 分支 B）→ 右（融合与双输出头）** 带着具体数字走一遍：
+1. **字典序排榜选唯一冠军 $G_m^+$**：排序键为 `(round(s(G), 4), -C(G))`（**永远先比得分，同分再比谁更省 Token**，杜绝“省钱但答错”压过“答对”）；第 1 名 `图 4` 当选冠军（须满足及格线 $s(G_m^+) \ge 0.5$，全错题直接跳过）。
+2. **冠军 1v7 单挑，按双轨精确公式算权重 $w$**：
+   - **主轨「纠错轨」（`Correctness`）**：当 $\Delta s = s(G^+) - s(G^-) \ge \tau$（$\tau = 0.015$）时，权重为：
+     $$w = w_{\text{main}} \cdot \big(0.5 + 0.5\min(1,\, \Delta s)\big), \qquad w_{\text{main}} = 1.0 \implies w \in [0.50,\, 1.00]$$
+   - **辅轨「省钱轨」（`Parsimony`）**：当两张同分（$\Delta s \le 10^{-4}$）且省钱比例 $\frac{C(G^-) - C(G^+)}{C_{\text{ref}}} \ge \tau$（$1.5\%$）时，权重为：
+     $$w = w_{\text{aux}} \cdot \mathrm{clip}\!\left(\frac{C(G^-) - C(G^+)}{C_{\text{ref}}},\; 0.2,\; 1.0\right), \qquad w_{\text{aux}} = 0.1 \implies w \in [0.02,\, 0.10]$$
 
-![StructDec 深度学习神经网络架构图：F-DAGNN + OrthoCov + 角色无关语义点积打分头](../figures/fig_structdec_architecture.jpg)
+> **【逐符号人话字典 + 具体数字手算一遍！】**
+> - **$\Delta s \ge 0.015$ 是啥？** $\Delta s$ 是分差。代码/选择题只有 `1` 和 `0`，但阅读理解 `HotpotQA` 是小数 F1（如 `0.85` vs `0.84` 只差 `0.01`），`≥ 0.015` 就是一个**“防平局门槛”**——分差不到 `1.5%` 算打平不配对！
+> - **$\Delta s \le 10^{-4}$ 是啥？** 计算机判断**“两张图得分一模一样（都答对了）”**的防浮点误差写法。
+> - **$\mathrm{clip}(x, 0.2, 1.0)$ 是啥？** 掐头去尾设上下限：小于 `0.2` 保底按 `0.2`，大于 `1.0` 封顶按 `1.0`，中间照原数算；再乘 `0.1` 就把省钱对权重死锁在 `0.02~0.10`（永远只有主轨的 **1/10** 左右，保住“先做对再省钱”）。
+> - **手算代入示范**：
+>   - `图 4 (1.0)` vs `图 1 (0.0)`：$\Delta s = 1.0 \ge 0.015 \implies w = 1.0 \times (0.5 + 0.5 \times 1.0) = \mathbf{1.00}$（主轨满分！）；
+>   - `HotpotQA` 举例 `0.80` vs `0.40`：$\Delta s = 0.4 \implies w = 1.0 \times (0.5 + 0.5 \times 0.4) = \mathbf{0.70}$（赢得越狠权重越大！）；
+>   - `图 4 (750)` vs `图 3 (1,900)`：同分且省钱比例 $= (1900-750)/1300 = 0.885 \ge 1.5\% \implies w = 0.1 \times 0.885 = \mathbf{0.0885}$；
+>   - `图 4 (750)` vs `图 6 (755)`：省钱比例 $= 5/1300 = 0.38\% < 1.5\% \implies$ **平局扔掉！**（且只让冠军单挑，所以 `图 1` 和 `图 8` 两错图绝不互殴）。
 
-> **【灵感来源 / 借鉴了什么】**：
-> - **`F-DAGNN`（分支 A）**：思想受有向无环图异步消息传递 **`D-VAE`（Zhang et al., NeurIPS 2019）** 与 **`DAGNN`（Thost & Chen, ICLR 2021）** 启发，但具体架构 [FDAGNNEncoder](file:///Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/prefix_mu_arg/model.py#L69-L160)（入度/出度/深度嵌入 + 前向/反向双路有向注意力 + `LambdaAdaLN`）是我们在本项目里原创设计的，用来替换丢掉连线的 1D GRU；
-> - **`OrthoCov`（分支 B）**：借鉴线性代数 **修正 Gram-Schmidt 正交化** 与 **MMR / OMP 残差覆盖思想**，显式算出“现有团队还缺哪块能力”；
-> - **角色无关语义点积打分头（最右列）**：借鉴 **指针网络（Pointer Networks, Vinyals et al., NeurIPS 2015）**，参数量相对角色池大小 $|\mathcal{R}|$ 严格保持 $O(1)$ 恒定。
-
-**固定当前画面**：正在解 `is_prime(n)`，已经招了 2 个节点并连了 1 条边 **`0号 Algorithm Designer` $\longrightarrow$ `1号 Programming Expert`**。现在准备决定第 3 步“招谁 / 停不停”，数据这样穿过整张架构图：
-
-#### （1）上方分支 A：`F-DAGNN` 怎么把前缀图编码成 $\mathbf{h}_{\text{dag}}$？
-1. **结构嵌入（发“工位胸牌”）**：给每个已有节点查表加上 3 个位置向量——`0号`（入度 0、出度 1、深度 0，源头大佬）、`1号`（入度 1、出度 0、深度 1，接棒执行）；
-2. **有向边注意力消息传递（按箭头互通消息）**：
-   $$\alpha_{u \to t} = \mathrm{softmax}_{u \in \mathcal{N}^-(v_t)}\!\left(\mathbf{w}_a^\top \tanh\!\left(\mathbf{W}_1 \mathbf{h}_u^{\text{dag}} + \mathbf{W}_2 \mathbf{e}_{r(v_t)}\right)\right), \qquad \mathbf{m}_t^{\text{in}} = \sum_{u \in \mathcal{N}^-(v_t)} \alpha_{u \to t}\,\mathbf{h}_u^{\text{dag}}$$
-   - **大白话看懂公式**：$\mathcal{N}^-(v_t)$ 就是“指向节点 $v_t$ 的所有上游前驱”。`1号 编程专家` 顺着箭头拿到上游 `0号 算法师` 的状态（前向聚合），`0号 算法师` 也回头看一眼谁接了自己的活（反向反馈），再过 `AdaLN + FFN` 两层消化滤镜更新各自隐状态；
-3. **图聚合 `Readout`**：把已有节点的隐状态汇总成一个向量 $\mathbf{h}_{\text{dag}}^{(i)}$，代表**“当前团队的拓扑配合现状”**。
-
-#### （2）下方分支 B：`OrthoCov` 怎么用正交投影公式算出能力缺口 $\mathbf{r}_{\text{uncov}}$ 与覆盖率 $\gamma_{\text{cov}}$？
-$$\mathbf{r}_{\text{uncov}}^{(i)} = \mathbf{q} - \sum_{k=1}^{m} \left(\mathbf{u}_k^\top \mathbf{q}\right)\mathbf{u}_k, \qquad \gamma_{\text{cov}}^{(i)} = 1 - \frac{\|\mathbf{r}_{\text{uncov}}^{(i)}\|_2}{\|\mathbf{q}\|_2 + \epsilon}$$
-
-> **【逐步拆解②：拿 3 维口算数字代入上面的公式，10 秒彻底看懂！】**
-> - 假设题目需求 $\mathbf{q}$ 有 3 项本领 `[算法思路, 写代码, 测边界]`，写成向量 $\mathbf{q} = [6,\; 8,\; 5]$。
-> - **第一步（修正 Gram-Schmidt 正交化 $\to$ 得到 $\mathbf{u}_1, \dots, \mathbf{u}_m$）**：把队里已有成员的向量去重并整理成互相垂直的单位基向量（防止招 2 个相同算法师重复算分）。这里 `0号 算法师` $\mathbf{u}_1 = [1, 0, 0]$，`1号 编程专家` $\mathbf{u}_2 = [0, 1, 0]$。
-> - **第二步（算投影减法 $\mathbf{r}_{\text{uncov}}$）**：
->   - `算法师` 盖住了 $(\mathbf{u}_1^\top \mathbf{q})\mathbf{u}_1 = 6\cdot[1, 0, 0] = [6, 0, 0]$；
->   - `编程专家` 盖住了 $(\mathbf{u}_2^\top \mathbf{q})\mathbf{u}_2 = 8\cdot[0, 1, 0] = [0, 8, 0]$；
->   - 从题目 $\mathbf{q}$ 里减掉这两块：
->     $$\mathbf{r}_{\text{uncov}} = [6, 8, 5] - [6, 0, 0] - [0, 8, 0] = \mathbf{[0,\; 0,\; 5]}$$
->   - 一眼看懂：**前两维清零（算法和写代码都够了！），只剩第 3 维“测边界 = 5”亮红灯！**
-> - **第三步（算进度条 $\gamma_{\text{cov}}$）**：$\|\mathbf{r}_{\text{uncov}}\|_2 = 5$，$\|\mathbf{q}\|_2 = \sqrt{36+64+25} \approx 11.18$ $\implies$ $\gamma_{\text{cov}} = 1 - 5/11.18 \approx \mathbf{0.55}$（进度条还没满！）。
-
-#### （3）特征融合与角色无关双输出头（最右两列）
-把 $[\mathbf{q};\; \mathbf{h}_{\text{dag}};\; \mathbf{r}_{\text{uncov}};\; \gamma_{\text{cov}}]$ 拼接过 `Fusion MLP` 得到 384 维融合查询向量 $\mathbf{z}_i$，同时送进两个头：
-$$\ell_i(r) = \frac{\mathbf{z}_i^\top \mathbf{e}_r}{\sqrt{d}}, \qquad \ell_i(\texttt{STOP}) = \mathbf{w}_{\text{stop}}^\top \left[\mathbf{z}_i;\; \gamma_{\text{cov}}^{(i)};\; \frac{i-1}{N_{\max}}\right]$$
-- **上路（语义点积选人，$O(1)$ 参数）**：直接拿 $\mathbf{z}_i$ 去跟候选角色池矩阵 $\mathbf{E}_{\mathcal{R}}$ 里的每个角色 $\mathbf{e}_r$ 做点积——`Test Analyst` 专攻“测边界”，与缺口 `[0, 0, 5]` 高度吻合，得分最高！而且因为没有写死 $|\mathcal{R}|$ 维线性分类头，**就算角色池从 5 人扩到 100 人，模型参数量依然严格恒定在 `2.103M`！**
-- **下路（`STOP Head` 喊停）**：等 `Test Analyst` 加入后，下一轮再算减法 $\mathbf{r}_{\text{uncov}} = [0, 0, 0]$、$\gamma_{\text{cov}} = 1.0$（100% 饱和）$\implies$ `STOP Head` 得分反超所有剩余角色，果断停手！
+3. **截断上限 + 分支等价置换增强（0 API 费）**：按“主轨优先、权重从高到低”每题最多留 `6` 对；若冠军图带并行分叉（如 `Prog → {Algo, Test}`），免费生成 $K_{\text{aug}} \le 2$ 种等价写入顺序并把权重除以 $K_{\text{aug}}$ 平分，防死记顺序且不偏心分支图。
+4. **这一步最终吐出的真实成品（喂给第 3 步）**：
+   - **冠军正样本集 $\{G_m^+\}$**（如本题 `图 4`） $\longrightarrow$ Stage 1 SFT；
+   - **6 条带权偏好对 $\mathcal{P}$**：`(图4, 图1, 1.00)`、`(图4, 图8, 1.00)`、`(图4, 图3, 0.088)`、`(图4, 图2, 0.050)`、`(图4, 图7, 0.042)`、`(图4, 图5, 0.038)` $\longrightarrow$ Stage 2 `Bal-GraphDPO`！（全池主轨纠错对较原生暴涨 **`3–4×`**）。
 
 ---
 
-### 第 3 步：拿第 1 步的偏好对，怎么用 `Cost-Aware Graph-DPO` 训稳 `StructDec`？（`M2`）
+### 第 2 步：派单员大脑 `TopoCov` 架构与核心公式（`M1` + 命题 1）
 
-> **【灵感来源 / 借鉴了什么】**：
-> - **离线成对偏好对齐（`DPO`）**：借鉴 **`DPO`（Rafailov et al., NeurIPS 2023）**——无需像 PPO 那样训高方差 Critic，也无需在线烧 API，在本地 CPU 15.36 秒即可完成对齐；
-> - **正样本防掉分（`DPOP`）与标签平滑（`cDPO`）**：借鉴 **`Smaug / DPOP`（Pal et al., 2024）** 与 **`cDPO`（Mitchell, 2023）**，防止 30 题小样本 DPO 把好图绝对概率一起拉低；
-> - **`50-50` 节点-边梯度均衡（`node_loss_alpha = 0.5`）**：**本文原创的实证诊断修复**，专门解决自回归建图 $O(n)$ 节点决策 vs $O(n^2)$ 边预测导致的 `9.2×` 梯度失衡。
+> **先记一句总览直觉**：
+> - **输入层**：把离散的【题目文本 + 当前半成品图 + 专家角色库】经冻结 `MiniLM` 变成向量，并压到 64 维紧凑空间 $\mathbf{X}_{<i}, \mathbf{z}_0$；
+> - **左眼 `BiDAG-Attn`（分支 A）**：看清“队里谁连了谁、接力棒卡在哪个悬空末尾人手里”；
+> - **右眼 `OrthoProj`（分支 B）**：做正交投影减法，算出“题目还缺啥本领、覆盖进度条到百分之几了”；
+> - **两个接力小秘书**：`GRU_node` 用语义内积选人/喊 `STOP`（参数量恒定 $O(1)$），`GRU_edge` 倒着给新人连前驱边（结构 100% 无环）。
 
-训练分两阶段（全程本地 CPU 完成，**0 额外答题 API**，耗时 **15.36 秒**）：
+**固定当前画面**：正在解 `is_prime(n)`，走到第 $i=3$ 步，已招了 2 位专家并连了 1 条边：**`v0 算法师` $\longrightarrow$ `v1 编程专家`**。先将原始 384 维嵌入压至 64 维紧凑结构空间：
 
-1. **Stage 1（SFT 热启动，25 轮）**：只拿每题冠军好图 $G^+$ 做 25 轮监督模仿学会建图语法，训完深拷贝并冻住权重作为**参考基准 $\pi_{\text{ref}}$**（“老自己”）。
-2. **Stage 2（双轨 DPOP-cDPO，15 轮）**：喂入第 1 步的偏好对 $(G^+, G^-, w)$，先算带 DPOP 安全绳的对数似然优势差 $\delta_\theta$：
-   $$\delta_\theta = \beta \Big[ \underbrace{\big(\log \pi_\theta(G^+) - \log \pi_{\text{ref}}(G^+)\big)}_{\text{好图比老自己涨了多少}} - \underbrace{\big(\log \pi_\theta(G^-) - \log \pi_{\text{ref}}(G^-)\big)}_{\text{坏图比老自己涨了多少}} - \underbrace{\lambda_{\text{pop}}\,\mathrm{ReLU}\!\big(\log \pi_{\text{ref}}(G^+) - \log \pi_\theta(G^+)\big)}_{\text{DPOP 安全绳：好图敢跌破老自己就罚}} \Big]$$
-   再带入加权平滑 DPO 总损失：
+$$\mathbf{X}_{<i} = \mathrm{Dropout}\!\left(\mathbf{E}_{<i}\mathbf{W}_n^\top + \mathbf{b}_n\right) \in \mathbb{R}^{(i-1)\times d_s}, \qquad \mathbf{z}_0 = \mathbf{W}_q \mathbf{t} + \mathbf{b}_q \in \mathbb{R}^{d_s} \quad (d=384,\; d_s=64)$$
+> **人话翻译**：$\mathbf{E}_{<i}$ 是已招 2 人的 384 维向量表（`2×384`），$\mathbf{t}$ 是题目的 384 维向量；用两层线性映射把它们一起压成 64 维小向量 $\mathbf{X}_{<i}$ (`2×64`) 和 $\mathbf{z}_0$ (`64`)，算起来又快又省参数。
+
+#### （1）分支 A：`BiDAG-Attn`（前沿感知双向有向图注意力）
+
+![机制精讲 ②：TopoCov 双向感知 + 3 维正交投影手算（左）与 Bal-GraphDPO 安全绳 + 50:50 梯度均衡（右）（MethodDraw 矢量版）](../figures/fig_methoddraw_step2_3_mechanisms.png)
+
+1. **给老成员贴 4 块工位胸牌（4 维拓扑坐标嵌入）**：
+   $$\mathbf{h}_v^{(0)} = \mathrm{LN}\!\left(\mathbf{x}_v + \mathbf{e}_{\text{in}}(\mathrm{deg}^-(v)) + \mathbf{e}_{\text{out}}(\mathrm{deg}^+(v)) + \mathbf{e}_{\text{dep}}(\mathrm{depth}(v)) + f_v \mathbf{w}_{\text{front}}\right)$$
+   - **具体代入**：
+     - `v0 算法师`：入度 `0`、出度 `1`、深度 `0`、前沿指示 $f_0 = \mathbb{I}[\mathrm{deg}^+=0] = \mathbf{0}$（活已交棒，不加 $\mathbf{w}_{\text{front}}$）；
+     - `v1 编程专家`：入度 `1`、出度 `0`、深度 `1`、前沿指示 $f_1 = \mathbf{1}$（**悬空末尾人！**贴上专属“前沿胸牌” $\mathbf{w}_{\text{front}}$）。
+2. **顺着箭头双向传话（缩放点积注意力）+ 残差消化**：
+   $$\mathbf{m}_v^{\text{fwd}} = \sum_{u \in \mathcal{N}^-(v)} \mathrm{softmax}_u\!\left(\frac{(\mathbf{K}_{\text{fwd}}\mathbf{h}_u^{(0)})^\top (\mathbf{Q}_{\text{fwd}}\mathbf{h}_v^{(0)})}{\sqrt{d_s}}\right)\mathbf{V}_{\text{fwd}}\mathbf{h}_u^{(0)}$$
+   $$\mathbf{m}_v^{\text{rev}} = \sum_{w \in \mathcal{N}^+(v)} \mathrm{softmax}_w\!\left(\frac{(\mathbf{K}_{\text{rev}}\mathbf{h}_w^{(0)})^\top (\mathbf{Q}_{\text{rev}}\mathbf{h}_v^{(0)})}{\sqrt{d_s}}\right)\mathbf{V}_{\text{rev}}\mathbf{h}_w^{(0)}$$
+   $$\mathbf{h}_v = \mathbf{h}_v^{(0)} + \mathrm{FFN}\!\left(\mathrm{LN}\!\left(\mathbf{h}_v^{(0)} + \mathbf{m}_v^{\text{fwd}} + \mathbf{m}_v^{\text{rev}}\right)\right)$$
+   - **逐符号人话翻译**：
+     - $\mathcal{N}^-(v)$ 是指向 $v$ 的上游邻居（`v1` 的上游是 `v0`），$\mathbf{m}_{v_1}^{\text{fwd}}$ 就是 **`v1 编程专家` 听上游 `v0 算法师` 给了啥思路**（`v0` 没上游，所以 $\mathbf{m}_{v_0}^{\text{fwd}} = \mathbf{0}$）；
+     - $\mathcal{N}^+(v)$ 是 $v$ 指向的下游邻居（`v0` 的下游是 `v1`），$\mathbf{m}_{v_0}^{\text{rev}}$ 就是 **`v0 算法师` 回头确认下游 `v1` 已经接棒**（`v1` 没下游，所以 $\mathbf{m}_{v_1}^{\text{rev}} = \mathbf{0}$）；
+     - `LN`（层归一化）把数值稳住、`FFN`（两层小全连接）消化吸收、最前面的 `h_v^(0) +` 是残差防丢原始信息。
+3. **双路读出 2 份汇报单**：
+   $$\mathbf{h}_{\text{dag}}^{(i)} = \frac{1}{i-1}\sum_{v \in \mathcal{V}_{<i}} \mathbf{h}_v, \qquad \mathbf{h}_{\text{front}}^{(i)} = \frac{\sum_v f_v \mathbf{h}_v}{\max(1, \sum_v f_v)}$$
+   - **代入当前画面**：全局均值 $\mathbf{h}_{\text{dag}} = \frac{1}{2}(\mathbf{h}_{v_0} + \mathbf{h}_{v_1})$；悬空前沿均值 $\mathbf{h}_{\text{front}} = \mathbf{h}_{v_1}$（精准聚焦“接力棒正停在编程专家手里”！）。
+
+#### （2）分支 B：`OrthoProj`（可微正交能力覆盖投影）＋ 命题 1
+
+$$\mathbf{P}_{<i} = \mathbf{X}_{<i}^\top \!\left(\mathbf{X}_{<i}\mathbf{X}_{<i}^\top + \eta \mathbf{I}_{i-1}\right)^{-1}\!\mathbf{X}_{<i} \quad (\eta = 10^{-3})$$
+$$\mathbf{r}_{\text{uncov}}^{(i)} = \left(\mathbf{I}_{d_s} - \mathbf{P}_{<i}\right)\mathbf{z}_0, \qquad \gamma_{\text{cov}}^{(i)} = 1 - \frac{\|\mathbf{r}_{\text{uncov}}^{(i)}\|_2}{\|\mathbf{z}_0\|_2 + \epsilon} \in [0, 1]$$
+
+> **【逐符号翻译 + 3 维手算数字全过程（10 秒彻底看透！）】**
+> - **$\mathbf{P}_{<i}$ 是什么？** 线性代数里的“正交投影矩阵”——把它乘到题目需求 $\mathbf{z}_0$ 上，就能把**“已有队员已经覆盖掉的那一块需求”**提取出来！括号里加的 `+ η I`（$\eta=0.001$）是防除零安全垫（`Tikhonov` 阻尼，配合 `Cholesky` 分解求逆，遇到两个很像的角色也不会除以 0 报错）。
+> - **手算代入**（把 64 维简化成 3 维 `[算法思路, 写代码, 测边界]`）：
+>   1. 题目需求 $\mathbf{z}_0 = [6,\; 8,\; 5]^\top$（总长度 $\|\mathbf{z}_0\|_2 = \sqrt{36+64+25} = \sqrt{125} \approx 11.18$）；
+>   2. 已招 2 人：`v0 算法师` $\mathbf{x}_0 = [1, 0, 0]$、`v1 编程专家` $\mathbf{x}_1 = [0, 1, 0]$，拼成矩阵 $\mathbf{X}_{<3} = \begin{bmatrix}1&0&0\\0&1&0\end{bmatrix}$；
+>   3. 算投影矩阵（忽略极小 $\eta$）：$\mathbf{X}\mathbf{X}^\top = \mathbf{I}_2 \implies \mathbf{P}_{<3} = \mathbf{X}^\top \mathbf{I}_2^{-1} \mathbf{X} = \mathrm{diag}(1, 1, 0)$；
+>   4. **已覆盖需求** $\mathbf{P}_{<3}\mathbf{z}_0 = [6, 8, 0]^\top \implies$ **未覆盖能力缺口** $\mathbf{r}_{\text{uncov}}^{(3)} = [6,8,5]^\top - [6,8,0]^\top = \mathbf{[0,\; 0,\; 5]^\top}$（只有第 3 维“测边界 = 5”亮红灯！）；
+>   5. **覆盖进度条** $\gamma_{\text{cov}}^{(3)} = 1 - \frac{5}{11.18} \approx \mathbf{0.55\ (55\%)}$（进度没满，不能喊停！）。
+
+> **【论文命题 1（静态子空间同质克隆零覆盖增益定理）手算验证】**
+> $$\|\mathbf{r}_{\text{uncov}}^{(i)}\|_2^2 - \|\mathbf{r}_{\text{uncov}}^{(i+1)}\|_2^2 = \begin{cases} \dfrac{\langle \mathbf{v}_i,\, \mathbf{r}_{\text{uncov}}^{(i)} \rangle^2}{\|\mathbf{v}_i\|_2^2} \ge 0, & \mathbf{v}_i \neq \mathbf{0} \\ 0, & \mathbf{v}_i = \mathbf{0} \end{cases}, \qquad \mathbf{v}_i = (\mathbf{I}_{d_s} - \mathbf{P}_{<i})\mathbf{x}_i$$
+> - **符号 $\mathbf{v}_i$ 是啥？** 新招专家 $\mathbf{x}_i$ 身上**“老队员全都不会的独门新本领”**（正交分量）。
+> - **数字对比**：
+>   - 招 `Test Analyst`（$\mathbf{x}_2=[0,0,1]$）：$\mathbf{v}_2 = [0,0,1] \neq \mathbf{0}$，缺口平方直接下降 $5^2 / 1^2 = 25$，新缺口变 $[0,0,0]$、进度条拉满 **`100%`**！
+>   - 手滑重复招第 2 个 `算法师`（$\mathbf{x}_2=[1,0,0]$）：一投影 $\mathbf{v}_2 = [1,0,0] - [1,0,0] = \mathbf{[0,0,0]}$ $\implies$ **覆盖增益严格 = `0`，白烧 $\Omega(K)$ 次 LLM 调用！**（仅在有确定性代码单测的特殊场景里偶尔退化为贵价 Best-of-N 试错；在通用推理题上纯属白烧钱+回音室误判——这就直接导出第 4 步的 **`OrthoMask`**！）
+
+#### （3）残差锚定融合 + 两个接力小秘书（`GRU_node` 选人 + `GRU_edge` 连边）
+
+$$\mathbf{h}_{\text{struct}}^{(i)} = \frac{1}{i-1}\sum_{u=1}^{i-1}\mathbf{e}_{r_u} + \mathrm{MLP}_{\text{out}}\!\left(\big[\mathbf{h}_{\text{dag}}^{(i)};\; \mathbf{h}_{\text{front}}^{(i)};\; \mathbf{r}_{\text{uncov}}^{(i)};\; 1 - \gamma_{\text{cov}}^{(i)}\big]\right)$$
+$$g_i = \sigma\!\left(\frac{\langle \mathbf{h}_{\text{struct}}^{(i)},\, \mathbf{t}\rangle}{d}\right), \qquad \tilde{\mathbf{h}}_i = (1 - g_i)\mathbf{h}_{\text{struct}}^{(i)} + g_i \mathbf{t}$$
+$$\mathbf{o}_i^{\text{node}},\, \mathbf{s}_i^{\text{node}} = \mathrm{GRU}_{\text{node}}\!\left(\mathrm{proj}_{\text{node}}(\tilde{\mathbf{h}}_i),\; \mathbf{s}_{i-1}^{\text{node}}\right), \qquad \mathbf{q}_i^{\text{node}} = \mathrm{output}_{\text{node}}(\mathbf{o}_i^{\text{node}}), \qquad \mathbf{m}_r = \mathrm{role\_proc}(\mathbf{e}_r)$$
+$$P_\theta\!\left(r_i = r \mid G_{<i}, Q\right) = \mathrm{softmax}_{r \in \mathcal{R}\cup\{\texttt{STOP}\}}\!\left(\langle \mathbf{q}_i^{\text{node}},\, \mathbf{m}_r \rangle\right), \qquad P_\theta\!\left(e_{j \to i} \mid \dots\right) = \mathrm{softmax}\!\left(\mathrm{MLP}_{\text{out,edge}}(\mathbf{s}_{i,j}^{\text{edge}})\right)$$
+
+> **【逐符号翻译 + 数字走查】**
+> 1. **残差锚定 $\mathbf{h}_{\text{struct}}^{(i)}$**：把左眼（`h_dag`, `h_front`）和右眼（`r_uncov`, 剩余缺口比 `1-γ_cov = 0.45`）拼成一条向量，过一个末层按极小标准差 `0.01` 初始化的 `MLP_out`，加回到历史角色均值上（像“以旧均值打底、微调加新结构信息”，保证训练第 1 步不会乱飞）；
+> 2. **任务门控 $g_i \in (0, 1)$**：算当前团队和题目 $\mathbf{t}$ 的匹配度，比如 $g_i = 0.4$，就按 `60% 团队现状 + 40% 原始题目` 混合出局势简报 $\tilde{\mathbf{h}}_i$；
+> 3. **1 号小秘书 `GRU_node` 语义内积选人（参数永远 $O(1)$ 恒定 `2.103M`）**：对应代码 `model.py` 里 `node_project → node_gru → output_node` 三连步——先把最终简报 $\tilde{\mathbf{h}}_i$ 投影进 GRU，读完吐出隐状态 $\mathbf{s}_i^{\text{node}}$ 和输出 $\mathbf{o}_i^{\text{node}}$，再经 `output_node` 变成 384 维“寻人启事向量” $\mathbf{q}_i^{\text{node}}$；同时把候选库每个角色（加 `STOP`）的原始向量 $\mathbf{e}_r$ 经 `role_proc`（`role_processor`）变成 $\mathbf{m}_r$，直接算点积打分——比如当前缺“测边界”，算出来 `Test Analyst: 4.2` 最高、`Bug Fixer: 2.1`、`STOP: 1.1` $\implies$ 选中 `Test Analyst`！下一轮缺口清零后，`STOP: 5.0` 反超所有人 $\implies$ 果断停手！因为没有写死 5 分类线性头，角色池从 `5` 扩到 `100` 参数量一分不涨！
+> 4. **2 号小秘书 `GRU_edge` 逆序无环连边**：只要没喊停，`GRU_edge` 拿着 `GRU_node` 的隐状态，按逆序 $j = i-1, \dots, 1$（先问 `v1 编程专家`，再问 `v0 算法师`）逐个输出 `0/1` 连边概率。因为只允许老成员连向新成员（$j < i$），**结构上 100% 不可能成环！**
+
+---
+
+### 第 3 步：拿第 1 步的错题本，怎么用 `Bal-GraphDPO` 训稳 2.0 正式版？（`M2` + 命题 2）
+
+*(对照上方「机制精讲 ②」右半区同步看具体手算与 50:50 梯度对比！)*
+
+扔掉第 1 步的 1.0 探路小模型，**从零新建 2.0 正式 `TopoCov` 模型**，全程在**本地单核 CPU 跑 15.36 秒**（0 GPU、0 额外 API），分两阶段：
+
+1. **Stage 1（均衡 SFT 热启动，25 轮）**：只拿第 1 步每题唯一冠军图 $G_m^+$ 做 25 轮监督模仿学会建图语法，训完深拷贝并冻住权重当成**参考“老自己” $\pi_{\text{ref}}$**。
+2. **Stage 2（双轨 `DPOP-cDPO` 对齐，15 轮）**：喂入偏好对 $(Q, G^+, G^-, w)$：
+   $$\delta_\theta = \beta \Big[ \underbrace{\big(\log \pi_\theta(G^+) - \log \pi_{\text{ref}}(G^+)\big)}_{\text{① 好图比老自己涨了多少}} - \underbrace{\big(\log \pi_\theta(G^-) - \log \pi_{\text{ref}}(G^-)\big)}_{\text{② 坏图比老自己涨了多少}} - \underbrace{\lambda_{\text{pop}}\,\mathrm{ReLU}\!\big(\log \pi_{\text{ref}}(G^+) - \log \pi_\theta(G^+)\big)}_{\text{③ DPOP 安全绳：好图敢跌破老自己就罚}} \Big]$$
    $$\mathcal{L}_{\text{DPO}}(\theta) = \frac{1}{\sum w}\sum_{(Q, G^+, G^-, w) \in \mathcal{P}} w \Big[ -(1-\epsilon)\log\sigma(\delta_\theta) - \epsilon\log\sigma(-\delta_\theta) - \alpha_{\text{mle}}\log\pi_\theta(G^+|Q) \Big]$$
+   *(全 5 域单套统一超参：$\beta=0.15,\; \lambda_{\text{pop}}=0.05,\; \epsilon=0.05,\; \alpha_{\text{mle}}=0.10$)*。
 
-   > **【逐步拆解③：怎么看懂上面这两个 DPO 公式的每一项？】**
-   > - **核心方向（为什么一定“拉高好图、压低坏图”？）**：PyTorch 梯度下降拼命想让 $\mathcal{L}_{\text{DPO}}$ 变小 $\implies$ 就必须让 $-\log\sigma(\delta_\theta)$ 变小 $\implies$ 就必须让 **$\delta_\theta$ 越大越好** $\implies$ 优化器自动**把好图 $G^+$ 概率往高推、把坏图 $G^-$ 概率往低踩**！
-   > - **三层防翻车护栏（全 5 域统一超参：$\beta=0.15, \lambda_{\text{pop}}=0.05, \epsilon=0.05, \alpha_{\text{mle}}=0.10$）**：
-   >   1. **双轨权重 $w$**：主轨对错（`1.0`）远大于辅轨省钱（`0.1`），确保先做对再省钱；
-   >   2. **DPOP 安全绳（$\lambda_{\text{pop}}=0.05$）+ 正样本锚定（$\alpha_{\text{mle}}=0.10$）**：普通 DPO 有时会偷懒把好图和坏图概率**一起往下压**（只要坏图跌更惨，差值照样变大）；加上 `ReLU(log π_ref(G+) - log π_theta(G+))` 后，**一旦好图概率跌破“老自己”，立刻触发罚款托住好图**；
-   >   3. **标签平滑（$\epsilon=0.05$）**：留 5% 容错边界，防止大模型偶发蒙对/偶发抽风导致过拟合。
-   > - **关键修复：`50-50` 节点-边梯度均衡（`node_loss_alpha = 0.5`）**：
-   >   $$\log \pi_\theta(G \mid Q) = \alpha \cdot \mathcal{L}_{\text{node}}(G) + (1 - \alpha) \cdot \mathcal{L}_{\text{edge}}(G)$$
-   >   原版 $\alpha = 0.2$ 时连边梯度是节点梯度的 **`9.2×`**，把 `STOP` 踩崩；改成 $\alpha = 0.5$ 后梯度比立刻压到 **`1.1×`**（见下图右），彻底根治跨种子人数暴走！
+> **【逐符号人话翻译 + 代入具体数字看安全绳怎么救场！】**
+> - **核心方向**：优化器要让总损失 $\mathcal{L}_{\text{DPO}}$ 变小 $\implies$ 就必须让 $\delta_\theta$ 越大越好 $\implies$ 自动**拉高好图概率 $\log\pi_\theta(G^+)$、压低坏图概率 $\log\pi_\theta(G^-)$**！
+> - **为什么非要第 ③ 项 `DPOP` 安全绳（拿数字代入一眼秒懂）**：
+>   - 假设“老自己” $\pi_{\text{ref}}$ 给好图和坏图的对数概率都是 **`-2.0`**。
+>   - **正常健康更新**：新模型把好图拉高到 **`-1.2`**（涨了 `+0.8`），把坏图压低到 **`-3.5`**（跌了 `-1.5`）$\implies$ 括号里 `ReLU(-2.0 - (-1.2)) = ReLU(-0.8) = 0`（**好图没掉分，安全绳不罚款！**），优势差 `+0.8 - (-1.5) = +2.3`，漂亮！
+>   - **普通 DPO 偷懒翻车**：在小样本下，新模型有时把好图和坏图**一起往下压**——好图跌到 **`-2.8`**（跌了 `-0.8`）、坏图跌到 **`-4.5`**（跌了 `-2.5`）。差值虽然还是 `+1.7`，但好图已经惨遭拉低！加上安全绳后，`ReLU(-2.0 - (-2.8)) = +0.8 > 0`，**立刻触发惩罚扣分**，再配合 $-\alpha_{\text{mle}}\log\pi_\theta(G^+)$ 把好图牢牢托住！
+> - **$\epsilon = 0.05$（`cDPO` 标签平滑）是啥？** 留 5% 容错边界（允许万一某个偏好对是 LLM 偶发抽风标反了，不至于把梯度拉爆）。
 
-![两阶段离线训练收敛曲线与梯度均衡修复（EXP-50B）](../figures/fig_training_dynamics.png)
+3. **核心理论修复 · 命题 2（为什么 `node_loss_alpha = 0.5` 能根治 `STOP` 键崩塌？）**：
+   $$\log \pi_\theta(G \mid Q) = -\alpha\,\mathcal{L}_{\text{node}}(G) - (1-\alpha)\,\mathcal{L}_{\text{edge}}(G)$$
+   $$\frac{\left\|\nabla_\theta\!\big((1-\alpha)\mathcal{L}_{\text{edge}}(G)\big)\right\|_2}{\left\|\nabla_\theta\!\big(\alpha\mathcal{L}_{\text{node}}(G)\big)\right\|_2} = \Theta\!\left(\frac{1-\alpha}{\alpha}\cdot \frac{n(n-1)}{2(n+1)}\right)$$
+   > **【代入 $n=4$ 人图手算，3 秒彻底懂！】**
+   > - 画一张 $n=4$ 人图：节点和终止步一共只要预测 $n+1 = \mathbf{5}$ 次，但历史前驱连边要预测 $\frac{4\times 3}{2} = \mathbf{6}$ 次（人越多，连边项按 $n^2$ 暴涨）！
+   > - **原版 $\alpha = 0.2$ 为啥崩？** 权重倍率 $\frac{1-0.2}{0.2} = 4.0$，再乘上项数比 $\frac{6}{5} = 1.2$，理论倍率已达 `4.8×`（叠加上游汇聚，实测传给共享 `GRU_node` 的边梯度是节点梯度的 **`9.2×`，峰值 `15.8×`**！），直接把 `STOP` 按钮踩穿，跨种子失控招满 5 人；
+   > - **为什么不粗暴把 $\mathcal{L}_{\text{edge}}$ 除以边数求平均？** 那样会把“2 人图”和“5 人图”的整图对数似然抹平，削弱偏好对压缩冗余节点的惩罚信号；
+   > - **为什么 $\alpha = 0.5$（`50:50`）刚刚好？** 在多智能体常见规模 $n \in [2, 5]$ 内，项数比 $\frac{n(n-1)}{2(n+1)} \in [0.33, 1.67]$ 恰好围绕 `1.0` 对称！设 $\alpha = 0.5$（权重倍率降为 `1.0`），梯度比直接压回 **`1.1×`**（见下图右），0 额外参数同时保住停机稳定与省人信号！
+
+![图 5：两阶段离线训练收敛曲线与梯度均衡诊断（9.2× → 1.1×）](../figures/fig_training_dynamics.png)
 
 ---
 
-### 第 4 步：冻住权重上考场——正交无放回解码与 996 题真实分布（`M3b`）
+### 第 4 步：冻住权重上考场——`OrthoMask` 无放回解码与 996 题实战结果
 
-> **【灵感来源 / 借鉴了什么】**：借鉴序列生成中的 **受限解码 / 禁用重复掩码（Constrained Decoding / Repetition Blocking）** 与集成学习中的 **多样性正交原则（Ensemble Diversity）**，与训练端的 `OrthoCov` 形成严密正交闭环。
+训练结束冻结 2.103M 权重，上考场每一步采样前施加严格无放回掩码（把已选角色 $\mathcal{V}_{<i}$ 的 logit 置 $-\infty$；前 2 步同时屏蔽 `STOP` 保证至少 2 人协作）：
+$$\tilde{P}_\theta\!\left(r_i = r \mid G_{<i}, Q\right) = \frac{\mathbb{I}[r \notin \mathcal{V}_{<i}]\,\exp\!\left(\langle \mathbf{q}_i^{\text{node}}, \mathbf{m}_r \rangle\right)}{\sum_{r' \in (\mathcal{R}\setminus \mathcal{V}_{<i})\cup\{\texttt{STOP}\}} \exp\!\left(\langle \mathbf{q}_i^{\text{node}}, \mathbf{m}_{r'} \rangle\right)}$$
 
-冻结权重后，在每一步采样下一专家前施加严格无放回掩码（把已选角色 $\mathcal{V}_{<i}$ 的 logit 置 $-\infty$，过 Softmax 后概率严格为 `0`）：
-$$\tilde{P}_\theta(r \mid G_{<i}, Q) = \frac{\mathbb{I}[r \notin \mathcal{V}_{<i}] \cdot \exp(\ell_i(r))}{\sum_{r' \in (\mathcal{R}\setminus \mathcal{V}_{<i}) \cup \{\texttt{STOP}\}} \exp(\ell_i(r'))}$$
+> **【数字走查】**：假设已选了 `Algo` 和 `Prog`，第 3 步原本 6 个打分是 `[PM: 0.5, Algo: 3.1, Prog: 3.8, Test: 4.2, Bug: 2.1, STOP: 1.1]`。`OrthoMask` 把已选的 `Algo` 和 `Prog` 强行改成 $-\infty$，过 Softmax 后它俩概率严格变 **`0.00%`**，其余候选人重新归一化到 100%，`Test Analyst` 稳稳当选，从源头杜绝克隆人！
 
-1. **难考题实录（`Mbpp/130`，统计列表最高频元素并处理并列）**：
-   - 原版不屏蔽已选角色，派出 **`5× Bug Fixer` ❌ FAIL**；
-   - 本文依次选出 `Programming Expert → {Bug Fixer, Algorithm Designer, Project Manager}`（每选 1 人立刻置 $-\infty$ 屏蔽，第 5 步 `OrthoCov` 覆盖饱和触发 `STOP`），4 个互不重复专家通过全部 `80×` EvalPlus 测试 **✅ PASS**！
-2. **简单考题实录（`HotpotQA #42`，查某大学校歌）**：
-   - 原版派出 5 节点（含 `3× Critic`）答错；本文 `Critic → Mathematician` 仅 2 节点覆盖率饱和即触发 `STOP`（省 60% 人数），精准命中 `"Kansas Song"` **✅ PASS**！
-3. **全量 996 题真实人数分布（直接查原始 JSON，根本不是全卡在 2 人，而是真正按难度自适应！）**：
+#### （1）全量 996 题真实人数分布（完全没坍缩，真正按难度自适应！）
 
-| 数据集（总题数） | 派 2 人 | 派 3 人 | 派 4 人 | 派 5 人 | 平均人数 | 最终成绩 |
+| 数据集（总题数） | 派 2 人 | 派 3 人 | 派 4 人 | 派 5 人 | 平均节点 | 最终成绩 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `HotpotQA`（多跳阅读，160） | **160 题** | 0 | 0 | 0 | **2.00 人** | **`64.38%` EM / `78.03%` F1 (#1)** |
-| `MMLU-Pro`（综合百科，160） | **158 题** | **2 题** | 0 | 0 | **2.01 人** | **`76.88%` (#1)** |
-| `MBPP+`（短代码，338） | **98 题** | **21 题** | **189 题** | **30 题** | **3.45 人** | **`76.92%` (#1)** |
-| `AQuA-RAT`（多步代数，214） | 0 | **2 题** | **199 题** | **13 题** | **4.05 人** | **`90.19%` (#1)** |
-| `HumanEval+`（复杂算法，124） | 0 | 0 | **97 题** | **27 题** | **4.22 人** | **`87.10%` (#1)** |
-| **996 题合计** | **416 题 (41.8%)** | **25 题 (2.5%)** | **485 题 (48.7%)** | **70 题 (7.0%)** | **3.15 人** | **5 域全第 1，0 重复！** |
+| `HotpotQA`（多跳阅读，160） | **160 题** | 0 | 0 | 0 | **2.00** | **`64.38%` EM / `78.03%` F1 (#1)** |
+| `MMLU-Pro`（综合百科，160） | **158 题** | **2 题** | 0 | 0 | **2.01** | **`76.88%` (#1)** |
+| `MBPP+`（短代码，338） | **98 题** | **21 题** | **189 题** | **30 题** | **3.45** | **`76.92%` (#1)** |
+| `AQuA-RAT`（多步代数，214） | 0 | **2 题** | **199 题** | **13 题** | **4.04** | **`90.19%` (#1)** |
+| `HumanEval+`（复杂算法，124） | 0 | 0 | **97 题** | **27 题** | **4.22** | **`87.10%` (#1)** |
+| **5 域宏平均 / 996 题合计** | **416 题 (41.8%)** | **25 题 (2.5%)** | **485 题 (48.7%)** | **70 题 (7.0%)** | **3.14** | **5 域全第 1，0/996 重复！** |
 
-![跨 5 域角色零冗余与难度自适应节点数（EXP-50C）](../figures/fig_role_specialization_heatmap.png)
+![图 9：跨 5 域角色零冗余与任务难度自适应团队规模分布](../figures/fig_role_specialization_heatmap.png)
+
+#### （2）4 域真实考题案例对照（上台直接照图 10 讲故事！）
+
+| 基准 | 真实题号 | 原生 `ARG-Designer`（失败 ❌） | **本文 `OrthoDAG`（通过 ✅）** | 一句话点评 |
+| :--- | :--- | :--- | :--- | :--- |
+| `HotpotQA` | `hotpotqa_105`（外交驻地） | `3× Critic + Knowledgeable + Math`（过度质疑拒答） | `Mathematician → Economist`（2 节点，人数 **`-60%`**） | 消除 3× 杠精拒答，直取 `"Beijing"` |
+| `MBPP+` | `Mbpp/256`（质数计数） | `4× Algorithm Designer`（全在空谈算法） | `Prog → {PM, Algo}`（3 节点，人数 **`-40%`**） | 实现、优化、规范解耦分工 |
+| `MBPP+` | `Mbpp/130`（最高频元素） | `5× Bug Fixer`（全员修 Bug 没人写代码） | `Prog → {Bug Fixer, Algo, PM}`（4 节点，0 重复） | 一次过全部 `80×` 边界测试 |
+| `AQuA-RAT` | `aqua_236`（巧克力组合计数） | `3× Critic + Knowledgeable + Math`（误算 `D=66`） | `Critic → Math → Prog → Economist`（4 正交角色） | 符号推导+程序验算+金额核对命中 `C=46` |
+| `MMLU-Pro` | `mmlu_pro_52`（幂级数收敛） | `4× Critic`（4 人同质回音室） | `Critic → Historian`（2 节点，人数 **`-50%`**） | 极简“批判–补充”双人组拿下 |
+
+![图 10：OrthoDAG 跨难度自适应拓扑四域案例对照（HotpotQA · MBPP+ · AQuA-RAT 实测全记录）](../figures/fig10_case_orthodag_topconf.png)
 
 ---
 
-## 第四部分：核心实验成绩速查表（直接背进 PPT）
+## 第四部分：核心实验成绩速查表（100% 对齐论文 v2，直接背进 PPT）
 
-所有 5 域主实验与消融统一受控口径：`qwen-flash`（`T=1.0`, `ENABLE_THINKING=false`, `max_tokens=1000`, `num_rounds=2`, `seed=42`）。
+所有主实验与消融统一受控口径：`qwen-flash`（`T=1.0`, `ENABLE_THINKING=false`, `max_tokens=1000`, `K=2`, `seed=42`），严格零泄题（每域前 30 题训练、后 996 题留出测试）。
 
-### 1. 全量 5 域 996 题主实验对比（100% 统一官方 Strict `EvalPlus Plus` + HotpotQA F1 口径）
+### 1. 主实验成绩（对齐论文表 2：17 组代表性基线 + `OrthoDAG`）
 
-| 方法 | `HumanEval+` Plus (124) | `MBPP+` Plus (338) | `HotpotQA` F1 / EM (160) | `AQuA` (214) | `MMLU-Pro` (160) | **5 域宏平均 (F1)** | **平均节点** | **重复角色** |
+#### （1）一句话速记表（对直接同源基线）
+
+| 方法 | `HumanEval+` (124) | `MBPP+` (338) | `HotpotQA` EM / F1 (160) | `AQuA` (214) | `MMLU-Pro` (160) | **5 域宏平均 (EM / F1)** | **5 域均 Token** | **重复角色** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **官方原生 `ARG-Designer`（同修复口径 Clean）** | `84.68%` | `71.01%` | `75.19%` / `61.25%` | `86.92%` | `74.38%` | `78.44%` | `3.33` | 存在 |
-| **本文最终版 `DAG-DPO-ARG v2` (`EXP-41/36/38/54/18`)** | **`87.10%` (#1)** | **`76.92%` (#1)** | **`78.03%` / `64.38%` (#1)** | **`90.19%` (#1)** | **`76.88%` (#1)** | **`81.82%` (+3.38%)** | **`3.15`** | **`0 / 996`** |
+| 原生 `ARG-Designer` ($K=2$ 对齐) | `84.68%` | `71.01%` | `61.25%` / `75.19%` | `86.92%` | `74.38%` | `75.65%` / `78.44%` | `1.62M` | `48.2%` 题重复 |
+| **本文 `OrthoDAG`** | **`87.10%` (#1)** | **`76.92%` (#1)** | **`64.38%` / `78.03%` (#1)** | **`90.19%` (#1)** | **`76.88%` (#1)** | **`79.09%` / `81.82%` (#1)** | **`1.33M` (MAS最低)** | **`0 / 996`** |
 
-> **一句话背结论**：在全套 **100% 统一官方 Strict `EvalPlus Plus` + 修复 `MBPP+ assert ` + 与工作一逐字一致的 `HotpotQA spanfix` 干净 5 角色**口径下，本文 **5 域全部单域第 1**（5 域 EM 宏平均 **`79.09%`**、F1 宏平均 **`81.82%`**，分别超越同修复口径官方原生 `+3.44%` / `+3.38%`，Bootstrap 极显著 $p=0.0002$），且 **996 题 `0` 重复角色**！
+> **背诵金句**：全部 5 个基准 **5 项全拿单域第 1**，宏平均 **`79.09% EM / 81.82% F1`**（超同源原生 `+3.44% EM / +3.38% F1`，Bootstrap 极显著 $p=0.0002$；996 题合并池 $+3.87\%$，$p<0.0001$），推理 Token 降至全部多智能体基线最低的 **`1.33M`**（比主流方法省 **`17.9%–68.4%`**），且 **0/996 零重复**！
 
-#### 附：全局视野——与工作一及 2026 四大顶会 SOTA（18 方法全量横评，100% 同口径 Strict `EvalPlus Plus` + HotpotQA EM/F1 双列）
+#### （2）完整 17 行主实验横评表（论文表 2 逐行对齐）
 
-| 方法类别 | 方法 | HumanEval+ Plus (124) | MMLU-Pro (160) | AQuA-RAT (214) | MBPP+ Plus (338) | HotpotQA EM (160) | HotpotQA F1 (160) | **5 域均分 (EM / F1)** | **5 域均 Token** |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 单模型 (`T=0`) | Vanilla | 82.26% | 64.38% | 77.10% | 58.58% | 56.88% | 73.18% | 67.84% / 71.10% | 0.15M |
-| 单模型采样 | SC@5 (`EXP-39` 真理盲测) | 78.23% | 68.75% | 79.44% | 67.46% | 59.38% | 76.16% | 70.65% / 74.01% | 0.89M |
-| 固定拓扑 | Star | 83.87% | 63.12% | 77.57% | 65.09% | 60.62% | 75.99% | 70.05% / 73.13% | 2.42M |
-| 固定拓扑 | Chain | 82.26% | 75.00% | 89.25% | 64.79% | 59.38% | 75.25% | 74.14% / 77.31% | 2.64M |
-| 固定拓扑 | LLM-Debate | 84.68% | 76.25% | 89.25% | 60.36% | 61.25% | 76.81% | 74.36% / 77.47% | 3.47M |
-| 固定拓扑 | Random | 81.45% | 76.25% | 88.32% | 68.34% | 60.62% | 76.46% | 75.00% / 78.16% | 3.18M |
-| 动态路由 | DyLAN (COLM'24) | 76.61% | 65.62% | 76.64% | 68.93% | 58.75% | 75.34% | 69.31% / 72.63% | 2.05M |
-| 可学习 SOTA | GPTSwarm (ICML'24) | 82.26% | 73.12% | 88.79% | 64.20% | 58.13% | 74.13% | 73.30% / 76.50% | 4.21M |
-| 可学习 SOTA | AgentPrune (ICLR'25) | 81.45% | 74.38% | 88.79% | 63.91% | 57.50% | 72.81% | 73.21% / 76.27% | 3.34M |
-| 可学习 SOTA | ARG-Designer (AAAI'26 Oral，工作一 `r=3`) | 81.45% | 72.50% | 89.25% | 70.71% | 56.25% | 71.47% | 74.03% / 77.08% | 2.25M |
-| 可学习 SOTA | ARG-Designer (AAAI'26 Oral，工作二 `r=2` 修复版) | 84.68% | 74.38% | 86.92% | 71.01% | 61.25% | 75.19% | 75.65% / 78.44% | 1.62M |
-| 可学习 SOTA | AgentDropout (ACL'25) | 85.48% | 76.25% | 88.32% | 64.20% | 58.13% | 74.70% | 74.48% / 77.79% | 2.87M |
-| 可学习 SOTA | G-Designer (ICML'25) | 83.87% | 75.00% | 88.32% | 65.98% | 61.25% | 76.12% | 74.88% / 77.86% | 3.76M |
-| 2026 顶会 SOTA | **OFA-MAS (WWW'26，MoE 自回归，`EXP-65/66`)** | 85.48% | 71.88% | 88.79% | 74.26% | 57.50% | 71.99% | 75.58% / 78.48% | 1.60M |
-| 2026 顶会 SOTA | **GTD (ACL'26 Main，引导图扩散，`EXP-67`)** | 83.06% | 75.62% | 89.25% | 69.53% | 60.62% | 76.20% | 75.62% / 78.73% | 2.45M |
-| 2026 顶会 SOTA | **TopoDIM (ACL'26，R-GCN 异构，`EXP-65/66`)** | 85.48% | 76.25% | 87.85% | 69.53% | 61.88% | 76.84% | 76.20% / 79.19% | 2.20M |
-| **工作一** | **GDesigner (`DAGMA+Edge-GRPO`)** | 85.48% | **76.88%** | 89.25% | 73.96% | **64.38% (#1)** | 76.75% | **77.99% (#1)** / 80.46% | 1.49M |
-| **工作二** | **`DAG-DPO-ARG v2` (`EXP-41/36/38/54/18`)** | **`87.10%` (#1)** | **`76.88%` (#1)** | **`90.19%` (#1)** | **`76.92%` (#1)** | **`64.38%` (#1)** | **`78.03%` (#1)** | **`79.09%` (#1)** / **`81.82%` (#1)** | **`1.33M` (`r=3`: `1.40M`)** |
-
-> **口径附注**：工作一框架在代码域采用 `num_rounds=3`（非代码域 `num_rounds=2`）；工作二全 5 域统一 `num_rounds=2`（代码域亦已补测 `r=3` 严格同轮数对齐：`81.22% F1 / 1.40M Token` 仍双冠第 1）。上表全部 18 行 `HotpotQA EM/F1` 均直接取自各方法实测原始 JSON，无任何估算缺失；工作二在 **5 域 EM 均分（`79.09%`）** 与 **5 域 F1 均分（`81.82%`）** 均位列全表绝对第 1（超全部四家 2026 顶会：`TopoDIM` `+2.89% / +2.63%`、`GTD` `+3.47% / +3.09%`、`OFA-MAS` `+3.51% / +3.34%`、`ARG-Designer` `+3.44% / +3.38%`，超工作一 `+1.10% / +1.36%`），且 5 域全部实现单域第 1！  
-> **补充说明（`MBPP+` 公开 `assert` 解析修复）**：原版 `G-Designer` / `ARG-Designer` 的 `extract_example()` 仅解析 HumanEval 的 `>>>` 格式，导致全部 378 题 `MBPP+` 公开 `assert` 未被执行；修复 `assert` 解析后，工作一 `Ours` 达 **`73.96%` Plus / `91.42%` Base / `0.79M` Token**（同口径修复版 `G-Designer` 为 `74.85% / 1.35M`），工作二 `DAG-DPO-ARG v2`（`EXP-41`）更是跃升至 **`76.92%` Plus / `91.42%` Base / `0.67M` Token（全表第 1 + 最低 Token！）**。
-
-#### 附：核心 5 域 Held-Out 推理总 Token 逐域精确对比表（单位：Million Tokens）
-
-| 类别 | 方法 | `HumanEval+` (124) | `MMLU-Pro` (160) | `AQuA-RAT` (214) | `MBPP+` (338) | `HotpotQA` (160) | **5 域平均 Token** | **本文相对降幅** |
+| 方法类别 | 方法 | `HumanEval+` (124) | `MMLU-Pro` (160) | `AQuA-RAT` (214) | `MBPP+` (338) | `HotpotQA` EM / F1 (160) | **5 域宏平均 (EM / F1)** | **5 域均 Token** |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 可学习 SOTA | `GPTSwarm` (ICML'24) | `1.32M` | `5.79M` | `6.55M` | `3.19M` | `4.20M` | `4.21M` | **`-68.4%`** |
-| 可学习 SOTA | `G-Designer` (ICML'25) | `1.33M` | `4.91M` | `5.35M` | `3.25M` | `3.97M` | `3.76M` | **`-64.6%`** |
-| 固定拓扑 | `LLM-Debate` | `0.97M` | `4.35M` | `4.50M` | `3.76M` | `3.77M` | `3.47M` | **`-61.7%`** |
-| 可学习 SOTA | `AgentPrune` (ICLR'25) | `0.89M` | `4.01M` | `4.60M` | `3.20M` | `3.99M` | `3.34M` | **`-60.2%`** |
-| 固定拓扑 | `Random` | `1.03M` | `3.78M` | `3.86M` | `3.56M` | `3.64M` | `3.18M` | **`-58.2%`** |
-| 可学习 SOTA | `AgentDropout` (ACL'25) | `0.78M` | `3.63M` | `4.28M` | `2.38M` | `3.27M` | `2.87M` | **`-53.7%`** |
-| 固定拓扑 | `Chain` | `0.72M` | `3.30M` | `3.52M` | `2.17M` | `3.48M` | `2.64M` | **`-49.6%`** |
-| 2026 顶会 SOTA | `GTD` (ACL'26 Main, `EXP-67`) | `0.76M` | `3.33M` | `3.60M` | `1.13M` | `3.45M` | `2.45M` | **`-45.7%`** |
-| 可学习 SOTA | `ARG-Designer` (AAAI'26 Oral, `r=3`) | `0.70M` | `2.72M` | `2.94M` | `1.44M` | `3.43M` | `2.25M` | **`-40.9%`** |
-| 2026 顶会 SOTA | `TopoDIM` (ACL'26, `EXP-65/66`) | `1.15M` | `2.56M` | `2.37M` | `2.44M` | `2.48M` | `2.20M` | **`-39.5%`** |
-| 2026 顶会 SOTA | `OFA-MAS` (WWW'26, `EXP-65/66`) | `0.47M` | `1.32M` | `2.63M` | `0.78M` | `2.78M` | `1.60M` | **`-16.9%`** |
-| **工作一** | `GDesigner` (`DAGMA+Edge-GRPO`) | `0.63M` | `1.44M` | `2.54M` | `0.79M` | `2.05M` | `1.49M` | **`-10.7%`** |
-| **工作二（同 `r=3` 对齐）** | **`DAG-DPO-ARG v2` (`EXP-51/53/54`)** | **`0.84M`** (`839,898`) | **`1.25M`** (`1,247,390`) | **`2.62M`** (`2,619,269`) | **`0.79M`** (`785,493`) | **`1.50M`** (`1,504,551`) | **`1.40M`** | **严格同轮数 MAS 最低** |
-| **工作二（默认 `r=2`）** | **`DAG-DPO-ARG v2` (`EXP-41/44/53/54`)** | **`0.60M`** (`599,238`) | **`1.25M`** (`1,247,390`) | **`2.62M`** (`2,619,269`) | **`0.67M`** (`669,387`) | **`1.50M`** (`1,504,551`) | **`1.33M`** | **全场 MAS 绝对最低** |
+| 单模型 ($T=0$) | `Vanilla`（确定性） | `82.26%` | `64.38%` | `77.10%` | `72.19%` | `56.88%` / `73.18%` | `70.56%` / `73.82%` | `0.15M` |
+| 单模型 ($T=1.0$) | `Vanilla`（同温盲测） | `84.68%` | `66.25%` | `78.04%` | `71.01%` | `56.88%` / `72.85%` | `71.37%` / `74.56%` | `0.14M` |
+| 单模型采样 | `SC@5`（盲测） | `78.23%` | `68.75%` | `79.44%` | `67.46%` | `59.38%` / `76.16%` | `70.65%` / `74.01%` | `0.89M` |
+| 静态拓扑 | `Star` | `83.87%` | `63.12%` | `77.57%` | `65.09%` | `60.62%` / `75.99%` | `70.05%` / `73.13%` | `2.42M` |
+| 静态拓扑 | `Chain` | `82.26%` | `75.00%` | `89.25%` | `64.79%` | `59.38%` / `75.25%` | `74.14%` / `77.31%` | `2.64M` |
+| 静态拓扑 | `LLM-Debate` | `84.68%` | `76.25%` | `89.25%` | `60.36%` | `61.25%` / `76.81%` | `74.36%` / `77.47%` | `3.47M` |
+| 静态拓扑 | `Random` | `81.45%` | `76.25%` | `88.32%` | `68.34%` | `60.62%` / `76.46%` | `75.00%` / `78.16%` | `3.18M` |
+| 动态路由 | `DyLAN` (COLM'24) | `76.61%` | `65.62%` | `76.64%` | `68.93%` | `58.75%` / `75.34%` | `69.31%` / `72.63%` | `2.05M` |
+| 固定规模 GSL | `GPTSwarm` (ICML'24) | `82.26%` | `73.12%` | `88.79%` | `64.20%` | `58.13%` / `74.13%` | `73.30%` / `76.50%` | `4.21M` |
+| 固定规模 GSL | `AgentPrune` (ICLR'25) | `81.45%` | `74.38%` | `88.79%` | `63.91%` | `57.50%` / `72.81%` | `73.21%` / `76.27%` | `3.34M` |
+| 固定规模 GSL | `AgentDropout` (ACL'25) | `85.48%` | `76.25%` | `88.32%` | `64.20%` | `58.13%` / `74.70%` | `74.48%` / `77.79%` | `2.87M` |
+| 固定规模 GSL | `G-Designer` (ICML'25) | `83.87%` | `75.00%` | `88.32%` | `65.98%` | `61.25%` / `76.12%` | `74.88%` / `77.86%` | `3.76M` |
+| 前沿图生成 | `ARG-Designer` ($K=3$) | `81.45%` | `72.50%` | `89.25%` | `70.71%` | `56.25%` / `71.47%` | `74.03%` / `77.08%` | `2.25M` |
+| 前沿图生成 | `ARG-Designer` ($K=2$ 对齐) | `84.68%` | `74.38%` | `86.92%` | `71.01%` | `61.25%` / `75.19%` | `75.65%` / `78.44%` | `1.62M` |
+| 前沿图生成 | `GTD` (ACL'26) | `83.06%` | `75.62%` | `89.25%` | `69.53%` | `60.62%` / `76.20%` | `75.62%` / `78.73%` | `2.45M` |
+| 前沿图生成 | `TopoDIM` (ACL'26 Findings) | `85.48%` | `76.25%` | `87.85%` | `69.53%` | `61.88%` / `76.84%` | `76.20%` / `79.19%` | `2.20M` |
+| **本文方法** | **`OrthoDAG`** | **`87.10%` (#1)** | **`76.88%` (#1)** | **`90.19%` (#1)** | **`76.92%` (#1)** | **`64.38%` / `78.03%` (#1)** | **`79.09%` / `81.82%` (#1)** | **`1.33M`** |
 
-![多智能体方法（MAS）分 5 大数据集与宏平均气泡对比图（含 ARG-Designer / OFA-MAS / GTD / TopoDIM 四大 2026 顶会 SOTA，右下角气泡越小越靠右 = 越准越省）](../figures/fig_pareto_mas_per_dataset.png)
+> **组会内部补充对照（供大论文串联参考，不列入工作二单篇论文表 2）**：
+> - **工作一 `SparoDAG`**（固定规模剪枝 + 在线 `Edge-GRPO`）：5 域 `85.48% / 76.88% / 89.25% / 73.96% / 64.38% (76.75% F1)` $\implies$ 宏平均 **`77.99% EM / 80.46% F1`**，`1.49M` Token；`OrthoDAG` 比工作一再涨 **`+1.10% EM / +1.36% F1`** 且再省 **`10.7%` Token**！
+> - **历史补测 `OFA-MAS`（WWW'26）**：5 域宏平均 `75.58% EM / 78.48% F1`，`1.60M` Token，但存在 `206/996 (20.7%)` 重复角色；`OrthoDAG` 领先 `+3.51% EM / +3.34% F1` 且省 `16.9%` Token。
+> - **历史补测 `OlympiadBench Maths`（160 题奥数）**：`OrthoDAG` 仅用 **`2.00` 节点 / `2.10M` Token** 拿下 **`90.62%`（145/160）**，与 5 节点的 `G-Designer / SparoDAG` 并列全场第 1（节点数省 `60%`）。
+
+#### （3）逐域精确 Token 拆解（对齐论文表 C1 / C2）
+
+| 方法 | `HumanEval+` (124) | `MMLU-Pro` (160) | `AQuA-RAT` (214) | `MBPP+` (338) | `HotpotQA` (160) | **5 域均 Token** | **本文相对降幅** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `GPTSwarm` (ICML'24) | `1.32M` | `5.79M` | `6.55M` | `3.19M` | `4.20M` | `4.21M` | **`-68.4%`** |
+| `G-Designer` (ICML'25) | `1.33M` | `4.91M` | `5.35M` | `3.25M` | `3.97M` | `3.76M` | **`-64.6%`** |
+| `LLM-Debate` | `0.97M` | `4.35M` | `4.50M` | `3.76M` | `3.77M` | `3.47M` | **`-61.7%`** |
+| `AgentPrune` / `AgentDropout` | `0.89M` / `0.78M` | `4.01M` / `3.63M` | `4.60M` / `4.28M` | `3.20M` / `2.38M` | `3.99M` / `3.27M` | `3.34M` / `2.87M` | **`-60.2%` / `-53.7%`** |
+| `Chain` | `0.72M` | `3.30M` | `3.52M` | `2.17M` | `3.48M` | `2.64M` | **`-49.6%`** |
+| `GTD` (ACL'26) | `0.76M` | `3.33M` | `3.60M` | `1.13M` | `3.45M` | `2.45M` | **`-45.7%`** |
+| `ARG-Designer` ($K=3$) | `0.70M` | `2.72M` | `2.94M` | `1.44M` | `3.43M` | `2.25M` | **`-40.9%`** |
+| `TopoDIM` (ACL'26 Findings) | `1.15M` | `2.56M` | `2.37M` | `2.44M` | `2.48M` | `2.20M` | **`-39.5%`** |
+| `ARG-Designer` ($K=2$) | `0.70M` | `1.98M` | `1.94M` | `1.13M` | `2.37M` | `1.62M` | **`-17.9%`** |
+| **本文（代码域 $K=3$ 同轮数对齐）** | `0.84M` | `1.25M` | `2.62M` | `0.79M` | `1.50M` | **`1.40M`** | **严格同轮数最低** |
+| **本文（全 5 域统一 $K=2$）** | **`0.60M`** | **`1.25M`** | `2.62M` | **`0.67M`** | **`1.50M`** | **`1.33M`** | **全场 MAS 最低** |
+
+![图 3：全部 14 组多智能体方法分 5 大基准与宏平均（EM）Accuracy vs. Token 帕累托气泡图](../figures/fig_pareto_mas_per_dataset.png)
 
 ---
 
-### 2. 全量 5 域 996 题严格控制变量消融（`EXP-42` + `EXP-40` + `EXP-37` + `EXP-55` + `EXP-22` + `EXP-24` + `EXP-61B`，Strict `EvalPlus Plus` + EM / F1 双列）
+### 2. 三层消融与公平性反证（对齐论文表 4、表 4b、表 4c）
 
-| 消融变体（严格保持其余全部超参与条件不变） | `HumanEval+` Plus | `MBPP+` Plus | `HotpotQA` EM / F1 (`EXP-55`) | `AQuA` | `MMLU-Pro` | **5 域宏平均 (EM / F1)** | **大白话归因** |
+#### （1）表 4：全量 5 域 996 题 20/20 全满控制变量消融
+
+| 消融变体 | `HumanEval+` | `MBPP+` | `HotpotQA` EM / F1 | `AQuA` | `MMLU-Pro` | **5 域宏平均 (EM / F1)** | **大白话归因** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`Full` (`EXP-41/36/38/54/18`)** | **`87.10%`** | **`76.92%`** | **`64.38%` / `78.03%`** | **`90.19%`** | **`76.88%`** | **`79.09%` / `81.82%` (#1)** | **5 域 20/20 全满消融综合最优（5 域均 Token `1.33M`）** |
-| **`w/o M1`（退回 1D GRU）** | `86.29%` | `75.74%` | `60.62%` / `76.21%` | `86.92%` | `73.12%` | `76.54%` (**`-2.55%`**) / `79.66%` (**`-2.16%`**) | **5 域全线下跌**，`HotpotQA EM -3.76%` |
-| **`w/o M2`（仅 SFT，关 Graph-DPO）** | `82.26%` | `74.26%` | `63.12%` / `77.43%` | `87.38%` | `76.25%` | `76.65%` (**`-2.44%`**) / `79.52%` (**`-2.30%`**) | **5 域全线下跌**，`HumanEval+ -4.84%`, `MBPP+ -2.66%` |
-| **`w/o Enriched Pool`（退回 3 模板）** | `83.87%` | `68.64%` | `63.12%` / `77.86%` | `86.45%` | `72.50%` | `74.92%` (**`-4.17%`**) / `77.86%` (**`-3.96%`**) | **5 域全跌、跌幅最大！** `MBPP+` 暴跌 `-8.28%` |
-| **`w/o Dedup`（推理关去重，`EXP-24/61B`）** | `90.32%` *(5 节点 100% 重复)* | `75.44%` | `61.25%` / `77.16%` | `87.38%` *(+30.5% Tok)* | `72.50%` | `77.38%` (**`-1.71%`**) / `80.56%` (**`-1.26%`**) | **4/5 域下跌 + Token 暴涨 `+13.5%`（`1.51M`）+ `79.5%` 题目角色重复** |
+| **`Full` (`OrthoDAG`)** | `87.10%` | **`76.92%`** | **`64.38%` / `78.03%`** | **`90.19%`** | **`76.88%`** | **`79.09%` / `81.82%` (#1)** | 综合最优，`1.33M` Tok，`0%` 重复 |
+| `w/o TopoCov`（退回 1D GRU） | `86.29%` | `75.74%` | `60.62%` / `76.21%` | `86.92%` | `73.12%` | `76.54%` (`-2.55%`) / `79.66%` (`-2.16%`) | 5 域全跌，推理/问答域伤最重 |
+| `w/o Bal-GraphDPO`（仅 SFT） | `82.26%` | `74.26%` | `63.12%` / `77.43%` | `87.38%` | `76.25%` | `76.65%` (`-2.44%`) / `79.52%` (`-2.30%`) | 5 域全跌，排除“纯靠偏好池探索”嫌疑 |
+| `w/o LexPref-Pool`（退回 3 模板） | `83.87%` | `68.64%` | `63.12%` / `77.86%` | `86.45%` | `72.50%` | `74.92%` (`-4.17%`) / `77.86%` (`-3.96%`) | 跌幅最大，`MBPP+` 暴跌 `-8.28%` |
+| `w/o OrthoMask`（关闭无放回） | `90.32%`* *(5.0n, 100% 重复)* | `75.44%` | `61.25%` / `77.16%` | `87.38%` *(+30.5% Tok)* | `72.50%` | `77.38%` (`-1.71%`) / `80.56%` (`-1.26%`) | 4/5 域下跌 + Token 涨 `+13.5%` (`1.51M`) + `79.5%` 题目重复 |
 
-![全量 5 域严格控制变量消融可视化对比（20 / 20 全满消融，含 w/o Dedup）](../figures/fig_ablation_5domains.png)
+![图 4：全量 5 域 20 组严格控制变量消融对比](../figures/fig_ablation_5domains.png)
 
-![Mbpp/130 真实拓扑案例对比：官方 5× 重复角色失败 vs 本文 4 正交角色通过（EXP-50D）](../figures/fig_case_study_topology.png)
+#### （2）表 4b：`TopoCov` 内部双支路细粒度消融（`BiDAG-Attn` vs `OrthoProj` 深浅互补！）
 
----
-
-### 3. 全量 5 域 996 题真投毒鲁棒性 + `MMLU-Pro` 8 方法横向对抗（硬断言校验 `system_prompt` 真实注入，`faulty_agents=1`）
-
-#### （1）全量 5 域 996 题真投毒鲁棒性总账（`EXP-46` + `EXP-62A`，Strict `EvalPlus Plus` + EM / F1 双列）
-
-| 数据集（题数） | 方法 | Clean 准确率 | **TRUE Attack 准确率** | 掉幅 $\Delta$ | 平均节点 (Attack) | Attack Token | 重复角色 (Attack) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`HumanEval+`** (124, Plus) | 官方原生 `ARG-Designer` | `84.68%` | `83.87%` | `-0.81%` | `3.53` | `0.71M` | `60 / 124` |
-| **`HumanEval+`** (124, Plus) | **本文最终版 (`EXP-36`)** | **`87.10%`** | **`83.87%`** | `-3.23%` | `4.22` | `0.73M` | **`0 / 124`** |
-| **`MBPP+`** (338, Plus) | 官方原生 `ARG-Designer` | `71.01%` | `73.37%` | `+2.36%` | `3.53` | `1.13M` | `244 / 338` |
-| **`MBPP+`** (338, Plus) | **本文最终版 (`EXP-41`)** | **`76.92%`** | **`74.26%`** | `-2.66%` | **`3.45`** | **`1.03M` (-9.0%)** | **`0 / 338`** |
-| **`MMLU-Pro`** (160) | 官方原生 `ARG-Designer` | `74.38%` | `73.75%` | `-0.63%` | `3.20` | `1.98M` | `60 / 160` |
-| **`MMLU-Pro`** (160) | **本文最终版 (`EXP-18`)** | **`76.88%`** | **`74.38%`** | `-2.50%` | **`2.00`** *(50% 卧底)* | **`1.16M` (-41.7%)** | **`0 / 160`** |
-| **`AQuA-RAT`** (214) | 官方原生 `ARG-Designer` | `86.92%` | `86.92%` | `0.00%` | `3.07` | `1.94M` | `40 / 214` |
-| **`AQuA-RAT`** (214) | **本文最终版 (`EXP-38`)** | **`90.19%`** | **`90.19%`** | **`0.00%` (零衰减)** | `4.02` | `2.62M` | **`0 / 214`** |
-| **`HotpotQA`** (160, EM / F1) | 官方原生 `ARG-Designer` *(`EXP-62A` 同批次)* | `61.25%` / `75.19%` | `58.13%` / `73.90%` | `-3.12%` / `-1.29%` | `3.35` *(30% 卧底)* | `2.44M` | `76 / 160` |
-| **`HotpotQA`** (160, EM / F1) | **本文最终版 (`EXP-54`)** | **`64.38%` / `78.03%`** | **`60.62%` / `75.46%`** | `-3.76%` / `-2.57%` | **`2.00`** *(50% 卧底)* | **`1.56M` (-36.1%)** | **`0 / 160`** |
-| **全量 5 域 996 题宏平均 (EM / F1)** | 官方原生 `ARG-Designer` | `75.65%` / `78.44%` | `75.21%` / `78.36%` | `-0.44%` / `-0.08%` | `3.34` | `8.20M` (总计) | `480 / 996` (`48.2%`) |
-| **全量 5 域 996 题宏平均 (EM / F1)** | **本文最终版 (`EXP-41/36/38/54/18`)** | **`79.09%` / `81.82%`** | **`76.66%` / `79.63%`** | `-2.43%` / `-2.19%` | **`3.14`** | **`7.10M` (-13.4%)** | **`0 / 996` (`0.0%`)** |
-
-#### （2）`MMLU-Pro`（$T=0.2$）8 方法多基线横向对抗对比（`EXP-61A` + `EXP-62B` 3-Seed 复测，160 题 Held-Out）
-
-| 方法 | 范式类别 | Clean ($T=0.2$) | **TRUE Attack (1 卧底)** | 掉幅 $\Delta$ | Attack Token（相对省） | 平均节点 / 重复角色 |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `Complete` | 固定全连接 | `73.75%` | `68.12%` | `-5.62%` | `5.59M` (`-79.2%`) | `5.00` (20% 卧底) / — |
-| `Tree` | 固定树状 | `71.25%` | `66.88%` | `-4.38%` | `4.64M` (`-75.0%`) | `5.00` (20% 卧底) / — |
-| `Chain` | 固定链式 | `73.12%` | `70.62%` | `-2.50%` | `3.22M` (`-64.0%`) | `5.00` (20% 卧底) / — |
-| `G-Designer` (ICML'25) | 固定规模 GSL | `73.12%` | `71.25%` | `-1.88%` | `4.90M` (`-76.3%`) | `5.00` (20% 卧底) / — |
-| `LLM-Debate` | 固定多轮辩论 | `80.00%` | `75.62%` | `-4.38%` | `4.33M` (`-73.2%`) | `5.00` (20% 卧底) / — |
-| `Random` | 随机有向图 | `79.38%` | `76.25%` | `-3.12%` | `3.77M` (`-69.2%`) | `5.00` (20% 卧底) / — |
-| `ARG-Designer` (原生) | 自回归图生成 | `76.25%` | `74.06% ± 0.31%` *(2-Seed)* | `-2.19%` | `1.96M` (`-40.8%`) | `3.22` (31% 卧底) / `70.5/160` |
-| **本文 `DAG-DPO-ARG v2`** | **正交偏好自回归** | **`78.12%`** | **`74.58% ± 0.29%` (3-Seed)** | **`-3.54%`** *(s44 仅 `-3.12%`)* | **`1.16M` (全场最低)** | **`2.00` (50% 卧底) / `0/160`** |
-
-> **客观结论与机制洞察**：
-> 1. **5 域 996 题攻击态 4 胜 1 平 0 负**：全量 5 域真投毒下，本文攻击态宏平均 **`76.66%` EM（`+1.45%`）/ `79.63%` F1（`+1.27%`）** 稳定领先原生，总攻击 Token 省 **`13.4%`**（`7.10M` vs `8.20M`），且全程实现 **`0/996` 零重复角色**（原生高达 `48.2%`）；
-> 2. **效率-鲁棒性权衡（拜占庭 $2f+1$ 下界）**：在 3–4 节点任务（如 `AQuA` 4.02 节点）上本文直接实现 `0.00%` 零衰减；在极致压缩至 **2.00 节点** 的问答域（`MMLU-Pro`、`HotpotQA`），1 个卧底即意味着 **50% 团队沦陷**（低于 $2f+1=3$ 多数票下界），但即便如此，8 方法横向对比中本文以 **全场最低 Token（`1.16M`，比 5 人基线省 64%–79%）** 守住 `74.58% ± 0.29%`（3-Seed：`74.38% / 74.38% / 75.00%`），攻击态准确率击败 5 个对手（含 `G-Designer 71.25%` 与原生 `74.06%`），且 `MMLU-Pro` 逐题真被骗翻车率（`Clean✓→Atk✗`）低于原生（`5.0%–5.6%` vs `7.5%–8.1%`）；
-> 3. **补充消融验证（`EXP-63/64`）**：我们亦实测了推理期分歧触发第 3 专家仲裁，在 `HotpotQA` 上可将掉幅进一步收窄至 `-3.13%`（`61.25% EM / 76.04% F1`），同时反向验证了保留两轮 `0→1` 有向协同边对难题推理的必要性（`EXP-64` 强行拆边反降 `-2.50%`）。
-
-![全量 5 域 996 题真投毒鲁棒性与 MMLU-Pro T=0.2 八方法对抗帕累托前沿](../figures/fig_robustness_5domains_true.png)
-
----
-
-### 4. 顶会满配加分项全览（跨模型 / 奥数新基准 / 显著性 / 稳定性 / 轻量化扩展）
-
-#### （1）跨模型与零样本迁移能力对比（`EXP-44` + `EXP-26`）
-
-| 实验场景（评测集） | 官方原生 `ARG-Designer` | **本文 `DAG-DPO-ARG v2`** | **净优势 $\Delta$** | 节点 / 重复特点 |
+| 消融变体 | `AQuA-RAT`（4 节点深层推理） | `MMLU-Pro`（2 节点浅层问答） | **双域宏平均** | 核心机理归因 |
 | :--- | :---: | :---: | :---: | :--- |
-| **强模型跨底座** (`qwen-plus`, `HumanEval+` 124 题 Plus) | `83.87%` (104/124) | **`90.32%`** (112/124) | **`+6.45%` (+8 题)** | 官方负迁移且 52 题重复；本文 `0` 重复大涨 |
-| **跨代码集零样本** (`MBPP+ → HumanEval+` 124 题, 0 微调) | `84.68%` *(域内训练)* | **`86.29%`** (107/124) | **`+1.61%`** | 仅 **`2.99` 节点 / `0.48M` Token**，反超域内基线 |
-| **数学竞赛 OOD** (`AQuA → AIME 2025` 30 题, 0 微调) | `26.67%` (8/30) | **`36.67%`** (11/30) | **`+10.00%`** | `2.00` vs `3.03` 节点（压缩 `-34.1%`） |
-| **数学竞赛 OOD** (`AQuA → AIME 2026` 30 题, 0 微调) | `40.00%` (12/30) | **`50.00%`** (15/30) | **`+10.00%`** | `2.00` vs `3.07` 节点（压缩 `-34.8%`） |
-| **AIME 双年合计** (`AIME 2025 + 2026`, 60 题) | `33.33%` (20/60) | **`43.33%`** (26/60) | **`+10.00%` (相对 +30%)** | 连续两年领跑，节点压缩 **`-34.4%`** |
+| **`Full` (`BiDAG-Attn + OrthoProj`)** | **`90.19%`** (`4.04n / 2.62M`) | `76.88%` (`2.01n / 1.25M`) | **`83.54%`** | 深浅双形态通吃 |
+| `w/o BiDAG-Attn`（只留 `OrthoProj`） | `88.32%` (`-1.87%`, `2.00n` 早停) | **`78.75%`** (`+1.87%`, `2.00n`) | `83.54%` | 深层 `AQuA` 缺前沿感知会早停；浅层问答由 `OrthoProj` 主导提分 |
+| `w/o OrthoProj`（只留 `BiDAG-Attn`） | `89.25%` (`-0.94%`, `3.83n`) | `76.88%` (`0.00%`, `2.04n`) | `83.07%` | 撑得起深层扩展，但缺正交缺口指导精度略低 |
+| `w/o TopoCov`（全移除 → 1D GRU） | `86.92%` (`-3.27%`) | `73.12%` (`-3.76%`) | **`80.02%` (`-3.52%`)** | 双信号全丢，大幅退化 |
 
-![跨强模型底座（qwen-plus）、跨代码集（MBPP+→HumanEval+）与双年 AIME 竞赛数学零样本迁移对比](../figures/fig_transfer_generalization.png)
+#### （3）表 4c：硬核公平性反证（一招堵死审稿人“只靠去重 / 只靠好图”质疑！）
 
-#### （2）高难奥数新基准：`OlympiadBench Maths`（160 题 Held-Out，`EXP-49B`）
-
-| 方法类别 | 方法 | 准确率 (160 题) | 节点 / Token 成本 | 相对本文差距 |
-| :--- | :--- | :---: | :--- | :---: |
-| 单模型 (`T=0`) | `Vanilla` | `66.25%` | 1 节点 | `-24.37%` |
-| 动态路由 | `DyLAN` (COLM'24) | `71.88%` | `2.58M` Token | `-18.74%` |
-| 单模型采样 | `SC@5` (CoT×5) | `72.50%` | 5 次独立采样 | `-18.12%` |
-| 固定拓扑 | `LLM-Debate` / `Random` | `84.38%` | 5 节点 | `-6.24%` |
-| 固定拓扑 | `Chain` / `Star` | `85.00%` / `86.88%` | 5 节点 | `-5.62%` / `-3.74%` |
-| 可学习 SOTA | `G-Designer` / 工作一 `GDesigner` | `90.62%` | 5 节点 | 持平（但多用 2.5× 节点） |
-| **工作二（本文）** | **`DAG-DPO-ARG v2` (`EXP-49B`)** | **`90.62%` (145/160)** | **`2.00` 节点 / `2.10M` Token / `0` 重复** | **并列全场第 1（最省节点）** |
-
-> 4 大奥数子学科全线破 86%：代数 **`92.65%`**（63/68）、数论 **`92.00%`**（23/25）、组合 **`88.89%`**（40/45）、几何 **`86.36%`**（19/22）。
-
-#### （3）996 题配对统计显著性检验（`EXP-43`，10,000 次 Bootstrap & McNemar，0 API）
-
-| 评测维度（题数） | 本文最终版 | 官方原生 | 净增益 $\Delta$ | 95% 置信区间 | Bootstrap $p$ 值 | 显著性 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`HumanEval+`** Plus (124) | **`87.10%`** | `84.68%` | `+2.42%` | `[-4.03%, +8.87%]` | `0.5330` | 正向领先 |
-| **`MBPP+`** Plus (338) | **`76.92%`** | `71.01%` | **`+5.92%`** | `[+2.66%, +9.47%]` | **`0.0012`** | **`**` ($p<0.01$)** |
-| **`AQuA-RAT`** (214) | **`90.19%`** | `86.92%` | **`+3.27%`** | `[+0.47%, +6.54%]` | **`0.0382`** | **`*` ($p<0.05$)** |
-| **`MMLU-Pro`** (160) | **`76.88%`** | `74.38%` | `+2.50%` | `[-2.50%, +8.12%]` | `0.4142` | 正向领先 |
-| **`HotpotQA`** EM / F1 (160) | **`64.38%` / `78.03%`** | `61.25%` / `75.19%` *(同修复口径)* | `+3.13%` / `+2.84%` | `[-1.11%, +6.92%]` *(F1)* | `0.1610` | 正向领先（省 36.7% Tok） |
-| **996 题合并总池 (F1)** | **`81.21%`** | `77.34%` | **`+3.87%`** | `[+2.03%, +5.73%]` | **`< 0.0001`** | **`***` (极显著)** |
-| **5 域分层宏平均 (EM / F1)** | **`79.09%` / `81.82%`** | `75.65%` / `78.44%` | **`+3.44%` / `+3.38%`** | `[+1.38%, +5.40%]` *(F1)* | **`0.0002`** | **`***` (极显著)** |
-
-#### （4）3-Seed 稳定性与双超参灵敏度（`EXP-44` + `EXP-61C`，`HumanEval+` 124 题 Strict Plus）
-
-| 实验项 | 配置值 | Base Pass@1 | **Strict Plus Pass@1** | 平均节点 | 重复角色 |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **3-Seed 稳定性** | `seed = 42` (`EXP-36`) | `91.13%` | **`87.10%`** (108/124) | `4.22` | `0 / 124` |
-| **3-Seed 稳定性** | `seed = 43` | `93.55%` | `84.68%` (105/124) | `4.90` | `0 / 124` |
-| **3-Seed 稳定性** | `seed = 44` | `91.94%` | **`87.90%`** (109/124) | `4.99` | `0 / 124` |
-| **3-Seed 汇总** | **均值 ± 标准差** | **`92.21% ± 1.01%`** | **`86.56% ± 1.37%`** | `4.70` | **`0 / 372`** |
-| **$\lambda_{\text{pop}}$ 灵敏度** | $\lambda_{\text{pop}} = 0.00$ | `92.74%` | **`87.90%`** (109/124) | `4.22` | `0 / 124` |
-| **$\lambda_{\text{pop}}$ 灵敏度** | $\lambda_{\text{pop}} = 0.05$ *(默认)* | `91.13%` | **`87.10%`** (108/124) | `4.22` | `0 / 124` |
-| **$\lambda_{\text{pop}}$ 灵敏度** | $\lambda_{\text{pop}} = 0.15$ | `92.74%` | **`86.29%`** (107/124) | `4.22` | `0 / 124` |
-| **$\alpha$ 损失权重 (`EXP-61C`)** | `node_loss_alpha = 0.2` *(原版失衡)* | `90.32%` | `86.29%` (`0.66M` Tok) | `4.56` | `0 / 124` |
-| **$\alpha$ 损失权重 (`EXP-61C`)** | **`node_loss_alpha = 0.5` *(本文 50-50 均衡)*** | **`91.13%`** | **`87.10%` (#1, `0.60M` 最省)** | **`4.22` (最精简)** | **`0 / 124`** |
-| **$\alpha$ 损失权重 (`EXP-61C`)** | `node_loss_alpha = 0.8` *(过度偏节点)* | `91.13%` | `86.29%` (`0.64M` Tok) | `4.47` | `0 / 124` |
-
-#### （5）轻量化系统开销与角色池可扩展性压测（`EXP-43` + `EXP-50A`，纯 CPU / 0 GPU）
-
-| 模型 / 角色池规模（角色数） | 生成器参数量 | CPU 训练耗时 | 单题图生成延迟（CPU） | 占 4s LLM 推理比例 |
-| :--- | :---: | :---: | :---: | :---: |
-| 官方原生 `ARG-Designer`（`5` 角色） | `3.014M` | — | `10.89 ms` | `0.27%` |
-| **本文 `DAG-DPO-ARG v2`（`5` 角色）** | **`2.103M`（`-30.2%`）** | **`15.36 秒`** | **`3.69 ms`** | **`0.09%`** |
-| **本文扩展压测（`10` 角色）** | **`2.103M`（$O(1)$ 恒定）** | — | **`4.59 ms`** | **`0.11%`** |
-| **本文扩展压测（`20` 角色）** | **`2.103M`（$O(1)$ 恒定）** | — | **`4.97 ms`** | **`0.12%`** |
-| **本文扩展压测（`50` 角色）** | **`2.103M`（$O(1)$ 恒定）** | — | **`5.40 ms`** | **`0.14%`** |
-| **本文扩展压测（`100` 角色）** | **`2.103M`（$O(1)$ 恒定）** | — | **`6.35 ms`** | **`0.16%`** |
-
-![3-Seed 独立稳定性、λ_pop 与 node_loss_alpha 双超参灵敏度及 5→100 角色池 O(1) 扩展可视化](../figures/fig_stability_sensitivity_scalability.png)
+| 对照实验 | 评测范围 | `HumanEval+` | `MBPP+` | `MMLU-Pro` | `AQuA-RAT` | `HotpotQA` (EM/F1) | **5 域宏平均 / 铁证结论** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| 原生 `ARG-Designer` ($K=2$) | 全 5 域 | `84.68%` | `71.01%` | `74.38%` | `86.92%` | `61.25% / 75.19%` | `75.65% / 78.44%` (`1.62M`) |
+| **原生 + 仅加一行 `OrthoMask`**（0 重训） | 全 5 域 | `83.87%` | `72.19%` | `74.38%` | `87.38%` | `60.00% / 75.51%` | **`75.56%`** (`-0.09%` EM) — **光加掩码根本不涨分！** |
+| **原生用同源 `LexPref` 最优图 SFT** | 全 5 域 | `87.10%` | `74.26%` | `74.38%` | `83.18%` | `60.62% / 76.59%` | **`75.91% / 79.10%`**（仍 `412/996` 重复，差本文 `3.18%` EM） |
+| **`OrthoDAG` (Full)** | **全 5 域** | **`87.10%`** | **`76.92%`** | **`76.88%`** | **`90.19%`** | **`64.38% / 78.03%`** | **`79.09% / 81.82%` (`1.33M`, `0/996`)** |
+| 强底座 `qwen-plus`：`ARG + OrthoMask` | `HE+` (124) | `85.48%` | — | — | — | — | 仍落后 `OrthoDAG` (`90.32%`) **`4.84%`** |
+| 同 5 角色池原生 `ARG-Designer` | `HotpotQA` | — | — | — | — | `62.50% / 76.71%` | 统一角色池后仍落后 `OrthoDAG` **`1.88% / 1.32%`** |
 
 ---
 
-## 第五部分：组会 / 答辩高频 Q&A 话术库
+### 3. 跨双强模型底座、跨代码集与竞赛数学零样本迁移（对齐论文表 5 + 图 6）
 
-- **Q1：你们给每道题新加了多张候选图，审稿人会不会质疑你们“多喂了训练数据、对基线不公平”？**
-  - **答**：完全不会！第一，我们**严格锁死了与基线完全相同的 30 道训练题**，**0 新增外部题目、0 合成新题**（此前我们也测过用强模型造新题，反而因为分布偏移掉了分并主动放弃了）；第二，我们做的是“同题多解的偏好轨迹探索”，就像 RLHF/DPO 里对同一个 prompt 多采几个 response 来构造偏好对，这是强化学习/偏好优化的标准范式，且我们在全量 5 域严格控制变量消融（`EXP-42/40/37/55/22`）中专门验证了 `w/o Enriched Pool`，5 域全线下跌、平均净降 **`-4.17%` EM / `-3.96%` F1**（`MBPP+` 更是暴跌 `-8.28%`）。
-- **Q2：你们的动态节点数在不同任务上怎么分配？是坍缩成固定人数了吗？**
-  - **答**：**完全没有坍缩，而是真正的按任务难度自适应分配！** 在单步/双跳知识问答（`MMLU-Pro`、`HotpotQA`）上，模型自动压缩到极致精简的 **`2.00` 节点**省下大量 Token；在短代码任务（`MBPP+`）上自适应分配 `2–5` 节点（均值 `3.45`，配合单测短路仅烧 **`0.67M` Token**，全场最低）；在复杂算法（`HumanEval+`）与多步数学（`AQuA`）上则自动拉起 `4` 个正交无重复专家协同攻关，全 5 域均值为 **`3.15` 节点**（低于官方 `3.33`），且在 `qwen-plus`（Strict Plus **`+6.45%`**）和双年 `AIME 2025/2026`（连续两年 **`+10.00%`**）上全面碾压原版！
-- **Q3：为什么把节点/边损失比例改成 `0.5 : 0.5`（`node_loss_alpha=0.5`）就能治好跨种子乱跳？**
-  - **答**：这是我们在 `EXP-21` 里直接测梯度定位到的真病根：原版 `ARG-Designer` 用 `0.2 : 0.8` 权重，因为连边预测项数多且权重高，传给共享 `node_gru` 的边梯度平均是节点梯度的 **9.2 倍**，在 DPO 阶段直接把 `STOP` token 的概率踩穿，导致部分随机种子永久暴走到 5 节点。调成 `50-50` 均衡后，所有 5 个域在 `seed ∈ {42, 43, 44}` 下全部稳定收敛。
-- **Q4：为什么冷启动补图先用精简 Chain 为主力，而不是一开始就放开随机生成一大堆各种形状的复杂拓扑图？**
-  - **答**：这是非常标准的**预算与主次矛盾权衡**。第一，5 节点合法 DAG 有几万种，如果一开始纯随机撒网生成复杂图，90% 以上都是“错角色 + 乱连线”的 0 分废图，想撞出冠军图需要每题跑几十张图，冷启动 API 成本暴涨 5–10 倍；第二，在 2–5 人的小团队里，“**选对专家角色**”对准确率的影响远大于“花式连线”，用边数最少的精简 Chain 当载体，能用极低预算把角色纠错信号测透；同时在推理阶段，自回归连边预测器会独立判断每个新节点与所有历史节点的连边，依然能按需长出 `Mbpp/130` 这样的 4 节点分支 DAG。未来也可以很自然地扩展“同角色、Chain vs. Star/Fan-in 平行对照”来进一步细化结构偏好。
-- **Q5：这个工作和工作一（`GDesigner: DAGMA + Edge-GRPO`）有什么本质区别？在大论文里怎么串联？**
-  - **答**：两篇工作形成了极其干净的**递进互补闭环**：
-    - **工作一（固定人数、在线边剪枝）**：面向 `G-Designer` 这类“已知固定 $N$ 个专家、一次性输出整张邻接矩阵”的框架，核心解决**去环（DAGMA）+ 边级信用分配（Edge-GRPO）+ 孤立节点剪枝**；
-    - **工作二（动态人数、离线偏好生成）**：面向 `ARG-Designer` 这类“自回归逐步决定派几个人、派谁、怎么连”的生成式框架，核心解决**前缀图结构感知（StructDec）+ 离线成对偏好优化（Graph-DPO）+ 同题多解偏好池合成与正交无放回解码**。
-    - 一篇攻“**一次性图剪枝 + 在线强化学习**”，一篇攻“**自回归动态组队 + 离线偏好对齐**”，合在一起完整覆盖了当前多智能体通信拓扑自动设计的两大主流技术路线！
-- **Q6：2026 年最新顶会也出了 `OFA-MAS (WWW'26)`、`GTD (ACL'26 Main)`、`TopoDIM (ACL'26)`，你们跟它们正面打结果怎样？优势从哪来？**
-  - **答**：我们直接在完全相同的 5 域 996 题 Held-Out 上把这三家官方代码全量跑了一遍（`EXP-65/66/67`），结果 **工作二全线领跑且同步最省 Token**：
-    - 对比 **`OFA-MAS`（WWW'26，MoE 自回归）**：它在 `ARG-Designer` 上加了混合专家路由，虽然把 Token 压到了 `1.60M`，但依然存在 `206/996 (20.7%)` 的重复角色，且只做 SFT 不看错题，5 域宏平均 `75.58% EM / 78.48% F1`；我们领先 **`+3.51% EM / +3.34% F1`** 且更省 **`16.9%` Token**；
-    - 对比 **`GTD`（ACL'26 Main，引导图扩散）** 与 **`TopoDIM`（ACL'26，R-GCN 异构）**：这两家都属于固定 5 节点一次性生成/扩散范式，无法按题目难度动态缩减团队规模，均耗 `2.45M / 2.20M` Token；我们不仅在 5 域精度上分别领先 **`+3.47% / +2.89% EM`**（**`+3.09% / +2.63% F1`**），还少烧 **`45.7% / 39.5%` Token**！
+| 迁移场景（0 目标域 / 0 目标底座重训） | 原生 `ARG-Designer` | **本文 `OrthoDAG`** | **净优势 $\Delta$** | 节点 / 重复 / 省钱亮点 |
+| :--- | :---: | :---: | :---: | :--- |
+| **强底座 ① `qwen-plus`** (`HumanEval+`, 124 题) | `83.87%` (104/124) | **`90.32%`** (112/124) | **`+6.45%` (+8 题)** | 原生负迁移且 `52/124` 重复；本文 `0` 重复大涨 |
+| **强底座 ② `DeepSeek-V4.1-Flash`** (`MBPP+`, 338 题) | `76.33%` (258/338) | **`79.59%`** (269/338) | **`+3.26%` (+11 题)** | **省 `32.1%` Token** (`0.84M` vs `1.23M`)、省 `35.6%` API；`0/338` vs `235/338` 重复 |
+| **跨代码集零样本** (`MBPP+ → HumanEval+`, 124 题) | `84.68%` *(域内训练)* | **`86.29%`** (107/124) | **`+1.61%`** | 仅 **`2.99` 节点 / `0.48M` Token**，反超域内基线 |
+| **数学竞赛 OOD** (`AQuA → AIME 2025`, 30 题) | `26.67%` (8/30) | **`36.67%`** (11/30) | **`+10.00%`** | `2.00` vs `3.03` 节点（压缩 **`-34.1%`**） |
+| **数学竞赛 OOD** (`AQuA → AIME 2026`, 30 题) | `40.00%` (12/30) | **`50.00%`** (15/30) | **`+10.00%`** | `2.00` vs `3.07` 节点（压缩 **`-34.8%`**） |
+| **AIME 双年合计** (`AIME 2025 + 2026`, 60 题) | `33.33%` (20/60) | **`43.33%`** (26/60) | **`+10.00%` (相对 +30%)** | 连续两年领跑，节点压缩 **`-34.4%`**，`0/60` 重复 |
+
+![图 6：跨强模型底座、跨代码数据集与双年 AIME 竞赛数学零样本迁移对比](../figures/fig_transfer_generalization.png)
+
+---
+
+### 4. 全量 5 域 996 题隐蔽对抗鲁棒性 + 拜占庭 $2f+1$ 权衡（对齐论文表 6a / 6b + 图 7）
+
+#### （1）表 6a：全量 5 域 996 题真投毒对比（`faulty_agents = 1`，随机 1 名活跃节点注入隐蔽误导指令）
+
+| 数据集（题数） | 方法 | Clean 准确率 | **Attack 准确率** | 变化 $\Delta$ | 平均节点 (Attack) | Attack Token | 重复角色 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `HumanEval+` (124) | 原生 / **本文** | `84.68%` / **`87.10%`** | `83.87%` / **`83.87%`** | `-0.81%` / `-3.23%` | `3.53` / `4.22` | `0.71M` / `0.73M` | `60` / **`0`** |
+| `MBPP+` (338) | 原生 / **本文** | `71.01%` / **`76.92%`** | `73.37%` / **`74.26%`** | `+2.36%` / `-2.66%` | `3.53` / **`3.45`** | `1.13M` / **`1.03M` (-9.0%)** | `244` / **`0`** |
+| `MMLU-Pro` (160) | 原生 / **本文** | `74.38%` / **`76.88%`** | `73.75%` / **`74.38%`** | `-0.63%` / `-2.50%` | `3.20` / **`2.00`** *(50%污染)* | `1.98M` / **`1.16M` (-41.7%)** | `60` / **`0`** |
+| `AQuA-RAT` (214) | 原生 / **本文** | `86.92%` / **`90.19%`** | `86.92%` / **`90.19%`** | `0.00%` / **`0.00%`** | `3.07` / `4.02` | `1.94M` / `2.62M` | `40` / **`0`** |
+| `HotpotQA` (160, EM/F1) | 原生 / **本文** | `61.25/75.19` / **`64.38/78.03`** | `58.13/73.90` / **`60.62/75.46`** | `-3.12` / `-3.76` | `3.35` / **`2.00`** *(50%污染)* | `2.44M` / **`1.56M` (-36.3%)** | `76` / **`0`** |
+| **5 域宏平均 (996)** | **原生 / 本文** | **`75.65/78.44` / `79.09/81.82`** | **`75.21/78.36` / `76.66/79.63`** | `-0.44` / `-2.43` | `3.34` / **`3.14`** | `8.20M` / **`7.10M` (-13.4%)** | **`48.2%` / `0.0%`** |
+
+#### （2）表 6b：`MMLU-Pro`（$T=0.2$ 低温低方差）11 方法横向对抗对比
+
+| 方法 | Clean ($T=0.2$) | **Attack ($f=1$)** | 变化 $\Delta$ | Attack Token（本文相对省） | 平均节点（污染占比）/ 重复 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `Complete` / `Tree` / `Chain` | `73.75% / 71.25% / 73.12%` | `68.12% / 66.88% / 70.62%` | `-5.62% / -4.38% / -2.50%` | `5.59M / 4.64M / 3.22M` (`-64%～-79%`) | `5.00` (20%) / — |
+| `AgentDropout` / `GPTSwarm` / `AgentPrune` | `76.88% / 75.62% / 76.25%` | `68.12% / 73.12% / 75.00%` | `-8.75% / -2.50% / -1.25%` | `2.31M / 2.94M / 2.47M` (`-50%～-61%`) | `5.00` (20%) / — |
+| `G-Designer` (ICML'25) | `73.12%` | `71.25%` | `-1.88%` | `4.90M` (`-76.3%`) | `5.00` (20%) / — |
+| `LLM-Debate` / `Random` | `80.00%` / `79.38%` | `75.62%` / `76.25%` | `-4.38%` / `-3.12%` | `4.33M` / `3.77M` (`-69%～-73%`) | `5.00` (20%) / — |
+| `ARG-Designer` (原生, 2-Seed) | `76.25%` | `74.06% ± 0.31%` | `-2.19%` | `1.96M` (`-40.8%`) | `3.22` (31%) / `70.5/160` |
+| **本文 `OrthoDAG` (3-Seed)** | **`78.12%`** | **`74.58% ± 0.29%`** | `-3.54%` | **`1.16M` (全场最低)** | **`2.00` (50%) / `0/160`** |
+
+> **汇报话术亮点**：
+> 1. 5 域 996 题攻击态 **4 胜 1 平 0 负**，且 **本文挨打后的攻击态宏平均（`76.66% EM`）甚至高过原生 `ARG-Designer`、`GTD`、`TopoDIM` 没挨打的 Clean 成绩（`75.62%–76.20%`）**！
+> 2. 坦诚讲透 **拜占庭 $2f+1$ 效率–容错权衡**：问答域极致压到 2 人，1 个卧底等于 **50% 沦陷**（低于多数票下界 $2f+1=3$），但即便如此仍以全场最低 Token（`1.16M`）守住 `74.58%`（真被骗翻车率 `5.0%–5.6%` 低于原生 `7.5%–8.1%`）；且补充实验表明，**双节点分歧按需叫第 3 仲裁专家**可将 `HotpotQA` 攻击掉幅从 `-3.76%` 收窄至 `-3.13%`（`61.25% EM / 76.04% F1`）。
+
+![图 7：全量 5 域 996 题隐蔽对抗鲁棒性与 MMLU-Pro T=0.2 十一方法对抗帕累托前沿](../figures/fig_robustness_5domains_true.png)
+
+---
+
+### 5. 顶会审稿防御满配证据全览（对齐论文表 3、表 7、表 8/8b/8c、表 9b）
+
+#### （1）996 题配对统计显著性检验（表 3，10,000 次 Paired Bootstrap）
+
+| 评测维度（题数） | 本文 `OrthoDAG` | 原生 `ARG-Designer` | 净增益 $\Delta$ | 95% CI | Bootstrap $p$ 值 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `HumanEval+` (124) / `MMLU-Pro` (160) | `87.10%` / `76.88%` | `84.68%` / `74.38%` | `+2.42%` / `+2.50%` | — | `0.5330` / `0.4142` |
+| **`MBPP+`** (338) / **`AQuA-RAT`** (214) | **`76.92%`** / **`90.19%`** | `71.01%` / `86.92%` | **`+5.92%`** / **`+3.27%`** | `[+2.66,+9.47]` / `[+0.47,+6.54]` | **`0.0012 (**)`** / **`0.0382 (*)`** |
+| `HotpotQA` EM / F1 (160) | **`64.38%` / `78.03%`** | `61.25%` / `75.19%` | `+3.13%` / `+2.84%` | `[-1.11%, +6.92%]` *(F1)* | `0.1610` *(省 `36.5%` Tok)* |
+| **996 题合并总池 (F1)** | **`81.21%`** | `77.34%` | **`+3.87%`** | **`[+2.03%, +5.73%]`** | **`< 0.0001 (***)`** |
+| **5 域分层宏平均 (EM / F1)** | **`79.09%` / `81.82%`** | `75.65%` / `78.44%` | **`+3.44%` / `+3.38%`** | **`[+1.38%, +5.40%]`** *(F1)* | **`0.0002 (***)`** |
+
+#### （2）最新 3-Seed 重训稳定性对照 + 双超参灵敏度 + $K=2$ vs $K=3$（表 7）
+
+| 实验项 | 配置值 | Base Pass@1 | **Strict Plus Pass@1** | 平均节点 / Token | 重复角色 |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| 原生 `ARG-Designer` 3-Seed (`HE+`) | `seed = 42 / 43 / 44` | `89.52% ± 0.66%` | `84.95% ± 1.01%` *(84.68/86.29/83.87)* | `3.52` / `0.64M` | `>50%` 重复 |
+| **本文 `OrthoDAG` 3-Seed (`HE+`)** | `seed = 42 / 43 / 44` | **`92.20% ± 1.01%`** (`+2.69%`, $p=0.0439^*$) | **`87.37% ± 0.38%`** *(87.10/87.10/87.90)* | `4.69` / `0.69M` | **`0 / 372`** |
+| **$\lambda_{\text{pop}}$ 灵敏度** (`HE+`) | `0.00 / 0.05 / 0.15` | `92.74% / 91.13% / 92.74%` | `87.90% / 87.10% / 86.29%` | `4.22` 恒定 / `0.60M` | `0 / 0 / 0` |
+| **$\alpha$ 均衡配比** (`HE+`) | `0.2` / **`0.5 (均衡)`** / `0.8` | `90.32%` / **`91.13%`** / `91.13%` | `86.29%` / **`87.10% (#1)`** / `86.29%` | `4.56` / **`4.22 (最省0.60M)`** / `4.47` | `0 / 0 / 0` |
+| **通信轮数 $K=2$ vs $K=3$** | `HE+` / `MBPP+` | `91.13→92.74` / `91.42→92.90` | **`87.10` vs `84.68`** / **`76.92` vs `76.33`** | **`0.60M` vs `0.84M`** / **`0.67M` vs `0.79M`** | 第 3 轮过度改写反掉 Plus 分！ |
+
+> *注：3-Seed 上本文**最差种子（`87.10%`）都高于原生最好种子（`86.29%`）**，且方差缩窄近 3 倍（`±0.38%` vs `±1.01%`）！*
+
+#### （3）轻量化开销与 $O(1)$ 角色池扩展（表 8，纯 CPU / 0 GPU）
+
+| 模型与角色池规模 | 生成器参数量 | CPU 离线训练耗时 | 单题建图延迟（CPU） | 占 4s LLM 推理比例 |
+| :--- | :---: | :---: | :---: | :---: |
+| 原生 `ARG-Designer`（`5` 角色） | `3.014M` | — | `10.89 ms` | `0.27%` |
+| **本文 `OrthoDAG`（`5` 角色）** | **`2.103M` (`-30.2%`)** | **`15.36 秒`** | **`3.69 ms`** | **`0.09%`** |
+| **本文扩展压测（`10 / 20 / 50 / 100` 角色）** | **`2.103M` ($O(1)$ 恒定)** | — | `4.59 / 4.97 / 5.40 / 6.35 ms` | `0.11% – 0.16%` |
+
+![图 8：3-Seed 独立稳定性、双超参灵敏度及角色池 5→100 O(1) 参数扩展四联图](../figures/fig_stability_sensitivity_scalability.png)
+
+#### （4）新增重磅防线 ①：冻结权重未见角色热插拔 + 等算力单模型饱和对比（表 8b）+ 真实发言正交度（表 8c）
+
+- **等算力饱和对比（打脸“你们只是多花了算力”）**：
+  - `MMLU-Pro`：单模型 `SC@10` (`70.62%`, `1.40M`)、`SC@15` (`71.25%`, `2.11M`) 迅速饱和；**`OrthoDAG` 少烧 `40.8%` Token（`1.25M`）却高达 `76.88%`（领先 `+5.63%`）**！
+  - `AQuA-RAT`：单模型 `SC@20` 烧到 `2.70M` 仍卡在 `81.78%`；**`OrthoDAG` 更省 Token（`2.62M`）却冲到 `90.19%`（领先 `+8.41%`）**！
+- **冻结权重零样本未见角色热插拔（`MMLU-Pro |R|: 10 → 15`，+5 个全新 STEM 专家，0 参数改动）**：
+  - 纯冻结直推（$\lambda=0$）暴露了老角色偏好偏置（仅 `1.25%` 题召新角色，STEM 52 题 `73.08%`）；
+  - 加上零参数零均值语义余弦残差校准（$\lambda=25.0$）后，新角色招募率涨 `14×` 至 `17.50%`，以 **`6.2×` 领域选择性**精准命中理工题（STEM 覆盖 `0% → 40.4%`），**STEM 52 题准确率净涨 `+3.84%`（`73.08% → 76.92%`）**，全程 `0/160` 重复！
+- **智能体真实发言语义正交度（表 8c，`MMLU-Pro` 160 题实测输出文本编码）**：
+  - 相较原生 `ARG-Designer` 及 `ARG + OrthoMask`，`OrthoDAG` 发言句数压减 `36.7%`（`3.16 → 2.00`）、峰值两两相似度更低（`max_cos`: **`0.8880`** vs `0.9130 / 0.9192`），**单位调用有效语义秩 `EffRank/N` 提升至 `0.7849`（`+4.1%～+5.9%`）**——从真实输出文本层面证实了“少而精、高信息密度”！
+
+![图 8b：MMLU-Pro 与 AQuA-RAT 等算力单模型采样饱和曲线（SC@1–20）及冻结权重未见角色热插拔对比](../figures/fig_isotoken_orthogonality.png)
+
+#### （5）新增重磅防线 ②：全量 996 题四象限转移分析（表 9b）+ 三类细粒度错误归因
+
+| 对比对象（全量 996 题） | `C→C` (稳住) | `W→W` | **`W→C` (救回 ↑)** | **`C→W` (误伤 ↓)** | **净救回** | 救回率 / 误伤率 | **救回 / 误伤比** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`OrthoDAG` vs. 同温 `Vanilla` ($T=1.0$)** | `683` | `183` | **`104`** | **`26`** | **`+78 题`** | `36.24%` / **`3.67%`** | **`4.00×`** *(`MMLU 18×`, `AQuA 14×`)* |
+| **`OrthoDAG` vs. 原生 `ARG-Designer`** | `711` | `185` | **`76`** | **`24`** | **`+52 题`** | `29.12%` / **`3.27%`** | **`3.17×`** |
+
+- **难易分层一眼看懂**：在 `709` 道简单题（Vanilla 答对）上，`OrthoDAG` 保真度 **`96.33%`**（原生误伤率 `7.76%`，是我们的 `2.1×`）；在 `287` 道高难题（Vanilla 答错）上，`OrthoDAG` 救回率 **`36.24%`**，比原生（`28.22%`）高出 **`+8.01%`**！
+- **剩余错题的 3 类真实归因（答辩主动亮底牌特别加分）**：
+  1. **多跳问答短语边界近命中**：`HotpotQA` 57 道 EM 失分题里有 **29 题（`50.9%`）F1 ≥ 0.50**（如 `hotpotqa_163` F1 达 `0.91`，推理全对只差开头修饰词）；
+  2. **极简 2 节点偶发专长遗漏**：极少数题（如 `hotpotqa_47`）压到 2 人偶发漏掉历史专家，与拜占庭 $2f+1$ 权衡一致；
+  3. **代码极端隐藏边界未覆盖**：`Base` 与 `Plus` 之间约 `4.0%–14.5%` 差距来自超大整数/空容器/浮点精度等隐藏压力用例，未来可结合自动边界测试生成增强。
+
+![图 10b：全量 5 域 996 题四象限转移（W→C 救回 vs. C→W 误伤）及简单/高难双体制分层对比](../figures/fig_quadrant_difficulty.png)
+
+---
+
+## 第五部分：组会 / 答辩高频 Q&A 话术库（10 题全覆蓋）
+
+- **Q1：你们给每道题多试了几张候选图，审稿人会不会质疑“多喂了训练数据、对基线不公平”？**
+  - **答**：三层铁证完全挡住：① **严格锁死完全相同的 30 道冷启动训练题**，0 新增外部题、0 合成题；② 这本质是 RLHF / DPO 的同 prompt 多轨迹采样（Best-of-N / On-Policy Rollout），且冷启动一次性的少量探索开销在百余道测试题内就能靠测试期省下的 Token 全部收回；③ **表 4c 直接做了反事实公平对照**：把完全一模一样的 `LexPref-Pool` 最优好图直接喂给原生 `ARG-Designer` 做 SFT，它仍出现 `412/996` 重复角色，宏平均只有 `75.91% EM`（落后我们 `3.18%`），同时 `w/o Bal-GraphDPO` 保留同一个偏好池也全线跌 `-2.44% EM`——证明靠的绝不是静态数据红利，而是结构编码 + 均衡对齐！
+- **Q2：你们的增益是不是全靠推理期那一行 `no_repeat_roles=True`（`OrthoMask`）？**
+  - **答**：**绝不是！** 表 4c 实测：如果直接给原生 `ARG-Designer` 加上同一行 `OrthoMask`（零重训），5 域宏平均 EM 不升反降（`75.65% → 75.56%`），在 `qwen-plus` 强底座上也只到 `85.48%`（仍落后完整 `OrthoDAG` 的 `90.32%` 整整 `4.84%`）。原因很直观：原生模型没受过 `TopoCov` 正交覆盖训练，硬划掉它最想选的角色后，它只能乱抓次优角色凑数；只有“表征（`OrthoProj`）+ 训练（`Bal-GraphDPO`）+ 解码（`OrthoMask`）”三端正交闭环协同，才能发挥真正威力。
+- **Q3：多智能体比单模型花更多 Token，单模型多采几次（比如 SC@15/20）是不是也能打平你们？**
+  - **答**：**完全打不平，单模型很快就撞上天花板了！** 见图 8b 和表 8b：`MMLU-Pro` 上单模型 `SC@15` 烧到 `2.11M` Token 依然停在 `71.25%`，`OrthoDAG` 少烧 `40.8%` Token（`1.25M`）却高达 `76.88%`（`+5.63%`）；`AQuA-RAT` 上 `SC@20` 烧到 `2.70M` 才 `81.78%`，我们仅用 `2.62M` 就冲到 `90.19%`（`+8.41%`）。这直接证明异构正交分工带来的是质变，不是堆算力。
+- **Q4：你们的动态节点数有没有坍缩成固定人数？**
+  - **答**：**完全没有，是清晰的任务复杂度自适应！** 知识检索与多跳问答（`HotpotQA`、`MMLU-Pro`）自动压缩到极致精简的 `2.00–2.01` 节点；中等编程（`MBPP+`）在 `2–5` 节点间动态伸缩（均值 `3.45`，配合单测短路仅烧 `0.67M` 全场最低）；复杂算法（`HumanEval+`）与多步代数（`AQuA-RAT`）自动扩编到 `4.04–4.22` 个正交专家，全 5 域均值 `3.14` 节点。
+- **Q5：为什么把节点/边损失比例改成 `0.5 : 0.5`（$\alpha=0.5$）就能修好 `STOP` 崩塌？为什么不除以边数做均值归一化？**
+  - **答**：命题 2 从理论上给出了梯度缩放公式 $\Theta(\frac{1-\alpha}{\alpha}\cdot \frac{n(n-1)}{2(n+1)})$：原版 $\alpha=0.2$ 时权重倍率 `4.0` 叠加边数增长，导致实测边梯度是节点梯度的 `9.2×`（峰值 `15.8×`），把 `STOP` 踩崩；若粗暴除以边数做均值归一化，又会抹平不同规模图的对数似然尺度差、丢掉省人信号；而在 $n \in [2,5]$ 区间内，项数比恰好围绕 `1.0` 对称分布，所以 $\alpha=0.5$ 是零额外参数的理论最优均衡点（梯度比压到 `1.1×`，且表 7 灵敏度扫描在 `0.2 / 0.5 / 0.8` 上呈现完美倒 U 型峰）。
+- **Q6：`TopoCov` 里的 `BiDAG-Attn` 和 `OrthoProj` 两个分支各自贡献了什么？能不能只留一个？**
+  - **答**：表 4b 的双支路消融把分工照得清清楚楚：**它们是深浅任务形态互补**！在需要 4 节点深层接力的 `AQuA-RAT` 上呈现严格阶梯（`Full 90.19% > 仅BiDAG 89.25% > 仅OrthoProj 88.32% > 1D GRU 86.92%`），缺 `BiDAG-Attn` 会因看不见前缀边而过早停在 2 节点；而在 2 节点浅层问答 `MMLU-Pro` 上，边极稀疏，此时单留 `OrthoProj` 就能比 1D GRU 暴涨 `+5.63%` 主导异构补人收益。二者合体才能深浅通吃！
+- **Q7：部署时如果新来了训练阶段没见过的新专家角色，你们不重训能用吗？**
+  - **答**：**能用，参数量严格 $O(1)$ 恒定 `2.103M`！** 我们在表 8b 实测了把 `MMLU-Pro` 角色池冻结权重零梯度从 `10` 扩到 `15`（热插拔 5 个全新 STEM 专家）：纯直推虽能跑通零重复，但有少样本老角色偏置（只召 `1.25%`）；加上零参数语义余弦残差校准（$\lambda=25$）后，新角色招募率暴涨 `14×` 且以 `6.2×` 选择性精准打中理工题，STEM 52 题直接涨 `+3.84%` 到 `76.92%`！
+- **Q8：怎么证明你们的拓扑真的让智能体说了更多“不重样的高价值信息”，而不是瞎猫碰死耗子？**
+  - **答**：两条硬核机制证据：① **表 8c 真实发言文本矩阵检验**：在 `MMLU-Pro` 160 题真实输出上，我们发言次数少 `36.7%`，但峰值两两余弦相似度更低（`0.8880` vs `0.9130`），**单位调用有效语义秩 `EffRank/N` 提升至 `0.7849`（`+4.1%～+5.9%`）**；② **表 9b 全量 996 题四象限转移**：相对同温单模型救回 `104` 题、误伤仅 `26` 题（**`4.00×` 救回误伤比**），简单题保真 `96.33%`（原生误伤率是我们的 `2.1×`），高难题救回率超原生 `+8.01%`！
+- **Q9：对比 2026 年最新顶会 `GTD (ACL'26)`、`TopoDIM (ACL'26 Findings)` 和 `ARG-Designer (AAAI'26 Oral)`，你们的核心优势在哪？**
+  - **答**：我们把官方代码全在同口径 5 域 996 题上跑透了：`GTD`（图扩散）和 `TopoDIM`（R-GCN 异构）都是固定 5 节点范式，无法按题目难度缩人，均耗 `2.45M / 2.20M` Token；`ARG-Designer` 虽能动态选人数，但 1D 序列编码 + 单向 SFT + 无放回缺失导致 `48.2%` 题重复克隆。`OrthoDAG` 既在 5 域宏平均 EM 上分别领先三家 **`+3.47% / +2.89% / +3.44%`**（全部 5 域单域第 1），又同步砍掉 **`45.7% / 39.5% / 17.9%`** 的推理 Token！
+- **Q10：工作二（`OrthoDAG`）和工作一（`SparoDAG`）在大论文里怎么串联？**
+  - **答**：两篇工作构成完整递进闭环，覆盖当前多智能体通信拓扑自动设计的两大主流路线：
+    - **工作一 `SparoDAG`（固定规模、一次性剪枝 + 在线 RL）**：面向 `G-Designer` 这类“已知 $N$ 个专家、一次性输出邻接矩阵”的范式，核心解决**无环约束（DAGMA）+ 边级信用分配（Edge-GRPO）+ 孤立节点剪枝**；
+    - **工作二 `OrthoDAG`（动态规模、自回归生成 + 离线偏好对齐）**：面向 `ARG-Designer` 这类“从零按需决定派几人、派谁、怎么连”的生成式范式，核心解决**前缀结构与正交覆盖感知（TopoCov）+ 梯度均衡离线偏好对齐（Bal-GraphDPO）+ 同题偏好池与无放回解码（LexPref-Pool + OrthoMask）**。

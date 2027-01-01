@@ -1,0 +1,146 @@
+\chapter{绪论}
+\label{ch:ch1}
+
+\section{研究背景与意义}
+
+以大语言模型（Large Language Models, LLMs）为代表的基础模型近年来迭代迅速，在自然语言理解、程序合成与数学逻辑推演等任务中持续刷新基准上限。从零样本提示、思维链（Chain-of-Thought, CoT）\cite{wei2022cot}，到测试期自洽多数投票（Self-Consistency, SC）\cite{wang2023sc}与工具调用单体代理，单模型的推理深度不断增强。不过，面对高复杂度算法编程（需兼顾边界条件与严格单元测试）、多步代数与竞赛数学推演、跨学科综合问答以及长上下文多跳事实核验，单次前向生成仍容易受制于上下文注意力分散与自检盲区，进而诱发逻辑跳步、边界遗漏或局部幻觉。
+
+为弥补单体模型的自检短板，基于大语言模型的多智能体系统（Multi-Agent Systems, MAS）成为当前人工智能研究与系统落地的关键路径。系统通过为多个智能体指派互补角色（如算法设计师、编程专家、测试分析师、数学家与批判审查员），并组织多轮信息交互，借助“分工拆解—交叉核验—分歧修正—共识聚合”提升复杂任务的求解可靠性。已有实证表明，制约多智能体系统综合表现的因素除了底座模型自身的能力水平外，更核心的在于智能体之间的\textbf{通信拓扑结构（Communication Topology）}——它直接规定团队成员构成、信息有向流转路径以及协作终止边界。
+
+从电子信息（计算机技术）专业学位面向真实智能系统落地的工程视角来看，现有多智能体通信拓扑方法仍受制于推理精度、经济成本、对抗安全与工程运维之间的耦合冲突，集中表现为以下\textbf{四重共性瓶颈}：
+
+\begin{enumerate}
+  \item \textbf{固定模板与稠密拓扑引发的回音室效应与高昂 Token 成本}：全连接、星型及多轮全员辩论拓扑使上下文长度随团队规模 $N$ 与交互轮数 $T$ 迅速膨胀。在高并发业务场景下，单次查询动辄消耗数万 Token 与十余次串行接口（API）调用，延迟与计费账单难以控制。更为棘手的是，稠密或含双向环路的通信图极易演变为“回音室”（Echo Chamber）。一旦个别节点出现边界幻觉或遭受隐蔽提示词注入攻击，错误观点便会沿双向环路反复强化并扩散至全队，在强推理底座上甚至会触发对正确初稿的“过度改写”。
+  \item \textbf{粗粒度整图奖励归因困难与执行期“伪稀疏”脱节}：在固定专家池的可学习图剪枝框架中，外部大语言模型推理链路不可微。现有方法普遍依赖高方差的单轨迹整图策略梯度，将同一通信图中促成正解的骨干边与冗余噪声边混同处理，少样本在线设定下很难稳定稀疏收敛。即便算法侧将邻接矩阵压得很稀疏，若底层执行引擎仍每轮遍历候选池内全部 $N$ 名专家，孤立节点照常发起 API 调用并向汇总阶段输出未经校验的独立噪声，造成“图稀疏而开销不降”的伪稀疏脱节。
+  \item \textbf{动态自回归建图中的前缀失明、梯度失衡与同质角色克隆}：固定规模剪枝受制于预先设定的人数上限 $N$，无法在“2 人精简问答”与“4--5 人深度编程”之间按难度伸缩。条件自回归图生成虽突破了固定人数限制，却暴露出三项底层短板：其一，一维循环隐状态丢失了前缀有向无环图（Directed Acyclic Graph, DAG）的拓扑前沿与语义覆盖缺口；其二，在离线偏好对齐中，$O(n)$ 节点项与 $O(n^2)$ 前驱连边项存在二次梯度量纲失衡，边梯度容易淹没节点与终止符更新信号；其三，无约束自回归采样频繁重复招募高先验频率角色，诱发同质角色克隆，既浪费通信预算，又会在强底座上导致负迁移。
+  \item \textbf{学术算法原型与工程评测管理平台严重脱节}：多数拓扑优化代码停留在命令行实验脚本阶段，缺乏面向研发与评测人员的可视化 DAG 调试工作台、多模型底座与角色池热扩展管理、不可信生成代码的安全隔离执行沙箱（防止无限循环阻塞主服务）、自动化隐蔽对抗压测与可追溯的 Token 成本审计机制，难以支撑可控评测与系统交付。
+\end{enumerate}
+
+围绕上述科学问题与工程约束，研究面向高效可靠推理的多智能体通信拓扑优化方法，并将互补算法封装为一体化评测管理平台，在理论上有助于厘清连续无环约束、反事实边级归因、正交子空间覆盖与梯度均衡对齐的内在机理；在工程上则可直接提供一套高性价比、抗干扰且可审计的多智能体系统落地范式。
+
+\section{国内外研究现状}
+
+围绕大语言模型多智能体通信拓扑的设计与优化，国内外研究沿着“静态手工协议与动态路由 $\rightarrow$ 固定规模可学习图剪枝与图生成 $\rightarrow$ 动态规模自回归与生成式架构搜索”的技术脉络不断演进。本节按三类主流范式系统梳理代表性工作，并开展批判性横向对比。
+
+\subsection{固定协作协议与执行期动态路由研究现状}
+
+早期多智能体协作框架主要依赖人工预设的静态通信拓扑与角色工作流。在通用推理方面，链式流水线（Chain）按固定顺序串联各角色完成逐步加工；中心星型结构（Star）通过协调节点分发任务并汇总结果；多智能体辩论（LLM-Debate）\cite{du2024debate}组织多名智能体在多轮交互中相互质疑与修正，在数学与事实推理中验证了群体交叉验证的有效性。在软件工程与开放任务协作领域，CAMEL\cite{li2023camel}提出基于角色扮演的引导式双智能体通信协议；ChatDev\cite{qian2024chatdev}与 MetaGPT\cite{hong2024metagpt}将瀑布式软件开发标准作业程序（SOP）固化为有序文档交付链；AutoGen\cite{wu2024autogen}则提供了可编程的多智能体对话编排接口。这类静态模板工程可控性强，但在面对难度跨度极大的异构查询时完全缺乏结构自适应能力，在简单任务上往往付出数倍冗余 Token，在复杂对抗条件下则因稠密广播放大错误传播。
+
+为缓解静态模板的僵化缺陷，研究者进一步探索了执行期动态成员筛选与信息传播机理分析。DyLAN\cite{liu2024dylan}（COLM 2024）在多轮推理中引入基于历史贡献打分的重要性排序机制，动态裁剪低贡献智能体以降低后期交互成本；EIB-Learner\cite{shen2025eib}从信息瓶颈与传播动力学视角剖析了不同通信拓扑对大语言模型群体推理误差演化的影响，证实了冗余连接与信息过载之间的定量关联。然而，执行期启发式路由通常依赖额外的打分提示或裁判调用，且难以在推理前结合任务语义对全局有向无环通信结构与长期通信代价进行端到端联合优化。
+
+\subsection{可学习图剪枝、图扩散与强化学习拓扑优化研究现状}
+
+为实现面向下游任务的端到端自动建图，近年来大量研究将图神经网络（GNN）、图结构学习（GSL）与强化学习引入固定规模 $N$ 候选专家池的邻接矩阵优化。GPTSwarm\cite{zhuge2024gptswarm}（ICML 2024）首次将多智能体协作抽象为可微计算图，利用 REINFORCE 策略梯度联合优化边概率与节点提示词；AgentPrune\cite{zhang2025agentprune}（ICLR 2025）将多轮协作建模为时空通信图，通过一次性低秩稀疏掩码剪除冗余时空边；AgentDropout\cite{wang2025agentdropout}（ACL 2025）在训练与执行期按轮次动态淘汰冗余节点与边以压缩 Token 消耗；G-Designer\cite{zhang2025gdesigner}（ICML 2025）则基于变分图自编码器（VGAE）结合任务虚拟节点嵌入生成任务条件化通信拓扑，增强了结构随查询变化的适应性。
+
+进入 2025--2026 年，该方向进一步向生成式图建模与细粒度强化学习信用分配演进。GTD\cite{jiang2026gtd}（ACL 2026）将多智能体拓扑构造建模为带任务引导信号的离散图扩散过程；TopoDIM\cite{sun2026topodim}（ACL 2026 Findings）利用异构关系图卷积一次性生成涵盖条件、反馈与辩论三类交互模式的通信拓扑；在强化学习优化层面，Graph-GRPO\cite{cang2026graphgrpo}尝试引入组相对策略优化（GRPO）替代单轨迹 REINFORCE 以降低整图策略梯度方差，Agent Q-Mix\cite{jiang2026agentqmix}则探索基于值分解的多智能体联合动作选择强化学习。
+
+\textbf{现状评述与局限}：尽管上述固定规模图学习方法取得了显著进展，但从结构、优化与执行全链路审视，仍存在三项尚未打通的耦合局限：（1）在结构端，GPTSwarm、AgentPrune、AgentDropout 仍依赖任务无关的共享掩码或静态剪枝率，而 G-Designer 的对称内积解码在数学上锁死了 $P_{ij} = P_{ji}$ 且缺乏连续可微无环正则，在多轮交互中易形成双向回音室；（2）在优化端，单轨迹 REINFORCE 方差极高，即便 Graph-GRPO 引入同题组相对标准化，其仍仅在整图层面分配单一标量优势，无法区分同一张图中真正贡献正解的骨干边与冗余噪声边；（3）在执行端，多数方法仅稀疏化了邻接矩阵却未在运行时物理跳过孤立节点，导致大量“伪稀疏”API 调用与噪声聚合。这三项局限直接构成了本文第三章提出 \textbf{SparoDAG} 的核心出发点。
+
+\subsection{自回归与生成式动态拓扑设计研究现状}
+
+固定规模图剪枝方法虽然能够在给定 $N$ 人候选池内高效剪除冗余边，但在实际业务中仍需预先人为设定候选团队规模 $N$，且对角色池动态扩充的适配能力有限。为此，按任务复杂度从零动态决定“团队人数、专家构成与有向连边”的生成式架构搜索与自回归建图范式迅速兴起。MaAS\cite{zhang2025maas}（ICML 2025）构建智能体超网（Agentic Supernet），依据查询难度动态采样不同深度与算子组合的协作流；MAS-ZERO\cite{ke2025maszero}（NeurIPS 2025 Workshop）探索推理期零监督自适应编排框架，通过元设计反馈在线调整子团队结构；AnyMAC\cite{wang2025anymac}（EMNLP 2025）以“下一智能体预测”级联方式灵活组建多智能体流水线；ARG-Designer\cite{li2026argdesigner}（AAAI 2026 Oral）正式将多智能体通信图构建形式化为条件自回归图生成问题，基于层级循环网络逐步招募专家角色、预测至历史前驱的有向连边并输出显式终止符 $\texttt{STOP}$；同期工作 RGA-Designer\cite{suwannapichat2026rgadesigner}进一步探索了奖励引导的自回归拓扑生成以兼顾通信效率。
+
+\textbf{现状评述与局限}：动态自回归建图虽然打破了固定人数 $N$ 的刚性边界，但对其内部表征、优化动力学与解码机制的拆解仍暴露出三项关键短板：（1）ARG-Designer 等方法将不断生长的前缀通信图压缩为一维循环隐状态，既无法显式感知前缀 DAG 的入出度流向与“未消费前沿节点”，也缺乏对“当前团队已覆盖哪些任务需求、尚缺何种互补专长”的几何度量；（2）现有训练普遍局限于正样本监督微调（SFT），缺乏从失败或冗余拓扑中学习的负例纠错信号，而若直接引入离线成对偏好优化，自回归 DAG 似然中 $O(n)$ 节点项与 $O(n^2)$ 边项的量纲不对称将引发二次梯度淹没，导致终止符决策失稳；（3）无约束采样下生成器极易反复招募高先验频率角色（如单题重复部署 3--5 名同类专家），造成同质角色克隆坍塌与强底座负迁移。这三项局限构成了本文第四章 \textbf{OrthoDAG} 框架的直接出发点。
+
+\subsection{主流多智能体通信拓扑优化范式横向对比}
+
+为清晰呈现现有各类研究范式的技术演进与能力空白，表~\ref{tab:1_1} 从六个核心维度对代表性方法与本文提出的两类互补框架进行了系统对比。同时，现有研究几乎全部停留在离线实验脚本形态，缺少融合双范式引擎可视化对比、动态角色库管理、代码隔离安全沙箱与成本审计的一体化软件平台，这进一步凸显了本文第五章 \textbf{TopoOpt-MAS} 工程落地的必要性。
+
+\begin{table}[htbp]
+  \centering
+  \caption[主流大语言模型多智能体通信拓扑优化范式多维对比]{主流大语言模型多智能体通信拓扑优化范式多维对比}
+  \label{tab:1_1}
+  \zihao{-5}\renewcommand{\arraystretch}{1.25}
+  \setlength{\tabcolsep}{3.5pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llcccccc}
+    \toprule
+    \textbf{范式类别} & \textbf{代表工作} & \textbf{任务条件化} & \textbf{显式无环约束} & \textbf{信用分配/对齐粒度} & \textbf{孤立节点物理跳过} & \textbf{动态规模伸缩} & \textbf{零重复角色保证} \\
+    \midrule
+    固定手工协议 & Chain / Star / Debate\cite{du2024debate} / MetaGPT\cite{hong2024metagpt} & 否 & 固定/无 & 无学习 & 否 & 否 & 人工指定 \\
+    执行期动态路由 & DyLAN\cite{liu2024dylan} / EIB-Learner\cite{shen2025eib} & 部分（轮次打分） & 否 & 启发式贡献分 & 后期淘汰 & 有限 & 无显式保证 \\
+    共享掩码剪枝 & GPTSwarm\cite{zhuge2024gptswarm} / AgentPrune\cite{zhang2025agentprune} / AgentDropout\cite{wang2025agentdropout} & 否 & 否 & 整图 REINFORCE / 掩码 & 否/按轮 & 否 & 固定池 \\
+    任务条件图生成 & G-Designer\cite{zhang2025gdesigner} / GTD\cite{jiang2026gtd} / TopoDIM\cite{sun2026topodim} & 是 & 否（或隐式） & 整图 REINFORCE / 扩散 & 否 & 否 & 固定池 \\
+    整图组相对优化 & Graph-GRPO\cite{cang2026graphgrpo} / Agent Q-Mix\cite{jiang2026agentqmix} & 是 & 否 & 整图级组相对/值分解 & 否 & 否 & 固定池 \\
+    动态架构/自回归 & MaAS\cite{zhang2025maas} / MAS-ZERO\cite{ke2025maszero} / AnyMAC\cite{wang2025anymac} / ARG-Designer\cite{li2026argdesigner} / RGA-Designer\cite{suwannapichat2026rgadesigner} & 是 & 拓扑序保证 & 正样本 SFT / 标量奖励 & 按需招募 & 是 & 否（存在克隆） \\
+    \textbf{本文第三章} & \textbf{SparoDAG（固定池在线剪枝）} & \textbf{是（TCGM）} & \textbf{是（CADD+DAGMA）} & \textbf{边级反事实 CE-GRPO} & \textbf{是（AGPP）} & 固定 $N$ 池 & 固定异质池 \\
+    \textbf{本文第四章} & \textbf{OrthoDAG（动态规模自回归）} & \textbf{是（TopoCov）} & \textbf{是（前驱自回归）} & \textbf{梯度均衡 Bal-GraphDPO} & \textbf{是（按需停机）} & \textbf{是（$O(1)$ 扩展）} & \textbf{是（OrthoMask）} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\section{研究内容与主要创新点}
+
+围绕第 1.1 节凝练的四重共性瓶颈，本文按照“\textbf{固定规模在线无环剪枝（第三章） $\rightarrow$ 动态规模离线偏好生成（第四章） $\rightarrow$ 一体化安全评测管理平台落地（第五章）}”的递进技术主线展开系统研究（见图~\ref{fig:1_1}），确保“核心痛点—算法方法—工程系统—全书结论”严格闭环。
+
+\subsection{核心研究内容}
+
+\begin{enumerate}
+  \item \textbf{面向固定专家池的连续无环约束与反事实边级剪枝方法（SparoDAG，对应瓶颈 1、2，见第三章）}：面向候选专家池规模 $N$ 预设且需在线少样本快速适配的场景，提出由任务条件化图调制（TCGM）、非对称连续无环解码（CADD，引入 $s=N$ 尺度 DAGMA\cite{bello2022dagma} 对数行列式约束）、无价值网络成本感知反事实边级策略优化（CE-GRPO）以及训练与测试同步启用的锚点保护活跃子图物理剪枝（AGPP）组成的四模块协同框架。该方法从连续空间源头抑制双向环路，利用同题 $K$ 图自然对照实现单边因果归因，并在运行期物理跳过孤立专家节点，打通“拓扑稀疏 $\rightarrow$ 真实 API/Token 降本与对抗隔离”的完整闭环。
+  \item \textbf{面向动态团队规模的正交信息增益与梯度均衡自回归生成方法（OrthoDAG，对应瓶颈 3，见第四章）}：承接第三章固定候选人数 $N$ 的结构边界，面向任务复杂度跨度大、专家角色池动态扩展的开放场景，提出融合前沿感知双向有向图注意力（BiDAG-Attn）与可微 Tikhonov--Cholesky 正交子空间投影（OrthoProj）的前缀编码器 TopoCov；从几何上证明静态角色能力子空间内同质克隆的正交覆盖增益严格为零，据此导出无放回解码掩码 OrthoMask 与 $O(1)$ 语义点积打分头；并在离线阶段构建零外部题增量的字典序双轨偏好池（LexPref-Pool）与节点--边梯度均衡偏好优化方法（Bal-GraphDPO），在纯 CPU 离线阶段同步实现 5 域全面精度领先、多智能体最低实测 Token 与严格零角色重复。
+  \item \textbf{双引擎一体化拓扑优化与安全评测管理平台设计与实现（TopoOpt-MAS，对应瓶颈 4，见第五章）}：契合电子信息专业硕士“核心方法 + 工程系统落地”的双轮驱动要求，设计并实现四层 B/S 架构的 Web 管理平台 TopoOpt-MAS。平台前端基于 React 18 + Tailwind CSS v4 + \texttt{@xyflow/react} + ECharts（附无构建环境静态回退版），后端基于 FastAPI 与 SQLite 规范化持久化（6 张核心数据表、19 个 RESTful 接口、三角色 RBAC 访问控制），集成双模式拓扑推理与实时大语言模型分层协作执行、离线训练指标回放与权重版本治理、基于 \texttt{python -I} 隔离与硬超时强杀的代码安全沙箱、隐蔽对抗压测与多维度 Token 成本审计功能，并完成全链路端到端自动化验证。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.9cm,
+    box/.style={rectangle, rounded corners=4pt, draw=black!75, line width=0.7pt, fill=black!3, text width=3.9cm, align=center, minimum height=2.15cm, font=\zihao{5}},
+    arr/.style={->, >=Stealth, line width=0.9pt, draw=black!80}
+  ]
+    \node[box, text width=3.55cm] (c3) {\textbf{第三章：SparoDAG}\\[3pt]固定规模在线图剪枝\\TCGM + CADD(DAGMA)\\CE-GRPO + AGPP};
+    \node[box, text width=3.65cm, right=0.65cm of c3] (c4) {\textbf{第四章：OrthoDAG}\\[3pt]动态规模自回归生成\\TopoCov + OrthoMask\\LexPref-Pool + Bal-GraphDPO};
+    \node[box, text width=3.55cm, right=0.65cm of c4] (c5) {\textbf{第五章：TopoOpt-MAS}\\[3pt]一体化评测管理平台\\双模式引擎 DAG 可视化\\隔离沙箱与成本审计};
+    \draw[arr] (c3) -- node[above, font=\zihao{-5}] {突破定容} (c4);
+    \draw[arr] (c4) -- node[above, font=\zihao{-5}] {工程落地} (c5);
+  \end{tikzpicture}
+  \caption[本文主要研究内容与三章递进闭环]{本文主要研究内容与“在线剪枝 $\rightarrow$ 离线生成 $\rightarrow$ 工程平台”三章递进闭环}
+  \label{fig:1_1}
+\end{figure}
+
+\subsection{主要创新点}
+
+围绕上述研究内容，本文在理论方法、实证机理与工程实现三个层面凝练出四项创新点：
+\begin{enumerate}
+  \item \textbf{连续无环定向与边级反事实归因协同的在线剪枝机理}：将 $s=N$ 尺度 DAGMA 连续无环正则与非对称双投影引入任务条件化通信图解码（证明其全局 M-矩阵正定稳定性），并提出无 Critic 的同题 $K$ 图经验反事实边级优势估计（CE-GRPO）与训练/推理同步的物理孤立节点跳过（AGPP），以恒定 57,793 参数量破解双向回音室与“伪稀疏”执行瓶颈。
+  \item \textbf{正交能力覆盖感知与硬无放回解耦的动态拓扑生成机制}：提出双向有向图注意力与 Tikhonov--Cholesky 可微正交投影联合编码前缀 DAG，理论上证明静态能力子空间内同质克隆零覆盖增益性质并导出 OrthoMask，在保持对候选角色池规模 $O(1)$ 参数恒定的同时根除同质角色克隆坍塌与强底座负迁移。
+  \item \textbf{自回归有向图节点--边二次梯度失衡理论与纯 CPU 离线偏好对齐方法}：定量刻画自回归 DAG 似然中 $O(n)$ 节点项与 $O(n^2)$ 边项的梯度范数比缩放规律，提出均衡配比 $\alpha_{\text{node}}=0.5$（将梯度比由 $9.2\times$ 压降至 $1.1\times$）联合字典序双轨偏好池与 DPOP-cDPO 护栏，在零外部新题与纯 CPU 15.36 秒离线开销下同时实现高精度与极低 Token 成本。
+  \item \textbf{面向双范式引擎的交互式安全评测管理平台工程实现}：将两类互补算法封装为支持 React Flow 交互式拓扑可视化、6 大真实基准 913 道真题实时分层调用、\texttt{python -I} 隔离子进程沙箱强杀、RBAC 三级权限治理与全链路成本审计的完整 B/S 软件系统，并建立可复现的自动化回归测试体系。
+\end{enumerate}
+
+\section{论文组织框架}
+
+本文共分为六章并附三项技术附录，整体逻辑结构如图~\ref{fig:1_2} 所示：
+
+\begin{itemize}
+  \item \textbf{第一章（绪论）}：从科研与专硕工程双视角剖析多智能体通信拓扑优化的研究背景与四重共性瓶颈，批判性梳理三类国内外研究范式并给出多维横向对比表，明确全文研究内容、主要创新点与章节递进安排。
+  \item \textbf{第二章（理论基础与相关技术）}：系统阐述大语言模型智能体四元组架构、多智能体协同范式、通信代价与拜占庭容错基础；形式化定义多智能体时空通信图并建立《全书主要符号与缩略语对照表》；梳理 GATv2、FiLM、有向图消息传递与岭正则正交投影、NOTEARS/DAGMA、GRPO 与 DPO/DPOP/cDPO 等公共数学理论；补齐第五章平台所需的 FastAPI/RBAC、React Flow 与隔离子进程沙箱工程基础；论证受控大语言模型与轻量嵌入模型的选型依据。
+  \item \textbf{第三章（固定规模在线拓扑剪枝 SparoDAG）}：详细阐述 SparoDAG 四模块架构、M-矩阵稳定性命题与反事实边级优势性质，给出与源码一致的 PyTorch 风格核心伪代码，并在 5 域 996 题主对比、7 组全量消融（含纯整图 Graph-GRPO 对照）、跨种子与配对显著性检验、10 方法隐蔽攻防、$N=5 \to 10 \to 100$ 规模扩展及跨底座/双年 AIME 迁移上开展系统实证。
+  \item \textbf{第四章（动态规模正交自回归生成 OrthoDAG）}：承接第三章固定人数边界，系统提出 OrthoDAG 的正交几何编码、梯度均衡离线对齐与无放回解码机制，在 5 域 996 题 18 方法主对比、20 组全量消融、全 5 域隐蔽对抗（揭示拜占庭 $2f+1$ 容错权衡）、双强底座/跨代码集/双年 AIME 零样本迁移、3-Seed 重训对照与细粒度错误分析上验证方法优势，并在章末对两类互补拓扑范式进行全景对比。
+  \item \textbf{第五章（TopoOpt-MAS 评测管理平台设计与实现）}：围绕功能与非功能需求、四层 B/S 架构、6 张核心数据库表与 E-R 模型、19 个 RESTful API 与 RBAC 权限矩阵、双模式引擎与代码安全沙箱实现以及自动化端到端测试与性能基准，完整呈现平台的工程落地过程。
+  \item \textbf{第六章（总结与展望）}：从理论方法、实证规律与工程实践三个维度系统提炼全文贡献，诚实剖析当前研究与系统的客观局限性，并提出面向异构模型路由、在线分歧自修复与仓库级软件工程的未来研究展望。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    box/.style={rectangle, rounded corners=3pt, draw=black!75, line width=0.65pt, fill=black!2, align=center, font=\zihao{5}, minimum height=0.85cm},
+    arr/.style={->, >=Stealth, line width=0.8pt, draw=black!75}
+  ]
+    \node[box, text width=12.4cm] (c1) {\textbf{第一章 绪论}：研究背景与四重瓶颈、国内外研究现状对比、研究内容与创新点};
+    \node[box, text width=12.4cm, below=0.45cm of c1] (c2) {\textbf{第二章 理论基础与相关技术}：智能体与协同基础、时空通信图、图学习/无环/偏好理论、Web/沙箱与模型选型};
+    \node[box, text width=5.45cm, below=0.6cm of c2, xshift=-3.45cm] (c3) {\textbf{第三章 SparoDAG}\\固定规模连续无环在线剪枝};
+    \node[box, text width=5.45cm, below=0.6cm of c2, xshift=3.45cm] (c4) {\textbf{第四章 OrthoDAG}\\动态规模正交偏好自回归生成};
+    \node[box, text width=12.4cm, below=2.1cm of c2] (c5) {\textbf{第五章 TopoOpt-MAS 平台设计与实现}：四层 B/S 架构、19 接口 RBAC、双模式引擎、隔离沙箱与审计};
+    \node[box, text width=12.4cm, below=0.45cm of c5] (c6) {\textbf{第六章 总结与展望}：跨章方法学总结、研究局限性反思与未来展望};
+    \draw[arr] (c1) -- (c2);
+    \draw[arr] (c2.south) -- ++(0,-0.25) -| (c3.north);
+    \draw[arr] (c2.south) -- ++(0,-0.25) -| (c4.north);
+    \draw[arr] (c3.east) -- node[above, font=\zihao{-5}] {突破定容} (c4.west);
+    \draw[arr] (c3.south) |- ++(0,-0.25) -| ([xshift=-3.0cm]c5.north);
+    \draw[arr] (c4.south) |- ++(0,-0.25) -| ([xshift=3.0cm]c5.north);
+    \draw[arr] (c5) -- (c6);
+  \end{tikzpicture}
+  \caption{全文六章组织框架图}
+  \label{fig:1_2}
+\end{figure}

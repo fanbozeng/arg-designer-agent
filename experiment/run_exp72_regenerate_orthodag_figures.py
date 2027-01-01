@@ -41,6 +41,8 @@ NPG_RC = {
     "axes.edgecolor": "#334155",
     "axes.linewidth": 0.85,
     "savefig.dpi": 300,
+    "pdf.fonttype": 42,
+    "ps.fonttype": 42,
 }
 
 # Nature Publishing Group (NPG) Classic Palette (Option B)
@@ -69,20 +71,21 @@ def style_npg_ax(ax, title: str) -> None:
 # Figure 3: Kept intact (User explicitly approved current bubble figure)
 # ---------------------------------------------------------------------------
 def plot_pareto_mas_per_dataset() -> None:
-    """Clean TopoDIM-style pastel bubble chart with ALL 15 multi-agent methods (excl. Vanilla & SC@5)."""
+    """Clean TopoDIM-style pastel bubble chart with ALL 14 multi-agent methods (excl. Vanilla, SC@5, Complete), EM-aligned with Work 1."""
     rc_serif = {
         "font.family": "serif",
         "font.serif": ["Times New Roman", "DejaVu Serif"],
         "axes.edgecolor": "#333333",
         "axes.linewidth": 0.9,
         "savefig.dpi": 300,
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
     }
-    # All 15 multi-agent methods from Table 2 (excluding single-model Vanilla & SC@5):
-    # (name, score_em_or_f1, token_M)
+    # All 14 multi-agent methods from Table 2 (excluding Vanilla, SC@5, Complete; HotpotQA & 5-Domain Avg use EM aligned with Work 1):
     panels = [
         ("HumanEval+", "Strict Plus Pass@1 (%)", [
             ("Star", 83.87, 1.32), ("Chain", 82.26, 0.72),
-            ("Complete", 79.03, 0.91), ("LLM-Debate", 84.68, 0.97), ("Random", 81.45, 1.03),
+            ("LLM-Debate", 84.68, 0.97), ("Random", 81.45, 1.03),
             ("DyLAN", 76.61, 1.25), ("GPTSwarm", 82.26, 1.32), ("AgentPrune", 81.45, 0.89),
             ("AgentDropout", 85.48, 0.78), ("G-Designer", 83.87, 1.33),
             ("ARG (K=3)", 81.45, 0.70), ("ARG (K=2)", 84.68, 0.70),
@@ -90,7 +93,7 @@ def plot_pareto_mas_per_dataset() -> None:
         ]),
         ("MBPP+", "Strict Plus Pass@1 (%)", [
             ("Star", 65.09, 3.16), ("Chain", 64.79, 2.17),
-            ("Complete", 72.49, 1.38), ("LLM-Debate", 60.36, 3.76), ("Random", 68.34, 3.56),
+            ("LLM-Debate", 60.36, 3.76), ("Random", 68.34, 3.56),
             ("DyLAN", 68.93, 2.52), ("GPTSwarm", 64.20, 3.19), ("AgentPrune", 63.91, 3.20),
             ("AgentDropout", 64.20, 2.38), ("G-Designer", 65.98, 3.25),
             ("ARG (K=3)", 70.71, 1.44), ("ARG (K=2)", 71.01, 1.13),
@@ -98,7 +101,7 @@ def plot_pareto_mas_per_dataset() -> None:
         ]),
         ("AQuA-RAT", "Accuracy (%)", [
             ("Star", 77.57, 1.80), ("Chain", 89.25, 3.52),
-            ("Complete", 89.25, 6.46), ("LLM-Debate", 89.25, 4.50), ("Random", 88.32, 3.86),
+            ("LLM-Debate", 89.25, 4.50), ("Random", 88.32, 3.86),
             ("DyLAN", 76.64, 1.91), ("GPTSwarm", 88.79, 6.55), ("AgentPrune", 88.79, 4.60),
             ("AgentDropout", 88.32, 4.28), ("G-Designer", 88.32, 5.35),
             ("ARG (K=3)", 89.25, 2.94), ("ARG (K=2)", 86.92, 1.94),
@@ -106,36 +109,62 @@ def plot_pareto_mas_per_dataset() -> None:
         ]),
         ("MMLU-Pro", "Accuracy (%)", [
             ("Star", 63.12, 1.64), ("Chain", 75.00, 3.30),
-            ("Complete", 75.62, 5.87), ("LLM-Debate", 76.25, 4.35), ("Random", 76.25, 3.78),
+            ("LLM-Debate", 76.25, 4.35), ("Random", 76.25, 3.78),
             ("DyLAN", 65.62, 1.65), ("GPTSwarm", 73.12, 5.79), ("AgentPrune", 74.38, 4.01),
             ("AgentDropout", 76.25, 3.63), ("G-Designer", 75.00, 4.91),
             ("ARG (K=3)", 72.50, 2.72), ("ARG (K=2)", 74.38, 1.98),
             ("GTD", 75.62, 3.33), ("TopoDIM", 76.25, 2.56), ("Ours", 76.88, 1.25),
         ]),
-        ("HotpotQA", "Token F1 (%)", [
-            ("Star", 75.99, 4.17), ("Chain", 75.25, 3.48),
-            ("Complete", 76.48, 4.12), ("LLM-Debate", 76.81, 3.77), ("Random", 76.46, 3.64),
-            ("DyLAN", 75.34, 2.93), ("GPTSwarm", 74.13, 4.20), ("AgentPrune", 72.81, 3.99),
-            ("AgentDropout", 74.70, 3.27), ("G-Designer", 76.12, 3.97),
-            ("ARG (K=3)", 71.47, 3.43), ("ARG (K=2)", 75.19, 2.37),
-            ("GTD", 76.20, 3.45), ("TopoDIM", 76.84, 2.48), ("Ours", 78.03, 1.50),
+        ("HotpotQA", "Exact Match (%)", [
+            ("Star", 60.62, 4.17), ("Chain", 59.38, 3.48),
+            ("LLM-Debate", 61.25, 3.77), ("Random", 60.62, 3.64),
+            ("DyLAN", 58.75, 2.93), ("GPTSwarm", 58.13, 4.20), ("AgentPrune", 57.50, 3.99),
+            ("AgentDropout", 58.13, 3.27), ("G-Designer", 61.25, 3.97),
+            ("ARG (K=3)", 56.25, 3.43), ("ARG (K=2)", 61.25, 2.37),
+            ("GTD", 60.62, 3.45), ("TopoDIM", 61.88, 2.48), ("Ours", 64.38, 1.50),
         ]),
-        ("5-Domain Avg", "5-Domain Macro F1 (%)", [
-            ("Star", 73.13, 2.42), ("Chain", 77.31, 2.64),
-            ("Complete", 78.57, 3.75), ("LLM-Debate", 77.47, 3.47), ("Random", 78.16, 3.18),
-            ("DyLAN", 72.63, 2.05), ("GPTSwarm", 76.50, 4.21), ("AgentPrune", 76.27, 3.34),
-            ("AgentDropout", 77.79, 2.87), ("G-Designer", 77.86, 3.76),
-            ("ARG (K=3)", 77.08, 2.25), ("ARG (K=2)", 78.44, 1.62),
-            ("GTD", 78.73, 2.45), ("TopoDIM", 79.19, 2.20), ("Ours", 81.82, 1.33),
+        ("5-Domain Avg", "5-Domain Macro EM (%)", [
+            ("Star", 70.05, 2.42), ("Chain", 74.14, 2.64),
+            ("LLM-Debate", 74.36, 3.47), ("Random", 75.00, 3.18),
+            ("DyLAN", 69.31, 2.05), ("GPTSwarm", 73.30, 4.21), ("AgentPrune", 73.21, 3.34),
+            ("AgentDropout", 74.48, 2.87), ("G-Designer", 74.88, 3.76),
+            ("ARG (K=3)", 74.03, 2.25), ("ARG (K=2)", 75.65, 1.62),
+            ("GTD", 75.62, 2.45), ("TopoDIM", 76.20, 2.20), ("Ours", 79.09, 1.33),
         ]),
     ]
     palette = {
-        "SC@5": "#CBD5E1", "Star": "#D7CCC8", "Chain": "#E0E7FF",
-        "Complete": "#B8C7D9", "LLM-Debate": "#8EE2CE", "Random": "#E9D5FF",
+        "Star": "#D7CCC8", "Chain": "#E0E7FF",
+        "LLM-Debate": "#8EE2CE", "Random": "#E9D5FF",
         "DyLAN": "#FDE68A", "GPTSwarm": "#DFC0F0", "AgentPrune": "#B3D9FA",
         "AgentDropout": "#C5E8B7", "G-Designer": "#FFCBA4",
         "ARG (K=3)": "#FEF08A", "ARG (K=2)": "#FFEFA0",
         "GTD": "#FFD6E0", "TopoDIM": "#D8F5A2", "Ours": "#FF7B7B",
+    }
+    manual_overrides = {
+        ("HumanEval+", "G-Designer"): (83.25, 1.445),
+        ("HumanEval+", "Star"): (84.95, 1.355),
+        ("HumanEval+", "GPTSwarm"): (80.65, 1.385),
+        ("HumanEval+", "TopoDIM"): (85.65, 1.24),
+        ("HumanEval+", "Ours"): (87.10, 0.72),
+        ("MBPP+", "G-Designer"): (66.55, 3.66),
+        ("MBPP+", "Star"): (66.45, 2.88),
+        ("MBPP+", "GPTSwarm"): (62.55, 3.50),
+        ("MBPP+", "AgentPrune"): (61.95, 2.95),
+        ("MBPP+", "TopoDIM"): (71.55, 2.44),
+        ("MBPP+", "DyLAN"): (67.35, 2.22),
+        ("MBPP+", "Ours"): (76.92, 1.05),
+        ("AQuA-RAT", "Ours"): (90.25, 1.85),
+        ("AQuA-RAT", "ARG (K=2)"): (85.45, 1.72),
+        ("AQuA-RAT", "TopoDIM"): (86.10, 2.42),
+        ("MMLU-Pro", "Ours"): (76.88, 1.85),
+        ("HotpotQA", "G-Designer"): (62.45, 4.18),
+        ("HotpotQA", "Star"): (60.10, 4.46),
+        ("HotpotQA", "ARG (K=2)"): (61.05, 1.98),
+        ("HotpotQA", "TopoDIM"): (62.65, 2.74),
+        ("HotpotQA", "Ours"): (64.38, 1.95),
+        ("5-Domain Avg", "Ours"): (79.09, 1.78),
+        ("5-Domain Avg", "ARG (K=2)"): (75.65, 1.28),
+        ("5-Domain Avg", "TopoDIM"): (77.45, 2.24),
     }
 
     def smart_label_offsets(pts, xlim, ylim):
@@ -205,8 +234,10 @@ def plot_pareto_mas_per_dataset() -> None:
                 )
             label_pos = smart_label_offsets(pts, xlim, ylim)
             for (name, acc, tok), (lx, ly) in zip(pts, label_pos):
+                if (badge, name) in manual_overrides:
+                    lx, ly = manual_overrides[(badge, name)]
                 is_ours = (name == "Ours")
-                is_key = name in ("GTD", "TopoDIM", "ARG (K=2)", "Complete")
+                is_key = name in ("GTD", "TopoDIM", "ARG (K=2)")
                 txt = "OrthoDAG\n(Ours)" if is_ours else name
                 # Only draw subtle leader line if label drifted noticeably
                 dist_norm = (((lx - acc) / (xlim[1] - xlim[0])) ** 2 + ((ly - tok) / (ylim[1] - ylim[0])) ** 2) ** 0.5
@@ -217,7 +248,7 @@ def plot_pareto_mas_per_dataset() -> None:
                 ax.annotate(
                     txt, (acc, tok), xytext=(lx, ly), textcoords="data",
                     ha="center", va="center",
-                    fontsize=8.6 if is_ours else (7.4 if is_key else 7.0),
+                    fontsize=9.3 if is_ours else (8.1 if is_key else 7.6),
                     fontweight="bold" if is_ours else "normal",
                     color="#9B1C1C" if is_ours else "#111827",
                     arrowprops=arrow_kw,
@@ -226,22 +257,22 @@ def plot_pareto_mas_per_dataset() -> None:
                 )
             ax.set_xlim(*xlim)
             ax.set_ylim(*ylim)
-            ax.set_xlabel(xlabel, fontsize=10.5)
+            ax.set_xlabel(xlabel, fontsize=11.0)
             if idx % 3 == 0:
-                ax.set_ylabel("Token Consumption (Millions)", fontsize=10.5)
-            ax.tick_params(labelsize=9.2)
+                ax.set_ylabel("Token Consumption (Millions)", fontsize=11.0)
+            ax.tick_params(labelsize=9.6)
             ax.grid(alpha=0.22, ls="-", color="#CCCCCC", zorder=0)
             ax.text(
                 0.97, 0.96, badge, transform=ax.transAxes, ha="right", va="top",
-                fontsize=10.3, fontweight="bold", color="#111111",
+                fontsize=10.8, fontweight="bold", color="#111111",
                 bbox=dict(boxstyle="square,pad=0.22", fc="#FCE4D6", ec="none"), zorder=9,
             )
         plt.tight_layout(w_pad=1.0, h_pad=1.25)
         for name in ("fig_pareto_mas_per_dataset", "fig_pareto_15methods"):
             for ext in ("png", "pdf"):
-                fig.savefig(FIG_DIR / f"{name}.{ext}", bbox_inches="tight")
+                fig.savefig(FIG_DIR / f"{name}.{ext}", bbox_inches="tight", facecolor="white")
         plt.close(fig)
-    print("[Fig 3] Regenerated 15-method fig_pareto_mas_per_dataset.{png,pdf} (excl. Vanilla & SC@5)")
+    print("[Fig 3] Regenerated 14-method EM-aligned fig_pareto_mas_per_dataset.{png,pdf} (excl. Complete)")
 
 
 # ---------------------------------------------------------------------------
@@ -427,25 +458,23 @@ def plot_transfer_generalization() -> None:
     with plt.rc_context(NPG_RC):
         fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.6, 4.4))
 
-        # (a) Cross-LLM (qwen-flash -> qwen-plus)
+        # (a) Dual Stronger-LLM Transfer (qwen-plus HE+ & DeepSeek-V4.1-Flash MBPP+)
         x1 = np.arange(2)
-        w = 0.32
-        fl_vals = [84.68, 87.10]
-        pl_vals = [83.87, 90.32]
-        ax1.bar(x1 - w / 2, fl_vals, w, color=[NPG_SKY, NPG_SALMON], edgecolor="white", linewidth=0.5, label="qwen-flash (Source)", zorder=3)
-        ax1.bar(x1 + w / 2, pl_vals, w, color=[NPG_NAVY, NPG_RED], edgecolor="white", linewidth=0.5, label="qwen-plus (Zero-Shot)", zorder=3)
-        ax1.text(0 - w / 2, fl_vals[0] + 0.35, "84.7", ha="center", va="bottom", fontsize=8.3, color=TEXT_MUTED)
-        ax1.text(0 + w / 2, pl_vals[0] + 0.35, "83.9\n(-0.8)", ha="center", va="bottom", fontsize=8.1, color=NPG_NAVY)
-        ax1.text(1 - w / 2, fl_vals[1] + 0.35, "87.1", ha="center", va="bottom", fontsize=8.3, color=NPG_RED_DARK)
-        ax1.text(1 + w / 2, pl_vals[1] + 0.35, "90.3\n(+3.2)", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=NPG_RED_DARK)
+        w = 0.34
+        arg_vals = [83.87, 76.33]
+        ours_vals = [90.32, 79.59]
+        ax1.bar(x1 - w / 2, arg_vals, w, color=NPG_NAVY, edgecolor="white", linewidth=0.5, label="ARG-Designer (42%–70% dup)", zorder=3)
+        ax1.bar(x1 + w / 2, ours_vals, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="OrthoDAG (0% dup)", zorder=3)
+        ax1.text(0 - w / 2, arg_vals[0] + 0.45, "83.87%", ha="center", va="bottom", fontsize=8.1, color=NPG_NAVY)
+        ax1.text(0 + w / 2, ours_vals[0] + 0.45, "90.32%\n(+6.45%)", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=NPG_RED_DARK)
+        ax1.text(1 - w / 2, arg_vals[1] + 0.45, "76.33%\n(1.23M)", ha="center", va="bottom", fontsize=8.0, color=NPG_NAVY)
+        ax1.text(1 + w / 2, ours_vals[1] + 0.45, "79.59%\n(+3.26%, -32% Tok)", ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=NPG_RED_DARK)
         ax1.set_xticks(x1)
-        ax1.set_xticklabels(["ARG-Designer", "OrthoDAG\n(Ours)"], fontsize=9.3)
-        ax1.get_xticklabels()[1].set_fontweight("bold")
-        ax1.get_xticklabels()[1].set_color(NPG_RED_DARK)
-        ax1.set_ylim(78.0, 95.2)
-        ax1.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=9.8, color=TEXT_MAIN)
-        style_npg_ax(ax1, "(a) Cross-LLM: qwen-plus (+6.45%)")
-        ax1.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=8.1)
+        ax1.set_xticklabels(["qwen-plus\n(HumanEval+, 124)", "DeepSeek-V4.1\n(MBPP+, 338)"], fontsize=8.8)
+        ax1.set_ylim(70.0, 96.8)
+        ax1.set_ylabel("Strict Plus Pass@1 (%)", fontsize=9.8, color=TEXT_MAIN)
+        style_npg_ax(ax1, "(a) Dual Strong-LLM Transfer")
+        ax1.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=7.8)
 
         # (b) Cross-Code Zero-Shot (MBPP+ -> HumanEval+)
         labels_b = ["ARG-Designer\n(In-Domain)", "OrthoDAG Zero-Shot\n" + r"(MBPP+ $\rightarrow$ HE+)", "OrthoDAG\n(In-Domain)"]
@@ -530,23 +559,26 @@ def plot_robustness_5domains_true() -> None:
         style_npg_ax(ax1, "(a) 5-Domain Stealth Prompt-Injection Attack (996 Tasks)")
         ax1.legend(loc="lower left", ncol=2, frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.96, fontsize=7.5)
 
-        # Panel (b): Keep pastel bubble aesthetic user likes, harmonized with NPG Red Ours & clean title
-        methods_8 = [
-            ("Complete", 68.12, 5.59, "#B8C7D9", (0, -16)),
-            ("Tree", 66.88, 4.64, "#A5D8FF", (4, 16)),
-            ("Chain", 70.62, 3.22, "#C5E8B7", (-2, -16)),
-            ("G-Designer", 71.25, 4.90, "#FFCBA4", (0, 16)),
-            ("LLM-Debate", 75.62, 4.33, "#8EE2CE", (-16, 16)),
-            ("Random", 76.25, 3.77, "#DFC0F0", (-8, -18)),
-            ("ARG-Designer\n(2-Seed)", 74.06, 1.96, "#FFEFA0", (-26, 14)),
-            ("OrthoDAG\n(Ours, 3-Seed)", 74.58, 1.16, NPG_RED, (-28, 18)),
+        # Panel (b): 11-Method Adversarial Pareto on MMLU-Pro (T=0.2, synced with Work 1 10-method baselines)
+        methods_11 = [
+            ("Complete", 68.12, 5.59, "#B8C7D9", (0, -18)),
+            ("Tree", 66.88, 4.64, "#A5D8FF", (4, 17)),
+            ("AgentDropout", 68.12, 2.31, "#C5E8B7", (0, -16)),
+            ("Chain", 70.62, 3.22, "#E0E7FF", (-2, -16)),
+            ("G-Designer", 71.25, 4.90, "#FFCBA4", (0, 17)),
+            ("GPTSwarm", 73.12, 2.94, "#DFC0F0", (-8, 16)),
+            ("AgentPrune", 75.00, 2.47, "#B3D9FA", (20, 12)),
+            ("LLM-Debate", 75.62, 4.33, "#8EE2CE", (-14, 17)),
+            ("Random", 76.25, 3.77, "#E9D5FF", (6, -18)),
+            ("ARG-Designer\n(2-Seed)", 74.06, 1.96, "#FFEFA0", (-38, 14)),
+            ("OrthoDAG\n(Ours, 3-Seed)", 74.58, 1.16, NPG_RED, (-46, 2)),
         ]
-        toks_8 = [m[2] for m in methods_8]
-        t_min, t_max = min(toks_8), max(toks_8)
-        for name, acc, tok, col, (dx, dy) in sorted(methods_8, key=lambda r: -r[2]):
+        toks_11 = [m[2] for m in methods_11]
+        t_min, t_max = min(toks_11), max(toks_11)
+        for name, acc, tok, col, (dx, dy) in sorted(methods_11, key=lambda r: -r[2]):
             is_ours = "Ours" in name
             norm = (tok - t_min) / (t_max - t_min)
-            s = 260 + 1850 * (norm ** 1.3)
+            s = 250 + 1800 * (norm ** 1.3)
             ax2.scatter(
                 acc, tok, s=s, c=col,
                 alpha=0.92 if is_ours else 0.72,
@@ -561,24 +593,24 @@ def plot_robustness_5domains_true() -> None:
             ax2.annotate(
                 name, (acc, tok), xytext=(dx, dy), textcoords="offset points",
                 ha="center", va="center",
-                fontsize=8.3 if is_ours else 7.9,
+                fontsize=8.1 if is_ours else 7.5,
                 fontweight="bold" if is_ours else "normal",
                 color=NPG_RED_DARK if is_ours else "#1E293B",
                 zorder=8,
             )
 
-        ax2.plot([74.58, 76.25], [1.16, 3.77], ls="--", lw=1.2, color=NPG_RED_DARK, alpha=0.55, zorder=2)
-        ax2.set_xlim(65.3, 78.2)
+        ax2.plot([74.58, 75.00, 76.25], [1.16, 2.47, 3.77], ls="--", lw=1.1, color=NPG_RED_DARK, alpha=0.50, zorder=2)
+        ax2.set_xlim(65.3, 78.5)
         ax2.set_ylim(0.3, 6.55)
         ax2.set_xlabel("MMLU-Pro Attack Accuracy at $T=0.2$ (%)", fontsize=10.0, color=TEXT_MAIN)
         ax2.set_ylabel("Attack Token Consumption (Millions)", fontsize=10.0, color=TEXT_MAIN)
         ax2.grid(alpha=0.28, ls="--", color=GRID_COL, zorder=0)
-        style_npg_ax(ax2, "(b) MMLU-Pro ($T=0.2$): 8-Method Adversarial Pareto")
+        style_npg_ax(ax2, "(b) MMLU-Pro ($T=0.2$): 11-Method Adversarial Pareto")
         ax2.text(
             0.97, 0.04,
             "OrthoDAG: 1.16M Tok (-41% to -79%)\n74.58% ± 0.29% (50% compromised)",
             transform=ax2.transAxes, ha="right", va="bottom",
-            fontsize=7.9, fontweight="bold", color=NPG_RED_DARK,
+            fontsize=7.8, fontweight="bold", color=NPG_RED_DARK,
             bbox=dict(boxstyle="round,pad=0.28", fc=NPG_BG_HI, ec=NPG_SALMON, lw=0.8),
         )
 
@@ -593,43 +625,9 @@ def plot_robustness_5domains_true() -> None:
 # Figure 8: 3-Seed Stability, Dual-Hyperparam Sensitivity & O(1) Scaling (NPG)
 # ---------------------------------------------------------------------------
 def plot_stability_sensitivity_scalability() -> None:
-    """Zhuang Liu Lab top-venue style 2x2 figure strictly synced with Table 7 & Table 8.
-    Palette: #1b76d2 (Classic Blue), #dc8969 (Warm Terracotta), #483e8c (Academic Indigo), pure black axes/text.
-    """
-    zlab_rc = {
-        "font.family": "sans-serif",
-        "font.sans-serif": ["Arial", "Helvetica Neue", "Helvetica", "DejaVu Sans"],
-        "mathtext.fontset": "stixsans",
-        "text.color": "#000000",
-        "axes.labelcolor": "#000000",
-        "axes.edgecolor": "#000000",
-        "axes.linewidth": 0.9,
-        "xtick.color": "#000000",
-        "ytick.color": "#000000",
-        "xtick.major.width": 0.85,
-        "ytick.major.width": 0.85,
-        "xtick.major.size": 3.5,
-        "ytick.major.size": 3.5,
-        "savefig.dpi": 300,
-    }
-    C_BLUE = "#1b76d2"       # Baseline / primary blue
-    C_TERRA = "#dc8969"      # OrthoDAG / highlight terracotta
-    C_INDIGO = "#483e8c"     # Accent indigo
-    C_BLUE_LT = "#b8d4f2"    # Clean light blue bar
-    C_TERRA_LT = "#f3d1c3"   # Clean light terracotta bar
-    C_BLACK = "#000000"
-    C_GRID = "#b8b8b8"
-
-    def _style_zlab(ax, title: str) -> None:
-        for sp in ("top", "right", "bottom", "left"):
-            ax.spines[sp].set_visible(True)
-            ax.spines[sp].set_color(C_BLACK)
-            ax.spines[sp].set_linewidth(0.9)
-        ax.grid(True, axis="y", linestyle="--", color=C_GRID, linewidth=0.7, alpha=0.65, zorder=0)
-        ax.set_title(title, fontsize=11.2, color=C_BLACK, pad=8)
-
-    with plt.rc_context(zlab_rc):
-        fig, axes = plt.subplots(2, 2, figsize=(12.2, 7.6))
+    """Unified Nature / NPG Classic 2x2 figure matching Work 1 (`SparoDAG`) palette & style."""
+    with plt.rc_context(NPG_RC):
+        fig, axes = plt.subplots(2, 2, figsize=(12.4, 7.6))
         ax1, ax2, ax3, ax4 = axes.flat
 
         # (a) 3-Seed Stability on HumanEval+ (Table 7)
@@ -642,36 +640,38 @@ def plot_stability_sensitivity_scalability() -> None:
 
         ax1.bar(
             x1 - w / 2, arg_plus, w,
-            color=[C_BLUE_LT, C_BLUE_LT, C_BLUE_LT, C_BLUE],
-            edgecolor=C_BLACK, linewidth=0.65,
+            color=[NPG_SKY, NPG_SKY, NPG_SKY, NPG_NAVY],
+            edgecolor="white", linewidth=0.6,
             label="ARG-Designer (Mean: 84.95%)", zorder=3,
         )
         ax1.bar(
             x1 + w / 2, ours_plus, w,
-            color=[C_TERRA_LT, C_TERRA_LT, C_TERRA_LT, C_TERRA],
-            edgecolor=C_BLACK, linewidth=0.65,
+            color=[NPG_SALMON, NPG_SALMON, NPG_SALMON, NPG_RED],
+            edgecolor="white", linewidth=0.6,
             label="OrthoDAG (0/372 Dups, Mean: 87.37%)", zorder=3,
         )
-        ax1.errorbar(3 - w / 2, arg_plus[3], yerr=arg_std, fmt="none", ecolor=C_BLACK, elinewidth=1.2, capsize=3.5, zorder=5)
-        ax1.errorbar(3 + w / 2, ours_plus[3], yerr=ours_std, fmt="none", ecolor=C_BLACK, elinewidth=1.2, capsize=3.5, zorder=5)
-        ax1.axvline(2.5, color="#888888", lw=0.85, ls="--", zorder=1)
+        ax1.errorbar(3 - w / 2, arg_plus[3], yerr=arg_std, fmt="none", ecolor=TEXT_MAIN, elinewidth=1.2, capsize=3.5, zorder=5)
+        ax1.errorbar(3 + w / 2, ours_plus[3], yerr=ours_std, fmt="none", ecolor=NPG_RED_DARK, elinewidth=1.2, capsize=3.5, zorder=5)
+        ax1.axvline(2.5, color=GRID_COL, lw=0.95, ls="--", zorder=1)
+        ax1.axvspan(2.52, 3.48, color=NPG_BG_HI, alpha=0.85, zorder=0)
 
         for i in range(4):
             a_lbl = f"{arg_plus[i]:.2f}\n±{arg_std:.2f}" if i == 3 else f"{arg_plus[i]:.2f}"
             o_lbl = f"{ours_plus[i]:.2f}\n±{ours_std:.2f}" if i == 3 else f"{ours_plus[i]:.2f}"
             ax1.text(x1[i] - w / 2, arg_plus[i] + (1.25 if i == 3 else 0.25), a_lbl,
-                     ha="center", va="bottom", fontsize=8.4, color=C_BLACK)
+                     ha="center", va="bottom", fontsize=8.4, color=NPG_NAVY)
             ax1.text(x1[i] + w / 2, ours_plus[i] + (0.65 if i == 3 else 0.25), o_lbl,
                      ha="center", va="bottom", fontsize=8.4,
-                     fontweight="bold" if i == 3 else "normal", color=C_BLACK)
+                     fontweight="bold" if i == 3 else "normal", color=NPG_RED_DARK)
 
         ax1.set_xticks(x1)
-        ax1.set_xticklabels(seeds, fontsize=9.6)
+        ax1.set_xticklabels(seeds, fontsize=9.6, color=TEXT_MAIN)
+        ax1.get_xticklabels()[-1].set_fontweight("bold")
         ax1.set_yticks([80, 82, 84, 86, 88, 90, 92])
-        ax1.set_ylim(80.0, 92.5)
-        ax1.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=10.4)
-        _style_zlab(ax1, "(a) 3-Seed Stability on HumanEval+")
-        ax1.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.4)
+        ax1.set_ylim(80.0, 92.6)
+        ax1.set_ylabel("HumanEval+ Strict Plus (%)", fontsize=10.2, color=TEXT_MAIN)
+        style_npg_ax(ax1, "(a) 3-Seed Stability on HumanEval+")
+        ax1.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=GRID_COL, framealpha=0.95, fontsize=8.3)
 
         # (b) Hyperparameter Sensitivity (lambda_pop)
         lams = ["0.00", "0.05 (Default)", "0.15"]
@@ -682,28 +682,29 @@ def plot_stability_sensitivity_scalability() -> None:
         ax2.set_zorder(ax2_r.get_zorder() + 1)
         ax2.patch.set_visible(False)
 
-        ax2_r.bar(x2, nodes_lam, width=0.34, color=C_BLUE_LT, edgecolor=C_BLACK, lw=0.65, label="Avg Nodes (4.22)", zorder=1)
-        ax2.plot(x2, acc_lam, color=C_TERRA, marker="o", ms=7.8, lw=2.6, label="OrthoDAG Strict Plus (%)", zorder=5)
-        ax2.axhline(84.95, color=C_INDIGO, ls="--", lw=1.4, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
+        ax2_r.bar(x2, nodes_lam, width=0.34, color=NPG_SKY, alpha=0.55, edgecolor="white", lw=0.6, label="Avg Nodes (4.22)", zorder=1)
+        ax2.plot(x2, acc_lam, color=NPG_RED, marker="o", ms=7.6, lw=2.5, mfc="white", mec=NPG_RED, mew=2.0, label="OrthoDAG Strict Plus (%)", zorder=5)
+        ax2.axhline(84.95, color=NPG_NAVY, ls="--", lw=1.35, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
 
         for xi, v in zip(x2, acc_lam):
-            ax2.text(xi, v + 0.42, f"{v:.2f}%", ha="center", va="bottom", fontsize=9.0, color=C_BLACK, zorder=6)
+            ax2.text(xi, v + 0.42, f"{v:.2f}%", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=NPG_RED_DARK, zorder=6)
 
         ax2.set_xticks(x2)
-        ax2.set_xticklabels(lams, fontsize=9.6)
-        ax2.set_xlabel(r"DPOP Penalty Weight ($\lambda_{\mathrm{pop}}$)", fontsize=10.2)
+        ax2.set_xticklabels(lams, fontsize=9.6, color=TEXT_MAIN)
+        ax2.set_xlabel(r"DPOP Penalty Weight ($\lambda_{\mathrm{pop}}$)", fontsize=10.0, color=TEXT_MAIN)
         ax2.set_yticks([82, 84, 86, 88, 90])
         ax2.set_ylim(81.5, 91.2)
         ax2_r.set_yticks([0, 2, 4, 6, 8, 10])
         ax2_r.set_ylim(0, 11.0)
-        ax2.set_ylabel("Strict Plus Pass@1 (%)", fontsize=10.4)
-        ax2_r.set_ylabel("Avg Generated Nodes", fontsize=10.0)
-        _style_zlab(ax2, r"(b) Sensitivity Across 15× $\lambda_{\mathrm{pop}}$")
-        ax2_r.spines["right"].set_color(C_BLACK)
-        ax2_r.spines["right"].set_linewidth(0.9)
+        ax2.set_ylabel("Strict Plus Pass@1 (%)", fontsize=10.2, color=TEXT_MAIN)
+        ax2_r.set_ylabel("Avg Generated Nodes", fontsize=9.8, color=NPG_NAVY)
+        style_npg_ax(ax2, r"(b) Sensitivity Across 15× $\lambda_{\mathrm{pop}}$")
+        ax2_r.spines["top"].set_visible(False)
+        ax2_r.spines["right"].set_color("#334155")
+        ax2_r.spines["right"].set_linewidth(0.85)
         h1, l1 = ax2.get_legend_handles_labels()
         h2, l2 = ax2_r.get_legend_handles_labels()
-        ax2.legend(h1 + h2, l1 + l2, loc="lower left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.3)
+        ax2.legend(h1 + h2, l1 + l2, loc="lower left", frameon=True, facecolor="white", edgecolor=GRID_COL, framealpha=0.95, fontsize=8.2)
 
         # (c) Node-Edge Loss Balance Sensitivity (alpha)
         alphas = ["0.2\n(Edge-heavy)", "0.5\n(Balanced)", "0.8\n(Node-heavy)"]
@@ -717,35 +718,36 @@ def plot_stability_sensitivity_scalability() -> None:
 
         ax3_r.bar(
             x3, tok_a, width=0.34,
-            color=[C_BLUE_LT, C_TERRA_LT, C_BLUE_LT],
-            edgecolor=C_BLACK, lw=0.65,
+            color=[NPG_SLATE, NPG_SALMON, NPG_SLATE], alpha=0.55,
+            edgecolor="white", lw=0.6,
             label="Eval Tokens (M)", zorder=1,
         )
-        ax3.plot(x3, acc_a, color=C_TERRA, marker="D", ms=7.4, lw=2.6, label="OrthoDAG Strict Plus (%)", zorder=5)
-        ax3.axhline(84.95, color=C_INDIGO, ls="--", lw=1.4, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
+        ax3.plot(x3, acc_a, color=NPG_RED, marker="D", ms=7.2, lw=2.5, mfc="white", mec=NPG_RED, mew=2.0, label="OrthoDAG Strict Plus (%)", zorder=5)
+        ax3.axhline(84.95, color=NPG_NAVY, ls="--", lw=1.35, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
 
         for xi, v, nd, tk in zip(x3, acc_a, nodes_a, tok_a):
             ax3.text(
                 xi, v + 0.36, f"{v:.2f}%\n({nd:.2f}n, {tk:.2f}M)", ha="center", va="bottom",
                 fontsize=8.4, fontweight="bold" if xi == 1 else "normal",
-                color=C_BLACK, zorder=6,
+                color=NPG_RED_DARK if xi == 1 else TEXT_MUTED, zorder=6,
             )
 
         ax3.set_xticks(x3)
-        ax3.set_xticklabels(alphas, fontsize=9.4)
-        ax3.set_xlabel(r"Node-Edge Balance Weight ($\alpha$)", fontsize=10.2)
+        ax3.set_xticklabels(alphas, fontsize=9.4, color=TEXT_MAIN)
+        ax3.set_xlabel(r"Node-Edge Balance Weight ($\alpha$)", fontsize=10.0, color=TEXT_MAIN)
         ax3.set_yticks([83, 85, 87, 89])
         ax3.set_ylim(82.2, 90.4)
         ax3_r.set_yticks([0.0, 0.4, 0.8, 1.2])
         ax3_r.set_ylim(0, 1.45)
-        ax3.set_ylabel("Strict Plus Pass@1 (%)", fontsize=10.4)
-        ax3_r.set_ylabel("Eval Token Consumption (M)", fontsize=10.0)
-        _style_zlab(ax3, r"(c) Inverted-U Peak at $\alpha = 0.5$")
-        ax3_r.spines["right"].set_color(C_BLACK)
-        ax3_r.spines["right"].set_linewidth(0.9)
+        ax3.set_ylabel("Strict Plus Pass@1 (%)", fontsize=10.2, color=TEXT_MAIN)
+        ax3_r.set_ylabel("Eval Token Consumption (M)", fontsize=9.8, color=NPG_NAVY)
+        style_npg_ax(ax3, r"(c) Inverted-U Peak at $\alpha = 0.5$")
+        ax3_r.spines["top"].set_visible(False)
+        ax3_r.spines["right"].set_color("#334155")
+        ax3_r.spines["right"].set_linewidth(0.85)
         h3a, l3a = ax3.get_legend_handles_labels()
         h3b, l3b = ax3_r.get_legend_handles_labels()
-        ax3.legend(h3a + h3b, l3a + l3b, loc="lower left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.3)
+        ax3.legend(h3a + h3b, l3a + l3b, loc="lower left", frameon=True, facecolor="white", edgecolor=GRID_COL, framealpha=0.95, fontsize=8.2)
 
         # (d) Role-Pool Scalability (|R| = 5 -> 100)
         roles_n = ["5", "10", "20", "50", "100"]
@@ -756,35 +758,36 @@ def plot_stability_sensitivity_scalability() -> None:
 
         ax4.bar(
             x4, lat_ms, width=0.46,
-            color=[C_BLUE, C_BLUE, C_BLUE, C_BLUE, C_INDIGO],
-            edgecolor=C_BLACK, lw=0.65, label="CPU Latency (ms)", zorder=2,
+            color=[NPG_SKY, NPG_SKY, NPG_SLATE, NPG_NAVY, NPG_NAVY],
+            edgecolor="white", lw=0.6, label="CPU Latency (ms)", zorder=2,
         )
-        ax4_r.plot(x4, params_m, color=C_TERRA, marker="s", ms=6.8, lw=2.6, ls="-", label=r"Params: $O(1)$ = 2.10M", zorder=5)
+        ax4_r.plot(x4, params_m, color=NPG_RED, marker="s", ms=6.8, lw=2.5, mfc="white", mec=NPG_RED, mew=2.0, ls="-", label=r"Params: $O(1)$ = 2.10M", zorder=5)
         for xi, v in zip(x4, lat_ms):
             ax4.text(xi, v + 0.22, f"{v:.2f}ms", ha="center", va="bottom", fontsize=8.6,
-                     fontweight="bold" if xi == 4 else "normal", color=C_BLACK)
+                     fontweight="bold" if xi == 4 else "normal", color=NPG_NAVY)
 
         ax4.set_xticks(x4)
-        ax4.set_xticklabels(roles_n, fontsize=9.6)
-        ax4.set_xlabel(r"Candidate Role Pool Size $|\mathcal{R}|$", fontsize=10.2)
+        ax4.set_xticklabels(roles_n, fontsize=9.6, color=TEXT_MAIN)
+        ax4.set_xlabel(r"Candidate Role Pool Size $|\mathcal{R}|$", fontsize=10.0, color=TEXT_MAIN)
         ax4.set_yticks([0, 2, 4, 6, 8, 10])
         ax4.set_ylim(0, 11.4)
         ax4_r.set_yticks([0.0, 1.0, 2.0, 3.0])
         ax4_r.set_ylim(0, 3.0)
-        ax4.set_ylabel("Graph Gen Latency on CPU (ms)", fontsize=10.4)
-        ax4_r.set_ylabel("Generator Parameters (M)", fontsize=10.0)
-        _style_zlab(ax4, r"(d) $O(1)$ Scaling Up to 100 Roles")
-        ax4_r.spines["right"].set_color(C_BLACK)
-        ax4_r.spines["right"].set_linewidth(0.9)
+        ax4.set_ylabel("Graph Gen Latency on CPU (ms)", fontsize=10.2, color=TEXT_MAIN)
+        ax4_r.set_ylabel("Generator Parameters (M)", fontsize=9.8, color=NPG_RED_DARK)
+        style_npg_ax(ax4, r"(d) $O(1)$ Scaling Up to 100 Roles")
+        ax4_r.spines["top"].set_visible(False)
+        ax4_r.spines["right"].set_color("#334155")
+        ax4_r.spines["right"].set_linewidth(0.85)
         h4a, l4a = ax4.get_legend_handles_labels()
         h4b, l4b = ax4_r.get_legend_handles_labels()
-        ax4.legend(h4a + h4b, l4a + l4b, loc="upper left", frameon=True, facecolor="white", edgecolor="#cccccc", framealpha=0.95, fontsize=8.4)
+        ax4.legend(h4a + h4b, l4a + l4b, loc="upper left", frameon=True, facecolor="white", edgecolor=GRID_COL, framealpha=0.95, fontsize=8.3)
 
         fig.subplots_adjust(left=0.065, right=0.935, top=0.93, bottom=0.09, wspace=0.32, hspace=0.38)
         for ext in ("png", "pdf"):
             fig.savefig(FIG_DIR / f"fig_stability_sensitivity_scalability.{ext}", bbox_inches="tight", facecolor="white", dpi=300)
         plt.close(fig)
-    print("[Fig 8] Saved Zhuang-Liu-Lab style fig_stability_sensitivity_scalability.{png,pdf}")
+    print("[Fig 8] Saved unified NPG Classic fig_stability_sensitivity_scalability.{png,pdf}")
 
 
 # ---------------------------------------------------------------------------
@@ -951,6 +954,8 @@ def plot_motivation_diagnostics() -> None:
         "xtick.major.size": 3.5,
         "ytick.major.size": 3.5,
         "savefig.dpi": 300,
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
     }
 
     C_BLUE = "#1b76d2"
@@ -1116,8 +1121,10 @@ def plot_motivation_diagnostics() -> None:
 
 
 if __name__ == "__main__":
-    # Keep Fig 3 untouched unless explicitly requested; regenerate Fig 1 & Figs 4-10 in Nature/NPG palette
+    plt.rcParams["pdf.fonttype"] = 42
+    plt.rcParams["ps.fonttype"] = 42
     plot_motivation_diagnostics()
+    plot_pareto_mas_per_dataset()
     plot_ablation_5domains()
     plot_training_dynamics()
     plot_transfer_generalization()
@@ -1125,4 +1132,4 @@ if __name__ == "__main__":
     plot_stability_sensitivity_scalability()
     plot_role_specialization()
     plot_case_study_topology()
-    print("[EXP-72] FIGS 4-10 UPGRADED TO NATURE/NPG CLASSIC PALETTE (FIG 3 PRESERVED)!")
+    print("[EXP-72] ALL WORK 2 FIGURES REGENERATED WITH TYPE 42 FONTS & ALIGNED WITH WORK 1!")

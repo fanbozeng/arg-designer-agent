@@ -1,0 +1,81 @@
+% !TeX program = xelatex
+% ==============================================================================
+% 华南师范大学硕士学位论文主控文件（符合计算机学院硕士学位论文排版规范）
+% 编译方式：
+%   - macOS 本地：tectonic main.tex
+%   - Windows / Linux / Overleaf：XeLaTeX（需在 Overleaf 设置 Compiler = XeLaTeX）
+% ==============================================================================
+% 可选参数：
+%   twoside=true  : 双面打印模式（章节奇数页起）
+%   twoside=false : 单面电子阅读模式（无空白过渡页）
+%   blind=true    : 一键盲审脱敏（自动隐藏姓名/学号/导师/学院/答辩证明/致谢/声明及 PDF 元数据）
+\documentclass[twoside=true, blind=false]{scnuthesis}
+
+% ======================== 一、论文封面与个人信息配置 ========================
+% 说明：以下占位信息可随时修改，重编即可同步更新封面、扉页、页眉与答辩证明
+\scnuclc{}                                    % 分类号（如 TP391，可留空）
+\scnuudc{}                                    % UDC（可留空）
+\scnusecret{公开}                              % 密级
+\scnustudentid{202X02XXXX}                    % 学号（待填写）
+\scnudegreetype{专业学位}                      % 专业学位 / 学术学位
+
+% 中文题目（全称用于页眉与答辩证明；两行分行用于中文封面下划线对齐）
+\scnutitlecn{面向高效可靠推理的大语言模型多智能体通信拓扑优化与平台实现}
+\scnutitlecnlines{面向高效可靠推理的大语言模型多智能体}{通信拓扑优化与平台实现}
+
+% 英文题目（三行分行用于英文扉页下划线对齐）
+\scnutitleen{Communication Topology Optimization and Platform Implementation for Efficient and Reliable LLM-Based Multi-Agent Reasoning}
+\scnutitleenlines{Communication Topology Optimization and Platform}{Implementation for Efficient and Reliable}{LLM-Based Multi-Agent Reasoning}
+
+\scnuauthorcn{待填写}                          % 学位申请人中文姓名
+\scnuauthoren{Your Name}                      % 学位申请人英文姓名（如 Zhang San）
+
+% 专业学位（电子信息-计算机技术）；[TODO: 核对华师大 2026 专硕封面字段要求，确认填写“专业领域”或“学科专业”]
+\scnumajorlabel{专业领域}                      % 专业学位默认使用“专业领域”
+\scnumajorcn{计算机技术}                       % 学科专业 / 专业领域
+\scnumajoren{Computer Technology}             % 英文专业名
+
+\scnudirectioncn{大语言模型与多智能体系统}       % 论文研究方向
+\scnudirectionen{Large Language Models and Multi-Agent Systems}
+\scnuschoolcn{计算机学院}                      % 所在学院
+\scnuschoolen{School of Computer Science}     % 所在学院英文名
+
+\scnusupervisorcn{待填写\quad 教授}            % 导师姓名及职称
+\scnusupervisoren{Prof. Advisor Name}         % 导师英文姓名
+
+\scnudatecn{二〇二七年六月}                    % 封面中文年月
+\scnudateen{JUNE 2027}                        % 英文扉页年月
+\scnudefensedate{2027~年~5~月~XX~日}          % 答辩证明日期
+
+% ==============================================================================
+\begin{document}
+
+% ---- 前置封面与证明（无页码） ----
+\makecovercn
+\makecoveren
+\input{frontmatter/defense_cert}
+
+% ---- 前置摘要与目录（罗马页码 第 I 页 起） ----
+\scnufrontmatter
+\input{frontmatter/abstract_cn}
+\input{frontmatter/abstract_en}
+\scnumaketoc
+
+% ---- 正文六章（阿拉伯页码 第 1 页 起，奇偶交替页眉 + 页脚横线） ----
+\scnumainmatter
+\input{chapters/ch01_intro}
+\input{chapters/ch02_theory}
+\input{chapters/ch03_sparodag}
+\input{chapters/ch04_orthodag}
+\input{chapters/ch05_platform}
+\input{chapters/ch06_conclusion}
+
+% ---- 参考文献、附录、致谢、研究成果与末页声明 ----
+\input{backmatter/references}
+\scnuappendix
+\input{backmatter/appendix}
+\input{backmatter/acknowledgement}
+\input{backmatter/achievements}
+\makedeclaration
+
+\end{document}

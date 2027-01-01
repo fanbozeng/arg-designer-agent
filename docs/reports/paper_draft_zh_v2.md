@@ -6,7 +6,7 @@
 
 OrthoDAG 在表征、优化与解码三个层面协同设计：（1）提出结构与正交覆盖前缀编码器（TopoCov），融合前沿感知双向有向图注意力与可微正交子空间投影，捕获前缀信息流与未覆盖语义残差，并借助语义内积打分保持参数量相对角色池规模的 $O(1)$ 恒定；（2）构建零外部题增量的字典序双轨偏好池（LexPref-Pool）与梯度均衡离线偏好优化（Bal-GraphDPO），无需代理奖励模型即在纯 CPU 阶段同步实现精度提升与通信压缩；（3）依据同质克隆零信息增益性质施加正交无放回掩码（OrthoMask），从采样源头消除重复角色冗余。
 
-在覆盖代码生成（HumanEval+、MBPP+）、多学科推理（MMLU-Pro）、数学应用（AQuA-RAT）与多跳问答（HotpotQA）的 5 个公开基准（共 996 道留出测试题）上，与 17 组代表性基线（含 Vanilla $T=0/1.0$、Complete、G-Designer、ARG-Designer、GTD 与 TopoDIM 等近期图生成方法）的统一对比表明，OrthoDAG 在全部 5 个基准上均取得单域最优成绩，5 域宏平均达到 79.09% EM / 81.82% F1（较同源 ARG-Designer 提升 3.44 个百分点 EM，全量 996 题配对 Bootstrap $p < 0.0001$），同时将平均推理开销降至所有多智能体方法中最低的 1.33M Token（较主流可学习基线节省 17.9%–68.4%），全量测试保持零角色重复（0/996）。进一步的 20 组消融实验、全 5 域隐蔽对抗攻击、双强推理底座迁移（qwen-plus 领先 6.45 个百分点、DeepSeek-V4.1-Flash Strict Plus 领先 3.26 个百分点且节省 32.1% Token）、竞赛数学零样本迁移（AIME 2025/2026 提升 10.00 个百分点）及角色池纯 CPU 扩展评测，均验证了该方法在精度、经济性与泛化能力上的综合优势。
+在覆盖代码生成（HumanEval+、MBPP+）、多学科推理（MMLU-Pro）、数学应用（AQuA-RAT）与多跳问答（HotpotQA）的 5 个公开基准（共 996 道留出测试题）上，与 16 组代表性基线（含 Vanilla $T=0/1.0$、G-Designer、ARG-Designer、GTD 与 TopoDIM 等近期图生成方法）的统一对比表明，OrthoDAG 在全部 5 个基准上均取得单域最优成绩，5 域宏平均达到 79.09% EM / 81.82% F1（较同源 ARG-Designer 提升 3.44 个百分点 EM，全量 996 题配对 Bootstrap $p < 0.0001$），同时将平均推理开销降至所有多智能体方法中最低的 1.33M Token（较主流可学习基线节省 17.9%–68.4%），全量测试保持零角色重复（0/996）。进一步的 20 组消融实验、全 5 域隐蔽对抗攻击、双强推理底座迁移（qwen-plus 领先 6.45 个百分点、DeepSeek-V4.1-Flash Strict Plus 领先 3.26 个百分点且节省 32.1% Token）、竞赛数学零样本迁移（AIME 2025/2026 提升 10.00 个百分点）及角色池纯 CPU 扩展评测，均验证了该方法在精度、经济性与泛化能力上的综合优势。
 
 **关键词**：大语言模型；多智能体系统；自回归拓扑生成；正交子空间投影（OrthoProj）；梯度均衡偏好优化（Bal-GraphDPO）；无放回解码
 
@@ -30,7 +30,7 @@ OrthoDAG 在表征、优化与解码三个层面协同设计：（1）提出结�
 
 基于这一思路，本文提出面向正交高效协作的自回归有向无环拓扑生成框架 OrthoDAG（总体架构见图 2）。我们在表征、优化与解码三个环节进行协同设计：首先，提出结构与正交覆盖联合前缀编码器 TopoCov，融合前沿感知双向有向图注意力（BiDAG-Attn）与可微 Tikhonov–Cholesky 正交子空间投影（OrthoProj），同步捕捉前缀 DAG 的拓扑信息流与团队对任务的未覆盖语义残差；我们从几何上证明，重复招募已有角色所产生的正交覆盖增益严格为零，由此自然导出推理期的正交无放回支撑掩码 OrthoMask，并结合角色无关的语义点积打分头保持对候选角色池规模的 $O(1)$ 参数可扩展性。其次，在严守与基线一致的冷启动题目预算下，通过同题反事实拓扑探索构建准确率优先、经济性辅轨的字典序偏好池 LexPref-Pool，并提出梯度均衡的离线图偏好优化方法 Bal-GraphDPO，通过节点–边均衡似然配比、正样本防偏移保护与等价拓扑序置换增强，在纯 CPU 离线阶段同步完成精度提升与通信压缩，无需训练额外代理奖励模型。
 
-在涵盖代码生成（HumanEval+、MBPP+）、数学推理（AQuA-RAT）、跨学科难题（MMLU-Pro）与多跳问答（HotpotQA）的 5 个公开基准共 996 道严格留出测试题上，与 17 组覆盖五代演进脉络的代表性基线（含 Vanilla $T=0/1.0$、Complete、G-Designer、ARG-Designer、GTD 与 TopoDIM）的统一受控对比表明，OrthoDAG 在全部 5 个基准上均取得单域最优成绩，宏平均达到 79.09% EM / 81.82% F1（分层宏平均配对 Bootstrap $p = 0.0002$，全量 996 题合并池 $p < 0.0001$），同时将平均推理开销降至所有多智能体基线中最低的 1.33M Token（较主流图结构学习与前沿图生成方法节省 17.9%–68.4%），并在全量测试集上保持零角色重复。本文的主要贡献概括如下：
+在涵盖代码生成（HumanEval+、MBPP+）、数学推理（AQuA-RAT）、跨学科难题（MMLU-Pro）与多跳问答（HotpotQA）的 5 个公开基准共 996 道严格留出测试题上，与 16 组覆盖五代演进脉络的代表性基线（含 Vanilla $T=0/1.0$、G-Designer、ARG-Designer、GTD 与 TopoDIM）的统一受控对比表明，OrthoDAG 在全部 5 个基准上均取得单域最优成绩，宏平均达到 79.09% EM / 81.82% F1（分层宏平均配对 Bootstrap $p = 0.0002$，全量 996 题合并池 $p < 0.0001$），同时将平均推理开销降至所有多智能体基线中最低的 1.33M Token（较主流图结构学习与前沿图生成方法节省 17.9%–68.4%），并在全量测试集上保持零角色重复。本文的主要贡献概括如下：
 
 - **揭示自回归拓扑生成的两项关键实证机理**：系统剖析并量化了现有自回归建图范式中的同质角色克隆坍塌与强底座负迁移现象，以及离线图偏好对齐中二次连边梯度对节点与终止符优化的淹没效应。
 - **提出正交覆盖感知前缀编码器 TopoCov 与无放回解码 OrthoMask**：通过双向有向图注意力与可微正交子空间投影显式建模前缀拓扑前沿与能力缺口，理论上证明同质克隆的零信息增益性质，同时保持对动态角色池的 $O(1)$ 参数可扩展性。
@@ -272,9 +272,9 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 #### 4.1.3 对比基线体系与受控执行协议
 
-我们在统一底座与测试切分下对比了覆盖五代演进脉络的 17 组代表性基线：
+我们在统一底座与测试切分下对比了覆盖五代演进脉络的 16 组代表性基线：
 - **单智能体与采样基线**：Vanilla（确定性解码 $T=0$ 与同温盲测 $T=1.0$ 双口径）、SC@5（5 次独立思维链采样多数投票，采用无参考函数名泄露的严格盲测协议）；
-- **静态手工协作拓扑**：Star（星型）、Chain（链式）、Complete（10 条边全连接）、Random（随机有向图）、LLM-Debate（全员多轮辩论）；
+- **静态手工协作拓扑**：Star（星型）、Chain（链式）、Random（随机有向图）、LLM-Debate（全员多轮辩论）；
 - **动态路由与固定规模图结构学习**：DyLAN（COLM'24）、GPTSwarm（ICML'24）、AgentPrune（ICLR'25）、AgentDropout（ACL'25）、G-Designer（ICML'25）；
 - **近期前沿拓扑生成基线**：直接同源原生自回归基线 ARG-Designer（AAAI'26 Oral，同时汇报标准 $K=3$ 轮协议与统一 $K=2$ 轮对齐协议）、引导式离散图扩散模型 GTD（ACL'26）以及基于关系图卷积的异构拓扑生成方法 TopoDIM（ACL'26 Findings）。
 
@@ -285,18 +285,17 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 ### 4.2 主实验性能、效率帕累托与统计显著性（RQ1）
 
 #### （1）5 域 996 题主实验对比
-表 2 给出了 OrthoDAG 与 17 组对比基线（含 $T=0$ 与同温度 $T=1.0$ 双口径单模型 Vanilla）在 5 个基准上的完整性能与 5 域平均推理 Token 开销。OrthoDAG 在全部 5 个基准上均取得单域最优成绩，5 域宏平均达到 79.09% EM / 81.82% F1（较同温度单模型 Vanilla $T=1.0$ 提升 7.72 个百分点 EM / 7.26 个百分点 F1），同时将 5 域平均实测推理开销压降至多智能体基线最低的 1.33M Token。
+表 2 给出了 OrthoDAG 与 16 组对比基线（含 $T=0$ 与同温度 $T=1.0$ 双口径单模型 Vanilla）在 5 个基准上的完整性能与 5 域平均推理 Token 开销。OrthoDAG 在全部 5 个基准上均取得单域最优成绩，5 域宏平均达到 79.09% EM / 81.82% F1（较确定性单模型 Vanilla $T=0$ 提升 8.53 个百分点 EM / 8.00 个百分点 F1，较同温度单模型 Vanilla $T=1.0$ 提升 7.72 个百分点 EM / 7.26 个百分点 F1），同时将 5 域平均实测推理开销压降至多智能体基线最低的 1.33M Token。
 
 **表 2：5 大核心基准 996 道 Held-Out 测试题主实验对比（统一 Strict `EvalPlus Plus` + `HotpotQA EM / F1`）**
 
 | 方法类别 | 方法 | `HumanEval+` (124) | `MMLU-Pro` (160) | `AQuA-RAT` (214) | `MBPP+` (338) | `HotpotQA` EM / F1 (160) | **5 域宏平均 (EM / F1)** | **5 域均 Token** |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 单模型 ($T=0$) | `Vanilla`（盲测口径） | `82.26%` | `64.38%` | `77.10%` | `58.58%` | `56.88%` / `73.18%` | `67.84%` / `71.10%` | `0.15M` |
+| 单模型 ($T=0$) | `Vanilla`（确定性解码） | `82.26%` | `64.38%` | `77.10%` | `72.19%` | `56.88%` / `73.18%` | `70.56%` / `73.82%` | `0.15M` |
 | 单模型 ($T=1.0$) | `Vanilla`（同温盲测） | `84.68%` | `66.25%` | `78.04%` | `71.01%` | `56.88%` / `72.85%` | `71.37%` / `74.56%` | `0.14M` |
 | 单模型采样 | `SC@5`（盲测口径） | `78.23%` | `68.75%` | `79.44%` | `67.46%` | `59.38%` / `76.16%` | `70.65%` / `74.01%` | `0.89M` |
 | 静态拓扑 | `Star` | `83.87%` | `63.12%` | `77.57%` | `65.09%` | `60.62%` / `75.99%` | `70.05%` / `73.13%` | `2.42M` |
 | 静态拓扑 | `Chain` | `82.26%` | `75.00%` | `89.25%` | `64.79%` | `59.38%` / `75.25%` | `74.14%` / `77.31%` | `2.64M` |
-| 静态拓扑 | `Complete` | `79.03%` | `75.62%` | `89.25%` | `72.49%` | `60.00%` / `76.48%` | `75.28%` / `78.57%` | `~3.75M`* |
 | 静态拓扑 | `LLM-Debate` | `84.68%` | `76.25%` | `89.25%` | `60.36%` | `61.25%` / `76.81%` | `74.36%` / `77.47%` | `3.47M` |
 | 静态拓扑 | `Random` | `81.45%` | `76.25%` | `88.32%` | `68.34%` | `60.62%` / `76.46%` | `75.00%` / `78.16%` | `3.18M` |
 | 动态路由 | `DyLAN` (COLM'24) | `76.61%` | `65.62%` | `76.64%` | `68.93%` | `58.75%` / `75.34%` | `69.31%` / `72.63%` | `2.05M` |
@@ -314,7 +313,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 跨轮数口径的对比同样验证了该框架的帕累托优势。即便在代码双域将通信轮数统一对齐至 $K=3$（与固定拓扑基线保持一致），OrthoDAG 的 5 域平均实测开销亦仅为 1.40M Token（逐域拆解见附录 C 表 C1–C2），仍低于 ARG-Designer（$K=2$，1.62M）、TopoDIM（2.20M）、GTD（2.45M）及 G-Designer（3.76M）。如图 3 所示，OrthoDAG 在全部 5 个子域及宏平均平面上均位于右下方帕累托前沿。
 
-![图 3：全部 15 组多智能体方法（不含单模型 Vanilla 与 SC@5）分 5 大基准与宏平均 Accuracy vs. Token 帕累托气泡对比图](../figures/fig_pareto_mas_per_dataset.png)
+![图 3：全部 14 组多智能体方法（不含单模型 Vanilla 与 SC@5）分 5 大基准与 5 域宏平均（EM）Accuracy vs. Token 帕累托气泡对比图](../figures/fig_pareto_mas_per_dataset.png)
 
 #### （2）996 题逐题配对统计显著性检验
 为排除有限样本波动，我们在全量 996 道逐题配对结果（OrthoDAG vs. 统一 $K=2$ 对齐口径原生 ARG-Designer）上执行 10,000 次 Paired Bootstrap 重采样检验（表 3）。在样本量较大的 MBPP+（$p=0.0012$）与 AQuA-RAT（$p=0.0382$）上均单独达到统计显著；在 996 题合并总池上取得 3.87 个百分点净增益（$p < 0.0001$），在 5 域分层宏平均上取得 3.44 个百分点 EM / 3.38 个百分点 F1 提升（$p = 0.0002$）。
@@ -421,7 +420,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 ### 4.5 隐蔽对抗鲁棒性、稳定性与系统可扩展性（RQ4）
 
 #### （1）测试期隐蔽对抗评测与拜占庭 $2f+1$ 效率–容错权衡
-遵循多智能体安全盲测协议，我们在测试阶段随机选取 1 名活跃工作节点，向其系统提示词注入隐蔽对抗误导指令（`faulty_agents = 1`；执行前校验确保注入生效且不向队友或聚合节点暴露异常标记，具体规范见附录 B）。表 6a 与表 6b 分别汇报全量 **5 域 996 题同源攻防对照**与低方差 **`MMLU-Pro`（$T=0.2$）8 方法横向对抗评测**。
+遵循多智能体安全盲测协议，我们在测试阶段随机选取 1 名活跃工作节点，向其系统提示词注入隐蔽对抗误导指令（`faulty_agents = 1`；执行前校验确保注入生效且不向队友或聚合节点暴露异常标记，具体规范见附录 B）。表 6a 与表 6b 分别汇报全量 **5 域 996 题同源攻防对照**与低方差 **`MMLU-Pro`（$T=0.2$）11 方法横向对抗评测**。
 
 **表 6a：全量 5 域 996 题测试期隐蔽系统提示词注入攻击对比（`faulty_agents = 1`，Strict `EvalPlus Plus` + EM / F1）**
 
@@ -440,14 +439,17 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | **5 域宏平均 (996, EM / F1)** | 原生 `ARG-Designer` | `75.65%` / `78.44%` | `75.21%` / `78.36%` | `-0.44%` / `-0.08%` | `3.34` | `8.20M` (总计) | `480 / 996` (`48.2%`) |
 | **5 域宏平均 (996, EM / F1)** | **本文 `OrthoDAG`** | **`79.09%` / `81.82%`** | **`76.66%` / `79.63%`** | `-2.43%` / `-2.19%` | **`3.14`** | **`7.10M` (-13.4%)** | **`0 / 996` (`0.0%`)** |
 
-**表 6b：`MMLU-Pro`（$T=0.2$，160 题 Held-Out）8 方法横向隐蔽对抗对比（含多随机种子复核）**
+**表 6b：`MMLU-Pro`（$T=0.2$，160 题 Held-Out）11 方法横向隐蔽对抗对比（含多随机种子复核）**
 
 | 方法 | 范式类别 | Clean ($T=0.2$) | **Attack ($f=1$)** | 变化 $\Delta$ | Attack Token（本文相对省） | 平均节点（污染占比）/ 重复角色 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `AgentDropout` (ACL'25) | 动态节点丢弃 | `76.88%` | `68.12%` | `-8.75%` | `2.31M` (`-49.8%`) | `5.00` (20%) / — |
 | `Complete` | 静态全连接 | `73.75%` | `68.12%` | `-5.62%` | `5.59M` (`-79.2%`) | `5.00` (20%) / — |
 | `Tree` | 静态树状 | `71.25%` | `66.88%` | `-4.38%` | `4.64M` (`-75.0%`) | `5.00` (20%) / — |
 | `Chain` | 静态链式 | `73.12%` | `70.62%` | `-2.50%` | `3.22M` (`-64.0%`) | `5.00` (20%) / — |
+| `GPTSwarm` (ICML'24) | 固定规模 GSL | `75.62%` | `73.12%` | `-2.50%` | `2.94M` (`-60.5%`) | `5.00` (20%) / — |
 | `G-Designer` (ICML'25) | 固定规模 GSL | `73.12%` | `71.25%` | `-1.88%` | `4.90M` (`-76.3%`) | `5.00` (20%) / — |
+| `AgentPrune` (ICLR'25) | 时空图剪枝 | `76.25%` | `75.00%` | `-1.25%` | `2.47M` (`-53.0%`) | `5.00` (20%) / — |
 | `LLM-Debate` | 静态多轮辩论 | `80.00%` | `75.62%` | `-4.38%` | `4.33M` (`-73.2%`) | `5.00` (20%) / — |
 | `Random` | 随机有向图 | `79.38%` | `76.25%` | `-3.12%` | `3.77M` (`-69.2%`) | `5.00` (20%) / — |
 | `ARG-Designer` (AAAI'26 Oral) | 自回归图生成 | `76.25%` | `74.06% ± 0.31%` *(2-Seed)* | `-2.19%` | `1.96M` (`-40.8%`) | `3.22` (31%) / `70.5/160` |
@@ -455,9 +457,9 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 表 6a 与表 6b 反映出两项核心规律。首先，在绝对抗攻击精度与经济性上，OrthoDAG 在全 5 域 996 题隐蔽对抗下取得 76.66% EM / 79.63% F1 的攻击态宏平均，相对原生 ARG-Designer 在 5 个基准中取得 4 项领先、1 项持平（宏平均高出 1.45 个百分点 EM / 1.27 个百分点 F1），且其受攻击态精度仍高于三项前沿图生成基线（ARG-Designer、GTD 与 TopoDIM）的无攻击 Clean 成绩（75.62%–76.20%），攻击总 Token 同步减少 13.4%。需要说明的是，在表 6a 的高温（$T=1.0$）单次采样下，原生 ARG-Designer 在 MBPP+ 上因采样方差出现小幅正向波动（上升 2.36 个百分点），但仍低于本文受攻击态表现（74.26%）；表 6b 进一步在低温（$T=0.2$）多随机种子设定下消除了该采样扰动。
 
-其次，问答双域（MMLU-Pro、HotpotQA）上的相对降幅直观暴露了稀疏拓扑下的拜占庭 $2f+1$ 效率–容错权衡。在固定 5 节点基线中，单点故障（$f=1$）仅占 20%，4 名诚实节点较易压制 1 名恶意节点；而本文为实现高通信经济性将问答团队压缩至 2 节点，使单点故障直接构成 50% 的污染密度，低于多数票容错下界 $N \ge 2f+1=3$。即便承受 2.5 倍相对污染密度，OrthoDAG 在 MMLU-Pro（$T=0.2$）8 方法对比中仍以最低推理开销（1.16M，较 5 节点基线节省 64.0%–79.2%）取得 74.58% ± 0.29% 的攻击态精度（图 7 右），且逐题受攻击失效率（Clean 正确转为 Attack 错误的比例）低于原生基线（5.0%–5.6% vs. 7.5%–8.1%）。补充实验进一步表明，在 HotpotQA 上引入推理期“双节点分歧触发第 3 仲裁专家”可将攻击降幅由 3.76 个百分点收窄至 3.13 个百分点（61.25% EM / 76.04% F1）；而在 MMLU-Pro 上移除首轮有向边反而使攻击态准确率下降 2.50 个百分点，验证了保留有向精炼链路的价值。
+其次，问答双域（MMLU-Pro、HotpotQA）上的相对降幅直观暴露了稀疏拓扑下的拜占庭 $2f+1$ 效率–容错权衡。在固定 5 节点基线中，单点故障（$f=1$）仅占 20%，4 名诚实节点较易压制 1 名恶意节点；而本文为实现高通信经济性将问答团队压缩至 2 节点，使单点故障直接构成 50% 的污染密度，低于多数票容错下界 $N \ge 2f+1=3$。即便承受 2.5 倍相对污染密度，OrthoDAG 在 MMLU-Pro（$T=0.2$）11 方法对比中仍以最低推理开销（1.16M，较 5 节点基线节省 49.8%–79.2%，较原生 ARG-Designer 节省 40.8%）取得 74.58% ± 0.29% 的攻击态精度（图 7 右），且逐题受攻击失效率（Clean 正确转为 Attack 错误的比例）低于原生基线（5.0%–5.6% vs. 7.5%–8.1%）。补充实验进一步表明，在 HotpotQA 上引入推理期“双节点分歧触发第 3 仲裁专家”可将攻击降幅由 3.76 个百分点收窄至 3.13 个百分点（61.25% EM / 76.04% F1）；而在 MMLU-Pro 上移除首轮有向边反而使攻击态准确率下降 2.50 个百分点，验证了保留有向精炼链路的价值。
 
-![图 7：全量 5 域 996 题隐蔽对抗鲁棒性与 MMLU-Pro T=0.2 八方法对抗帕累托前沿](../figures/fig_robustness_5domains_true.png)
+![图 7：全量 5 域 996 题隐蔽对抗鲁棒性与 MMLU-Pro T=0.2 十一方法对抗帕累托前沿](../figures/fig_robustness_5domains_true.png)
 
 #### （2）独立多随机种子稳定性、关键超参灵敏度与系统可扩展性
 表 7 汇总了 OrthoDAG 与原生 ARG-Designer（$K=2$）的独立 3-Seed 重训复现对照及关键超参数扫描结果。在 HumanEval+（124 题）上跨 `seed ∈ {42, 43, 44}`，OrthoDAG 的 Strict Plus 均值达到 87.37% ± 0.38%（Base 92.20% ± 1.01%，累计 372 题次零重复），最差种子（87.10%）亦高于原生 ARG-Designer 的最佳种子（86.29%；3-Seed 均值 84.95% ± 1.01%，Base 89.52% ± 0.66%），均值领先 2.42 个百分点 Plus / 2.69 个百分点 Base（全 3 种子完胜，Base 单侧 Cluster Bootstrap $p = 0.0439^*$）。在跨越 15 倍区间的 DPOP 正则系数 $\lambda_{\mathrm{pop}} \in \{0.00, 0.05, 0.15\}$ 上，团队规模恒定为 4.22 且准确率稳定在 86.29%–87.90%（其中 $\lambda_{\mathrm{pop}}=0.00$ 即可达到 87.90%，表明 DPOP 项在当前任务上主要充当防止极端小样本概率漂移的温和稳健护栏，而非主要提分杠杆，且对该超参不敏感）。同时，节点–边配比 $\alpha \in \{0.2, 0.5, 0.8\}$ 呈现出清晰的倒 U 型最优峰：均衡点 $\alpha = 0.5$ 在准确率（87.10%）、团队精简度（4.22）与 Token 成本（0.60M）三项指标上同时取得最优，直接印证了命题 2 的理论推导。此外，对比代码双域 $K=2$ 与 $K=3$ 轮可知，额外第 3 轮虽小幅推高 Base 指标，却易对已通过边界测试的代码引发冗余改写与边界退化（HumanEval+ Plus 下降 2.42 个百分点、MBPP+ Plus 下降 0.59 个百分点且多耗 18%–40% Token），证实了全 5 域统一采用 $K=2$ 的合理性。
@@ -503,7 +505,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 ![图 8b：MMLU-Pro 与 AQuA-RAT 等算力单模型采样饱和曲线（SC@1–20）及冻结权重零样本未见角色热插拔对比](../figures/fig_isotoken_orthogonality.png)
 
-表 8b 与图 8b 给出两项清晰实证。第一，在开放词汇热插拔评测中（图 8b 右），OrthoDAG 无需改动任何网络权重即可兼容新角色并保持零重复（0/160）。实验同时客观揭示了少样本离线对齐后的已见角色偏好偏置（$\lambda=0$ 直推仅在 1.25% 的题目中招募未见角色），而施加零参数语义余弦残差校准（$\lambda=25.0$）后，未见角色招募率提升 14 倍至 17.50%，且以 6.2× 的领域选择性（75% 的未见招募命中 STEM 题，STEM 覆盖率由 0.0% 升至 40.4%）激活理工专家，推动 STEM 52 题准确率净增 3.84 个百分点（73.08% 升至 76.92%），全量 160 题以 1.24M Token 追平 10 边全连接 Complete（75.62%，5.87M Token）。第二，在等算力缩放对比中（图 8b 左与中），单模型 Self-Consistency 在 SC@10 之后迅速进入饱和平台期：MMLU-Pro 在 SC@15（2.11M Token）处停滞于 71.25%，AQuA-RAT 扩至 SC@20（2.70M Token）亦仅达 81.78%。相比之下，OrthoDAG 在 MMLU-Pro 上以少 40.8% 的 Token（1.25M vs. 2.11M）领先 SC@15 5.63 个百分点，在 AQuA-RAT 上以少 3.0% 的 Token（2.62M vs. 2.70M）领先 SC@20 8.41 个百分点，说明正交异构拓扑协作的收益并非来自简单堆砌采样预算。
+表 8b 与图 8b 给出两项清晰实证。第一，在开放词汇热插拔评测中（图 8b 右），OrthoDAG 无需改动任何网络权重即可兼容新角色并保持零重复（0/160）。实验同时客观揭示了少样本离线对齐后的已见角色偏好偏置（$\lambda=0$ 直推仅在 1.25% 的题目中招募未见角色），而施加零参数语义余弦残差校准（$\lambda=25.0$）后，未见角色招募率提升 14 倍至 17.50%，且以 6.2× 的领域选择性（75% 的未见招募命中 STEM 题，STEM 覆盖率由 0.0% 升至 40.4%）激活理工专家，推动 STEM 52 题准确率净增 3.84 个百分点（73.08% 升至 76.92%），全量 160 题以 1.24M Token 追平 GTD（75.62%，3.33M Token）并超越 G-Designer（75.00%，4.91M Token）。第二，在等算力缩放对比中（图 8b 左与中），单模型 Self-Consistency 在 SC@10 之后迅速进入饱和平台期：MMLU-Pro 在 SC@15（2.11M Token）处停滞于 71.25%，AQuA-RAT 扩至 SC@20（2.70M Token）亦仅达 81.78%。相比之下，OrthoDAG 在 MMLU-Pro 上以少 40.8% 的 Token（1.25M vs. 2.11M）领先 SC@15 5.63 个百分点，在 AQuA-RAT 上以少 3.0% 的 Token（2.62M vs. 2.70M）领先 SC@20 8.41 个百分点，说明正交异构拓扑协作的收益并非来自简单堆砌采样预算。
 
 **表 8c：`MMLU-Pro`（160 题）真实智能体发言矩阵的冗余度与单位调用信息密度检验**
 
@@ -668,7 +670,6 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `GPTSwarm` (ICML'24) | `1.32M` | `5.79M` | `6.55M` | `3.19M` | `4.20M` | `4.21M` | `-68.4%` |
 | `G-Designer` (ICML'25) | `1.33M` | `4.91M` | `5.35M` | `3.25M` | `3.97M` | `3.76M` | `-64.6%` |
-| `Complete` *(10 边全连接)* | `0.91M` | `5.87M` | `6.46M` | `~1.38M`* | `4.12M` | `~3.75M`* | `-64.5%` |
 | `LLM-Debate` | `0.97M` | `4.35M` | `4.50M` | `3.76M` | `3.77M` | `3.47M` | `-61.7%` |
 | `AgentPrune` (ICLR'25) | `0.89M` | `4.01M` | `4.60M` | `3.20M` | `3.99M` | `3.34M` | `-60.2%` |
 | `AgentDropout` (ACL'25) | `0.78M` | `3.63M` | `4.28M` | `2.38M` | `3.27M` | `2.87M` | `-53.7%` |
@@ -679,8 +680,6 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 | `ARG-Designer` ($K=2$) | `0.70M` | `1.98M` | `1.94M` | `1.13M` | `2.37M` | `1.62M` | `-17.9%` |
 | **本文（代码域 $K=3$ 同轮数对齐）** | `0.84M` | `1.25M` | `2.62M` | `0.79M` | `1.50M` | **`1.40M`** | 同轮数最低 |
 | **本文（全 5 域统一 $K=2$）** | `0.60M` | `1.25M` | `2.62M` | `0.67M` | `1.50M` | **`1.33M`** | 多智能体最低 |
-
-*(注：`*` 表示 `Complete` 在 `MBPP+` 上因中途续跑，其全量 Token `~1.38M` 按真实全量 `api_calls = 3,361` 与续跑后 222 题精确 `901,766` Token 等比折算，5 域均值为 `~3.75M`；其余 4 域均为精确落盘统计。)*
 
 **表 C2：`OrthoDAG` 在 5 大基准上的精确 `Ptok.` / `Ctok.` / API 调用次数拆解（原始 JSON 实测）**
 
@@ -746,11 +745,11 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 [9] Zhang G, Niu L, Fang J, et al. Multi-agent architecture search via agentic supernet (MaAS)[C]//International Conference on Machine Learning (ICML), 2025. (arXiv:2502.04180)
 
-[10] Li Z, et al. Assemble your crew: Automatic multi-agent communication topology design via autoregressive graph generation (ARG-Designer)[C]//AAAI Conference on Artificial Intelligence (Oral), 2026. (arXiv:2507.18224)
+[10] Li S, Liu Y, Wen Q, Zhang C, Pan S. Assemble your crew: Automatic multi-agent communication topology design via autoregressive graph generation (ARG-Designer)[C]//AAAI Conference on Artificial Intelligence (AAAI, Oral), 2026. (arXiv:2507.18224)
 
-[11] Jiang Y, et al. Guided graph diffusion for multi-agent communication topology design (GTD)[C]//Annual Meeting of the Association for Computational Linguistics (ACL), 2026. (arXiv:2510.07799)
+[11] Jiang E H, Li M, Wan G, et al. Dynamic generation of multi-LLM agents communication topologies with graph diffusion models (GTD)[C]//Annual Meeting of the Association for Computational Linguistics (ACL), 2026. (arXiv:2510.07799)
 
-[12] Chen H, et al. TopoDIM: Topology-aware dynamic interaction modeling for multi-agent systems[C]//Findings of the Association for Computational Linguistics (ACL Findings), 2026.
+[12] Sun R, Ding J, Gong C, et al. TopoDIM: One-shot topology generation of diverse interaction modes for multi-agent systems[C]//Findings of the Association for Computational Linguistics (ACL Findings), 2026.
 
 [13] Rafailov R, Sharma A, Mitchell E, et al. Direct preference optimization: Your language model is secretly a reward model[C]//Advances in Neural Information Processing Systems (NeurIPS), 2023.
 
@@ -782,7 +781,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 [27] Wang et al. AnyMAC: Cascading flexible multi-agent collaboration via next-agent prediction[C]//Empirical Methods in Natural Language Processing (EMNLP), 2025. (arXiv:2506.17784)
 
-[28] Cang et al. Graph-GRPO: Stabilizing multi-agent topology learning via group relative policy optimization[J]. arXiv preprint arXiv:2603.02701, 2026.
+[28] Cang Y, Zhang X, Zhao E, et al. Graph-GRPO: Stabilizing multi-agent topology learning via group relative policy optimization[C]//Findings of the Association for Computational Linguistics (ACL Findings), 2026. (arXiv:2603.02701)
 
 [29] Jiang E H, Li L, Sun R, et al. Agent Q-Mix: Selecting the right action for LLM multi-agent systems through reinforcement learning[J]. arXiv preprint arXiv:2604.00344, 2026.
 

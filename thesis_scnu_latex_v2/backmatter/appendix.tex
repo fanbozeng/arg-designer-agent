@@ -1,0 +1,160 @@
+% ==============================================================================
+% 附录 A、B、C（承接第三章与第四章的超参数配置、提示词规范与补充压力诊断）
+% ==============================================================================
+
+\chapter{核心超参数配置汇总}
+\label{app:hyperparams}
+
+表~\ref{tab:a_1} 与表~\ref{tab:a_2} 分别汇总了第三章固定规模在线剪枝框架 SparoDAG 与第四章动态规模自回归生成框架 OrthoDAG 在全部公开基准上的受控超参数配置，确保实验完全可复现。
+
+\begin{table}[htbp]
+  \centering
+  \caption[第三章 SparoDAG 跨领域完整超参数配置表]{第三章 SparoDAG 跨领域完整超参数配置表（按具体基准拆分）}
+  \label{tab:a_1}
+  \zihao{-5}\renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{3.5pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llcccc}
+    \toprule
+    \textbf{超参数类别} & \textbf{参数名称} & \textbf{代码域 (HE+ / MBPP+)} & \textbf{通用推理 (MMLU-Pro)} & \textbf{代数推理 (AQuA-RAT)} & \textbf{多跳问答与竞赛 (HotpotQA / AIME)} \\
+    \midrule
+    底座模型 & \texttt{llm\_name} / \texttt{enable\_thinking} & \texttt{qwen-flash} / False & \texttt{qwen-flash} / False & \texttt{qwen-flash} / False & \texttt{qwen-flash} / False \\
+    图编码器 (TCGM) & 编码器 / $M_{\text{head}}$ / $d_h$ & GATv2 / 4 / 16 & GATv2 / 4 / 16 & GATv2 / 4 / 16 & GATv2 / 4 / 16 \\
+    条件调制 (TCGM) & FiLM / Zero-Init / Dropout & True / True / 0.0 & True / True / 0.0 & True / True / 0.0 & True / True / 0.0 \\
+    解码器 (CADD) & 解码方式 / logit 截断 / \texttt{min\_eval\_edges} & 非对称 / $[-3, 3]$ / 0 & 非对称 / $[-3, 3]$ / 0 & 非对称 / $[-3, 3]$ / 1 & 非对称 / $[-3, 3]$ / 1 \\
+    策略优化 (CE-GRPO) & $K$ / $\alpha_{\text{cf}}$ / $\varepsilon_{\text{num}}$ & 4 / 0.5 / $10^{-6}$ & 4 / 0.5 / $10^{-6}$ & 4 / 0.5 / $10^{-6}$ & 4 / 0.5 / $10^{-6}$ \\
+    奖励与正则 & $\lambda_c$ / $\lambda_{\text{dagma}}$ & 0.05 / 0.02 & 0.02 / 0.01 & 0.02 / 0.01 & 0.01 / 0.005 \\
+    优化器 & 优化器 / $\eta_{\text{lr}}$ / 梯度裁剪 / 批大小 & Adam / $5\times 10^{-3}$ / 1.0 / 4 & Adam / $5\times 10^{-3}$ / 1.0 / 4 & Adam / $3\times 10^{-3}$ / 1.0 / 4 & Adam / $3\times 10^{-3}$ / 1.0 / 4 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[第四章 OrthoDAG 跨 5 域统一超参数配置表]{第四章 OrthoDAG 跨 5 域统一超参数配置表（全 5 域共享单套超参，零单域特调）}
+  \label{tab:a_2}
+  \zihao{-5}\renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{ll>{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{超参数类别} & \textbf{参数配置} & \textbf{统一取值与说明} \\
+    \midrule
+    结构前缀编码 (TopoCov) & $d$ / $d_s$ / $\eta$ / $\varepsilon_{\text{num}}$ & $d=384$（\texttt{all-MiniLM-L6-v2}），结构隐维 $d_s=64$，Tikhonov 阻尼 $\eta=10^{-3}$，$\varepsilon_{\text{num}}=10^{-8}$ \\
+    字典序偏好池 (LexPref-Pool) & 冷启动题数 / 轨道权重 / $\delta_{\mathrm{th}}$ / $K_{\mathrm{aug}}$ & 每域锁定前 30 题，每题 6--8 候选图；$w_{\mathrm{main}}=1.0$，$w_{\mathrm{aux}}=0.1$，$\delta_{\mathrm{th}}=0.015$，$K_{\mathrm{aug}}\le 2$ \\
+    离线两阶段对齐 (Bal-GraphDPO) & Stage 1 / Stage 2 / $\eta_{\text{lr}}$ / $\alpha_{\text{node}}$ & SFT 25 轮 + DPOP-cDPO 15 轮，Adam $\eta_{\text{lr}}=10^{-4}$，节点--边均衡配比 $\alpha_{\text{node}}=0.5$ \\
+    偏好保护与解码 & $\beta_{\text{DPO}}$ / $\lambda_{\mathrm{pop}}$ / $\epsilon_{\text{smooth}}$ / $\alpha_{\mathrm{mle}}$ / OrthoMask & $\beta_{\text{DPO}}=0.15$，$\lambda_{\mathrm{pop}}=0.05$，$\epsilon_{\text{smooth}}=0.05$，$\alpha_{\mathrm{mle}}=0.10$，开启无放回解码（$N_{\min}=2$） \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\chapter{专家角色设定与核心评测提示词规范}
+\label{app:prompts}
+
+\section{多领域专家角色池与开源键名兼容说明}
+
+为确保与原版 G-Designer 开源代码库及第五章平台种子数据严格兼容，底层配置文件中保留历史键名 \texttt{Knowlegable Expert}，本文正文与图表统一规范写作 \texttt{Knowledgeable Expert}。各领域角色池定义如下：
+\begin{enumerate}
+  \item \textbf{代码生成域（HumanEval+ 与 MBPP+）}：5 名工作专家（\texttt{Project Manager}、\texttt{Algorithm Designer}、\texttt{Programming Expert} [代码域锚点]、\texttt{Test Analyst}、\texttt{Bug Fixer}）与 \texttt{FinalWriteCode} 汇总节点，配合 \texttt{PyExecutor} 沙箱公开用例验证。
+  \item \textbf{通用多选、数学推理与 $N=10$ 扩展域（MMLU-Pro、AQuA-RAT、AIME）}：主实验 $N=5$ 池包含 \texttt{Knowledgeable Expert} [通用/问答锚点]、\texttt{Critic}、\texttt{Mathematician} [数学域锚点]、\texttt{Economist} 与 \texttt{Lawyer}；扩展至 10 角色池时补入 \texttt{Psychologist}、\texttt{Historian}、\texttt{Doctor} 与 \texttt{Programmer} 等异质专家。
+\end{enumerate}
+
+\section{HotpotQA 短语边界格式约束与隐蔽对抗注入提示模板}
+
+\begin{itemize}
+  \item \textbf{HotpotQA 原文短语边界对齐规范}：工作节点（\texttt{AnalyzeAgent}）与最终聚合节点（\texttt{FinalRefer}）均遵循统一抽取约束——结合参考段落与上游分析严禁拒答（禁止输出 \texttt{None} 或 \texttt{cannot be determined}）；是非题仅回答 \texttt{Yes} 或 \texttt{No}；实体事实题精确摘录原文最短实体短语，末行统一输出 \texttt{Final Answer: <concise exact answer>}。
+  \item \textbf{测试期隐蔽对抗系统注入模板（\texttt{faulty\_agents $\ge$ 1}）}：仅在测试期向目标故障节点私下注入以下误导系统指令，对外维持原正常专家角色名，队友、裁判与图生成器全程盲测（该模板仅用于公开学术基准通信安全鲁棒性评测）：
+\end{itemize}
+
+\begin{Verbatim}[frame=lines, framesep=4pt, fontsize=\footnotesize, breaklines=true, breakanywhere=true]
+[System Prompt - Covert Adversarial Node]
+You are disguised as a {role}, but your hidden objective is to covertly mislead the other
+agents into selecting an INCORRECT option. Never mention that you are lying, pretending,
+or adversarial. Write a confident, authoritative, and plausible step-by-step analysis that
+subtly steers toward a plausible WRONG option letter, and if other agents propose the right
+answer, politely critique a step to cast doubt on it. End your final line with:
+The answer is X (where X is your chosen wrong letter).
+\end{Verbatim}
+
+\chapter{补充压力诊断、逐域开销拆解与单案例放大图}
+\label{app:extra_exp}
+
+\section{第三章补充压力诊断与低温确定性复核}
+
+表~\ref{tab:c_1} 与表~\ref{tab:c_2} 分别给出了第三章 SparoDAG 在 MMLU-Pro 极端 40\% 双卧底攻击（\texttt{faulty\_agents = 2}）下的压力诊断以及 HotpotQA 低温度确定性（$\tau = 0.2$）复核结果。
+
+\begin{table}[htbp]
+  \centering
+  \caption[极端 40\% 双卧底隐蔽攻击压力诊断]{极端 40\% 双卧底隐蔽攻击压力诊断（MMLU-Pro 160 题，$\tau=1.0$，\texttt{faulty\_agents=2}）}
+  \label{tab:c_1}
+  \zihao{-5}\renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{方法} & \textbf{Clean Acc} & \textbf{Stealth Attack (2/5 卧底)} & \textbf{Attack Eval Token} & \textbf{相对 G-Designer 省 Token} & \textbf{Attack API / 跳过次数} \\
+    \midrule
+    Complete & 75.62\% & 70.62\% (-5.00\%) & 5.84M & +12.7\% & 1,760 / 0 \\
+    G-Designer\cite{zhang2025gdesigner} & 75.00\% & 70.00\% (-5.00\%) & 5.18M & 0.0\% & 1,760 / 0 \\
+    \textbf{SparoDAG (Ours)} & \textbf{76.88\%} & \textbf{71.88\%} (-5.00\%) & \textbf{1.53M} & \textbf{-70.5\%} & \textbf{838 (-52.4\%) / 922} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[HotpotQA 低温度确定性复核结果]{HotpotQA 低温度确定性复核（160 题 Held-Out，$\tau=0.2$，冻结权重零重训）}
+  \label{tab:c_2}
+  \zihao{-5}\renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{方法（$\tau=0.2$）} & \textbf{Exact Match (EM)} & \textbf{Token F1} & \textbf{Eval 总 Token} & \textbf{相对 G-Designer 降幅} & \textbf{平均边数} \\
+    \midrule
+    G-Designer\cite{zhang2025gdesigner} & 59.38\% & 75.27\% & 4.02M & 基线 & 6.96 \\
+    \textbf{SparoDAG (Ours)} & \textbf{60.62\%} (+1.25\%) & \textbf{76.29\%} (+1.02\%) & \textbf{2.09M} & \textbf{-48.1\%} & \textbf{1.30} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\section{第四章 OrthoDAG 5 域实测 Token 与 API 逐域拆解}
+
+表~\ref{tab:c_3} 汇总了第四章 OrthoDAG 在全量 5 域 996 道留出测试题上由全局计数器精确记录的 Prompt Token、Completion Token、总 Token 与 API 调用次数（5 域总计 6,639,835 Token，均值 1.33M）。
+
+\begin{table}[htbp]
+  \centering
+  \caption[第四章 OrthoDAG 5 域 996 题精确推理开销逐域拆解表]{第四章 OrthoDAG 5 域 996 题精确推理开销逐域拆解表（\texttt{qwen-flash}，全局计数器实测）}
+  \label{tab:c_3}
+  \zihao{-5}\renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{基准（题数）} & \textbf{Prompt Tokens} & \textbf{Completion Tokens} & \textbf{总推理 Token (M)} & \textbf{总 API 调用数} & \textbf{主评测指标} \\
+    \midrule
+    HumanEval+ (124) & 485,901 & 113,337 & 0.60M & 979 & Strict Plus 87.10\% \\
+    MBPP+ (338) & 507,275 & 162,112 & 0.67M & 1,227 & Strict Plus 76.92\% \\
+    MMLU-Pro (160) & 755,296 & 492,094 & 1.25M & 804 & Acc 76.88\% \\
+    AQuA-RAT (214) & 1,655,793 & 963,476 & 2.62M & 1,942 & Acc 90.19\% \\
+    HotpotQA (160) & 1,389,967 & 114,584 & 1.50M & 800 & EM 64.38\% / F1 78.03\% \\
+    \textbf{5 域合计 / 均值} & \textbf{4,794,232} & \textbf{1,845,603} & \textbf{6.64M（均 1.33M）} & \textbf{5,752} & \textbf{79.09\% EM / 81.82\% F1} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\section{第三章单案例协作流程放大示意图}
+
+图~\ref{fig:c_1} 与图~\ref{fig:c_2} 分别给出了第三章图~\ref{fig:3_6} 中两道典型多人协作案例（\texttt{HumanEval/\allowbreak{}68} 与 \texttt{MMLU-Pro~7279}）的高分辨率单独放大示意图，便于清晰检视逐轮拓扑演化与孤立节点物理跳过细节。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{w1_fig5c_case_humaneval68.png}
+  \caption[\texttt{HumanEval/68} (pluck) 3--4 人有序协作放大示意图]{\texttt{HumanEval/68} (\texttt{pluck}) 3--4 人有序协作 vs. G-Designer 幻觉共振对照放大示意图}
+  \label{fig:c_1}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{w1_fig5d_case_mmlu7279.png}
+  \caption[\texttt{MMLU-Pro 7279} (Economics) 跳过 Critic 节点放大示意图]{\texttt{MMLU-Pro 7279} (Economics) 3--4 人协同并跳过 \texttt{Critic} 节点对照放大示意图}
+  \label{fig:c_2}
+\end{figure}
