@@ -64,20 +64,23 @@
 \setlist[itemize]{leftmargin=*,nosep,topsep=2pt}
 \setlist[enumerate]{leftmargin=*,nosep,topsep=2pt}
 
-% Semantic colors & refined low-noise symbols for publication tables
-\definecolor{oursbg}{RGB}{232,243,252}
-\definecolor{grpbg}{RGB}{242,244,247}
-\definecolor{goodcol}{RGB}{14,122,92}
-\definecolor{badcol}{RGB}{180,52,52}
-\definecolor{softxcol}{RGB}{198,120,115}
-\definecolor{partcol}{RGB}{190,118,16}
-\definecolor{mutecolor}{RGB}{150,158,168}
-\newcommand{\cmark}{\textcolor{goodcol}{\ding{51}}}
-\newcommand{\xmark}{\textcolor{softxcol}{\ding{55}}}
-\newcommand{\pmark}{\textcolor{partcol}{$\sim$}}
-\newcommand{\up}[1]{{\fontsize{5.4}{6}\selectfont\textcolor{goodcol}{#1}}}
-\newcommand{\dn}[1]{{\fontsize{5.4}{6}\selectfont\textcolor{badcol}{#1}}}
-\newcommand{\eqd}[1]{{\fontsize{5.4}{6}\selectfont\textcolor{mutecolor}{#1}}}
+% Clean HyperAgent / G-Designer top-venue palette & symbols
+\definecolor{hdrbg}{RGB}{240,242,246}
+\definecolor{oursbg}{RGB}{235,244,252}
+\definecolor{okgreen}{RGB}{18,138,78}
+\definecolor{noxred}{RGB}{214,122,94}
+\definecolor{partamber}{RGB}{214,152,32}
+\definecolor{upcol}{RGB}{210,75,45}
+\definecolor{dncol}{RGB}{32,140,152}
+\definecolor{goodcol}{RGB}{18,138,78}
+\definecolor{badcol}{RGB}{190,56,48}
+\definecolor{mutecolor}{RGB}{140,148,158}
+\newcommand{\cmark}{\textcolor{okgreen}{\ding{51}}}
+\newcommand{\xmark}{\textcolor{noxred}{\ding{55}}}
+\newcommand{\pmark}{\textcolor{partamber}{\bfseries$\sim$}}
+\newcommand{\up}[1]{{\fontsize{5.2}{6}\selectfont\textcolor{upcol}{$\uparrow$#1}}}
+\newcommand{\dn}[1]{{\fontsize{5.2}{6}\selectfont\textcolor{dncol}{$\downarrow$#1}}}
+\newcommand{\eqd}[1]{{\fontsize{5.2}{6}\selectfont\textcolor{mutecolor}{$\cdot$#1}}}
 \newcommand{\odag}{\textsc{OrthoDAG}}
 
 \newtheorem{proposition}{Proposition}
@@ -216,40 +219,41 @@ With no fixed $|\mathcal{R}|$-way head, parameters remain strictly $O(1)$ in $|\
 
 \begin{table*}[!t]
 \centering
-\caption{Main performance and design comparison across five benchmarks (996 held-out items: HumanEval+ $n=124$, MMLU-Pro $n=160$, AQuA-RAT $n=214$, MBPP+ $n=338$, HotpotQA $n=160$; unified Strict EvalPlus Plus + HotpotQA EM/F1). \textbf{Bold} denotes best and \underline{underline} denotes runner-up per column; small colored numbers show deltas vs.\ same-$T$ Vanilla ($T=1.0$). Property columns denote dynamic team sizing (\textbf{Dyn.}), prefix/coverage awareness (\textbf{Cov.}), strict zero duplication (\textbf{NoDup}), and proxy-free offline preference alignment (\textbf{DPO}): \cmark/\pmark/\xmark\ denote yes/partial/no (full per-domain token breakdown in Technical Appendix, Table~S3).}
+\caption{Main performance comparison across five benchmarks (996 held-out items; 17 methods). \textbf{Mul.}, \textbf{Ada.}, and \textbf{Dyn.} indicate multi-agent collaboration, task-adaptive topology generation, and dynamic team sizing (\cmark/\pmark/\xmark: full/partial/none). \textbf{Bold} denotes best and \underline{underline} denotes runner-up per column; small subscripts denote gains/drops vs.\ same-$T$ Vanilla ($T=1.0$). \textbf{Tok.} reports 5-domain mean inference tokens (full per-domain tokens in Figure~\ref{fig:pareto} and Technical Appendix, Table~S3).}
 \label{tab:main}
-{\fontsize{7.0}{8.4}\selectfont
+{\fontsize{7.8}{9.2}\selectfont
 \setlength{\tabcolsep}{2.2pt}
-\renewcommand{\arraystretch}{1.18}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cccc rrrrrr | rrr@{}}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l ccc cccccccc c@{}}
 \toprule
-& \multicolumn{4}{c}{\textbf{Properties}} & \multicolumn{4}{c}{\textbf{Core Benchmarks}} & \multicolumn{2}{c}{\textbf{HotpotQA}} & \multicolumn{3}{c}{\textbf{5-Domain Macro}} \\
-\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-11}\cmidrule(lr){12-14}
-\textbf{Method} & \textbf{Dyn.} & \textbf{Cov.} & \textbf{NoDup} & \textbf{DPO} & \textbf{HE+} & \textbf{MMLU-P} & \textbf{AQuA} & \textbf{MBPP+} & \textbf{EM} & \textbf{F1} & \textbf{EM} & \textbf{F1} & \textbf{Tok.} \\
+\rowcolor{hdrbg}\textbf{Method} & \textbf{Mul.} & \textbf{Ada.} & \textbf{Dyn.} & \textbf{HE+} & \textbf{MMLU-P} & \textbf{AQuA} & \textbf{MBPP+} & \textbf{HP-EM} & \textbf{HP-F1} & \textbf{Avg.\ EM}\,$\uparrow$ & \textbf{Avg.\ F1}\,$\uparrow$ & \textbf{Tok.}\,$\downarrow$ \\
 \midrule
-\rowcolor{grpbg}\multicolumn{14}{c}{\textit{Single-Agent and Sampling Methods}} \\
-Vanilla ($T=0$, det.) & \xmark & \xmark & \xmark & \xmark & 82.26 & 64.38 & 77.10 & \underline{72.19} & 56.88 & 73.18 & 70.56 & 73.82 & 0.15M \\
-Vanilla ($T=1.0$, same-$T$) & \xmark & \xmark & \xmark & \xmark & 84.68 & 66.25 & 78.04 & 71.01 & 56.88 & 72.85 & 71.37 & 74.56 & 0.14M \\
-SC@5 (blind CoT) & \xmark & \xmark & \xmark & \xmark & 78.23\dn{-6.5} & 68.75\up{+2.5} & 79.44\up{+1.4} & 67.46\dn{-3.6} & 59.38\up{+2.5} & 76.16 & 70.65\dn{-0.7} & 74.01 & 0.89M \\
+\multicolumn{13}{c}{\textit{Single-Agent Methods}} \\
 \midrule
-\rowcolor{grpbg}\multicolumn{14}{c}{\textit{Static Multi-Agent Topologies}} \\
-Star & \xmark & \xmark & \xmark & \xmark & 83.87\dn{-0.8} & 63.12\dn{-3.1} & 77.57\dn{-0.5} & 65.09\dn{-5.9} & 60.62\up{+3.7} & 75.99 & 70.05\dn{-1.3} & 73.13 & 2.42M \\
-Chain & \xmark & \xmark & \xmark & \xmark & 82.26\dn{-2.4} & 75.00\up{+8.8} & \underline{89.25}\up{+11.2} & 64.79\dn{-6.2} & 59.38\up{+2.5} & 75.25 & 74.14\up{+2.8} & 77.31 & 2.64M \\
-LLM-Debate & \xmark & \xmark & \xmark & \xmark & 84.68\eqd{+0.0} & \underline{76.25}\up{+10.0} & \underline{89.25}\up{+11.2} & 60.36\dn{-10.7} & 61.25\up{+4.4} & 76.81 & 74.36\up{+3.0} & 77.47 & 3.47M \\
-Random & \xmark & \xmark & \xmark & \xmark & 81.45\dn{-3.2} & \underline{76.25}\up{+10.0} & 88.32\up{+10.3} & 68.34\dn{-2.7} & 60.62\up{+3.7} & 76.46 & 75.00\up{+3.6} & 78.16 & 3.18M \\
+Vanilla ($T=0$, det.) & \xmark & \xmark & \xmark & 82.26 & 64.38 & 77.10 & \underline{72.19} & 56.88 & 73.18 & 70.56 & 73.82 & 0.15M \\
+Vanilla ($T=1.0$, same-$T$) & \xmark & \xmark & \xmark & 84.68 & 66.25 & 78.04 & 71.01 & 56.88 & 72.85 & 71.37 & 74.56 & 0.14M \\
+SC@5 (blind CoT) & \xmark & \xmark & \xmark & 78.23\dn{6.5} & 68.75\up{2.5} & 79.44\up{1.4} & 67.46\dn{3.6} & 59.38\up{2.5} & 76.16 & 70.65\dn{0.7} & 74.01 & 0.89M \\
 \midrule
-\rowcolor{grpbg}\multicolumn{14}{c}{\textit{Adaptive, Graph-Learning, and Generative Multi-Agent Frameworks}} \\
-DyLAN (COLM'24) & \pmark & \xmark & \xmark & \xmark & 76.61\dn{-8.1} & 65.62\dn{-0.6} & 76.64\dn{-1.4} & 68.93\dn{-2.1} & 58.75\up{+1.9} & 75.34 & 69.31\dn{-2.1} & 72.63 & 2.05M \\
-GPTSwarm (ICML'24) & \xmark & \xmark & \xmark & \xmark & 82.26\dn{-2.4} & 73.12\up{+6.9} & 88.79\up{+10.8} & 64.20\dn{-6.8} & 58.13\up{+1.3} & 74.13 & 73.30\up{+1.9} & 76.50 & 4.21M \\
-AgentPrune (ICLR'25) & \xmark & \xmark & \xmark & \xmark & 81.45\dn{-3.2} & 74.38\up{+8.1} & 88.79\up{+10.8} & 63.91\dn{-7.1} & 57.50\up{+0.6} & 72.81 & 73.21\up{+1.8} & 76.27 & 3.34M \\
-AgentDropout (ACL'25) & \pmark & \xmark & \xmark & \xmark & \underline{85.48}\up{+0.8} & \underline{76.25}\up{+10.0} & 88.32\up{+10.3} & 64.20\dn{-6.8} & 58.13\up{+1.3} & 74.70 & 74.48\up{+3.1} & 77.79 & 2.87M \\
-G-Designer (ICML'25) & \xmark & \xmark & \xmark & \xmark & 83.87\dn{-0.8} & 75.00\up{+8.8} & 88.32\up{+10.3} & 65.98\dn{-5.0} & 61.25\up{+4.4} & 76.12 & 74.88\up{+3.5} & 77.86 & 3.76M \\
-ARG-Designer ($K=3$) & \cmark & \xmark & \xmark & \xmark & 81.45\dn{-3.2} & 72.50\up{+6.3} & \underline{89.25}\up{+11.2} & 70.71\dn{-0.3} & 56.25\dn{-0.6} & 71.47 & 74.03\up{+2.7} & 77.08 & 2.25M \\
-ARG-Designer ($K=2$) & \cmark & \xmark & \xmark & \xmark & 84.68\eqd{+0.0} & 74.38\up{+8.1} & 86.92\up{+8.9} & 71.01\eqd{+0.0} & 61.25\up{+4.4} & 75.19 & 75.65\up{+4.3} & 78.44 & \underline{1.62M} \\
-GTD (ACL'26) & \xmark & \xmark & \xmark & \xmark & 83.06\dn{-1.6} & 75.62\up{+9.4} & \underline{89.25}\up{+11.2} & 69.53\dn{-1.5} & 60.62\up{+3.7} & 76.20 & 75.62\up{+4.3} & 78.73 & 2.45M \\
-TopoDIM (ACL'26 Find.) & \xmark & \xmark & \xmark & \xmark & \underline{85.48}\up{+0.8} & \underline{76.25}\up{+10.0} & 87.85\up{+9.8} & 69.53\dn{-1.5} & \underline{61.88}\up{+5.0} & \underline{76.84} & \underline{76.20}\up{+4.8} & \underline{79.19} & 2.20M \\
+\multicolumn{13}{c}{\textit{Static Multi-Agent Topologies}} \\
 \midrule
-\rowcolor{oursbg}\textbf{\odag{} (Ours)} & \cmark & \cmark & \cmark & \cmark & \textbf{87.10}\up{+2.4} & \textbf{76.88}\up{+10.6} & \textbf{90.19}\up{+12.2} & \textbf{76.92}\up{+5.9} & \textbf{64.38}\up{+7.5} & \textbf{78.03} & \textbf{79.09}\up{+7.7} & \textbf{81.82} & \textbf{1.33M} \\
+Star & \cmark & \xmark & \xmark & 83.87\dn{0.8} & 63.12\dn{3.1} & 77.57\dn{0.5} & 65.09\dn{5.9} & 60.62\up{3.7} & 75.99 & 70.05\dn{1.3} & 73.13 & 2.42M \\
+Chain & \cmark & \xmark & \xmark & 82.26\dn{2.4} & 75.00\up{8.8} & \underline{89.25}\up{11.2} & 64.79\dn{6.2} & 59.38\up{2.5} & 75.25 & 74.14\up{2.8} & 77.31 & 2.64M \\
+LLM-Debate & \cmark & \xmark & \xmark & 84.68\eqd{0.0} & \underline{76.25}\up{10.0} & \underline{89.25}\up{11.2} & 60.36\dn{10.7} & 61.25\up{4.4} & 76.81 & 74.36\up{3.0} & 77.47 & 3.47M \\
+Random & \cmark & \xmark & \xmark & 81.45\dn{3.2} & \underline{76.25}\up{10.0} & 88.32\up{10.3} & 68.34\dn{2.7} & 60.62\up{3.7} & 76.46 & 75.00\up{3.6} & 78.16 & 3.18M \\
+\midrule
+\multicolumn{13}{c}{\textit{Adaptive Multi-Agent Frameworks}} \\
+\midrule
+DyLAN (COLM'24) & \cmark & \pmark & \pmark & 76.61\dn{8.1} & 65.62\dn{0.6} & 76.64\dn{1.4} & 68.93\dn{2.1} & 58.75\up{1.9} & 75.34 & 69.31\dn{2.1} & 72.63 & 2.05M \\
+GPTSwarm (ICML'24) & \cmark & \pmark & \xmark & 82.26\dn{2.4} & 73.12\up{6.9} & 88.79\up{10.8} & 64.20\dn{6.8} & 58.13\up{1.3} & 74.13 & 73.30\up{1.9} & 76.50 & 4.21M \\
+AgentPrune (ICLR'25) & \cmark & \pmark & \xmark & 81.45\dn{3.2} & 74.38\up{8.1} & 88.79\up{10.8} & 63.91\dn{7.1} & 57.50\up{0.6} & 72.81 & 73.21\up{1.8} & 76.27 & 3.34M \\
+AgentDropout (ACL'25) & \cmark & \pmark & \pmark & \underline{85.48}\up{0.8} & \underline{76.25}\up{10.0} & 88.32\up{10.3} & 64.20\dn{6.8} & 58.13\up{1.3} & 74.70 & 74.48\up{3.1} & 77.79 & 2.87M \\
+G-Designer (ICML'25) & \cmark & \cmark & \xmark & 83.87\dn{0.8} & 75.00\up{8.8} & 88.32\up{10.3} & 65.98\dn{5.0} & 61.25\up{4.4} & 76.12 & 74.88\up{3.5} & 77.86 & 3.76M \\
+ARG-Designer ($K=3$) & \cmark & \cmark & \cmark & 81.45\dn{3.2} & 72.50\up{6.3} & \underline{89.25}\up{11.2} & 70.71\dn{0.3} & 56.25\dn{0.6} & 71.47 & 74.03\up{2.7} & 77.08 & 2.25M \\
+ARG-Designer ($K=2$) & \cmark & \cmark & \cmark & 84.68\eqd{0.0} & 74.38\up{8.1} & 86.92\up{8.9} & 71.01\eqd{0.0} & 61.25\up{4.4} & 75.19 & 75.65\up{4.3} & 78.44 & \underline{1.62M} \\
+GTD (ACL'26) & \cmark & \cmark & \xmark & 83.06\dn{1.6} & 75.62\up{9.4} & \underline{89.25}\up{11.2} & 69.53\dn{1.5} & 60.62\up{3.7} & 76.20 & 75.62\up{4.3} & 78.73 & 2.45M \\
+TopoDIM (ACL'26F) & \cmark & \cmark & \xmark & \underline{85.48}\up{0.8} & \underline{76.25}\up{10.0} & 87.85\up{9.8} & 69.53\dn{1.5} & \underline{61.88}\up{5.0} & \underline{76.84} & \underline{76.20}\up{4.8} & \underline{79.19} & 2.20M \\
+\midrule
+\rowcolor{oursbg}\textbf{\odag{} (Ours)} & \cmark & \cmark & \cmark & \textbf{87.10}\up{2.4} & \textbf{76.88}\up{10.6} & \textbf{90.19}\up{12.2} & \textbf{76.92}\up{5.9} & \textbf{64.38}\up{7.5} & \textbf{78.03} & \textbf{79.09}\up{7.7} & \textbf{81.82} & \textbf{1.33M} \\
 \bottomrule
 \end{tabular*}
 }
@@ -315,27 +319,27 @@ Per-step cost is $O((|\mathcal{E}_{<i}|+i)d_s+(i-1)^3)$, giving millisecond CPU 
 
 \begin{table*}[!t]
 \centering
-\caption{Controlled 5-domain component ablations (top, 4 ablated variants $\times$ 5 domains = 20 runs) and fairness attribution controls (bottom) across 996 held-out items. \textbf{Bold} denotes the best duplicate-free result per column. \texttt{*} marks w/o OrthoMask on HumanEval+, which inflates to 5.00 nodes (100\% dup.) via Best-of-N resampling against public unit tests; overall it increases token cost by +13.5\% (1.51M vs.\ 1.33M) with 79.5\% duplicate roles.}
+\caption{Ablation study (top, 4 variants $\times$ 5 domains = 20 runs) and fairness controls (bottom) across 996 held-out items. \textbf{Bold} marks the best duplicate-free result. \texttt{*} marks w/o OrthoMask on HE+, which inflates to 5.00 nodes (100\% dup.) as Best-of-N resampling against public tests (+13.5\% tokens overall, 79.5\% dup.).}
 \label{tab:ablation}
-{\fontsize{7.4}{9.0}\selectfont
+{\fontsize{8.2}{9.8}\selectfont
 \setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.20}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l rrrr rr | rr | rr@{}}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l rrrrrr rrr@{}}
 \toprule
-& \multicolumn{4}{c}{\textbf{Single-Metric Benchmarks}} & \multicolumn{2}{c}{\textbf{HotpotQA}} & \multicolumn{2}{c}{\textbf{5-Domain Macro}} & \multicolumn{2}{c}{\textbf{$\Delta$ vs.\ Full}} \\
-\cmidrule(lr){2-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
-\textbf{Variant} & \textbf{HE+} & \textbf{MBPP+} & \textbf{AQuA} & \textbf{MMLU-P} & \textbf{EM} & \textbf{F1} & \textbf{EM} & \textbf{F1} & \textbf{$\Delta$ EM} & \textbf{$\Delta$ F1} \\
+\rowcolor{hdrbg}\textbf{Variant} & \textbf{HE+} & \textbf{MBPP+} & \textbf{AQuA} & \textbf{MMLU-P} & \textbf{HP-EM} & \textbf{HP-F1} & \textbf{Avg.\ EM}\,$\uparrow$ & \textbf{Avg.\ F1}\,$\uparrow$ & \textbf{$\Delta$ EM} \\
 \midrule
-\rowcolor{grpbg}\multicolumn{11}{c}{\textit{(a) Component Ablations (4 Variants $\times$ 5 Domains)}} \\
-\rowcolor{oursbg}\textbf{\odag{} (Full)} & \textbf{87.10} & \textbf{76.92} & \textbf{90.19} & \textbf{76.88} & \textbf{64.38} & \textbf{78.03} & \textbf{79.09} & \textbf{81.82} & --- & --- \\
-w/o TopoCov (1D GRU) & 86.29 & 75.74 & 86.92 & 73.12 & 60.62 & 76.21 & 76.54 & 79.66 & \textcolor{badcol}{$-$2.55} & \textcolor{badcol}{$-$2.16} \\
-w/o Bal-GraphDPO (SFT only) & 82.26 & 74.26 & 87.38 & 76.25 & 63.12 & 77.43 & 76.65 & 79.52 & \textcolor{badcol}{$-$2.44} & \textcolor{badcol}{$-$2.30} \\
-w/o LexPref-Pool (3-template) & 83.87 & 68.64 & 86.45 & 72.50 & 63.12 & 77.86 & 74.92 & 77.86 & \textcolor{badcol}{$-$4.17} & \textcolor{badcol}{$-$3.96} \\
-w/o OrthoMask (unmasked) & 90.32* & 75.44 & 87.38 & 72.50 & 61.25 & 77.16 & 77.38 & 80.56 & \textcolor{badcol}{$-$1.71} & \textcolor{badcol}{$-$1.26} \\
+\multicolumn{10}{c}{\textit{Component Ablations}} \\
 \midrule
-\rowcolor{grpbg}\multicolumn{11}{c}{\textit{(b) Fairness Attribution Controls (Matched Budget \& Mask)}} \\
-Native ARG ($K=2$) + OrthoMask & 83.87 & 72.19 & 87.38 & 74.38 & 60.00 & 75.51 & 75.56 & 78.67 & \textcolor{badcol}{$-$3.53} & \textcolor{badcol}{$-$3.15} \\
-Native ARG (LexPref SFT) & 87.10 & 74.26 & 83.18 & 74.38 & 60.62 & 76.59 & 75.91 & 79.10 & \textcolor{badcol}{$-$3.18} & \textcolor{badcol}{$-$2.72} \\
+\rowcolor{oursbg}\textbf{\odag{} (Full)} & \textbf{87.10} & \textbf{76.92} & \textbf{90.19} & \textbf{76.88} & \textbf{64.38} & \textbf{78.03} & \textbf{79.09} & \textbf{81.82} & --- \\
+w/o TopoCov (1D GRU) & 86.29 & 75.74 & 86.92 & 73.12 & 60.62 & 76.21 & 76.54 & 79.66 & $-$2.55 \\
+w/o Bal-GraphDPO (SFT only) & 82.26 & 74.26 & 87.38 & 76.25 & 63.12 & 77.43 & 76.65 & 79.52 & $-$2.44 \\
+w/o LexPref-Pool (3-template) & 83.87 & 68.64 & 86.45 & 72.50 & 63.12 & 77.86 & 74.92 & 77.86 & $-$4.17 \\
+w/o OrthoMask (unmasked) & 90.32* & 75.44 & 87.38 & 72.50 & 61.25 & 77.16 & 77.38 & 80.56 & $-$1.71 \\
+\midrule
+\multicolumn{10}{c}{\textit{Fairness Attribution Controls}} \\
+\midrule
+Native ARG ($K=2$) + OrthoMask & 83.87 & 72.19 & 87.38 & 74.38 & 60.00 & 75.51 & 75.56 & 78.67 & $-$3.53 \\
+Native ARG (LexPref SFT) & 87.10 & 74.26 & 83.18 & 74.38 & 60.62 & 76.59 & 75.91 & 79.10 & $-$3.18 \\
 \bottomrule
 \end{tabular*}
 }
@@ -376,25 +380,32 @@ Injecting a covert misleading prompt into one random worker (Technical Appendix,
 \paragraph{\textbf{Zero-Shot Transfer, Stability, and CPU Scaling.}}
 Figure~\ref{fig:transfer} and Table~\ref{tab:extra} confirm zero-retraining transfer: on qwen-plus HumanEval+, \odag{} reverses negative scaling to \textbf{90.32\%} (+6.45~pp); on DeepSeek-V4.1-Flash MBPP+ (338 items), it reaches \textbf{79.59\%} Strict Plus (+3.26~pp, 0/338 vs.\ 235/338 dup.) while cutting tokens by 32.1\% and API calls by 35.6\%. Zero-shot MBPP+$\rightarrow$HumanEval+ beats in-domain native ARG (86.29\% vs.\ 84.68\%) at 0.48M tokens, and AQuA$\rightarrow$AIME~25/26 gains \textbf{+10.00~pp} in both years (43.33\% vs.\ 33.33\%) with 34.4\% fewer nodes. Across 3 seeds on HumanEval+, \odag{} scores 87.37\%$\pm$0.38\% (worst seed 87.10\% $>$ native best 86.29\%; one-sided Base $p=0.0439$) and is insensitive to $\lambda_{\mathrm{pop}}\in[0,0.15]$. On CPU alone, \odag{} trims parameters by 30.2\% to 2.103M, trains in 15.36~s, and scales from 5 to 100 roles at strictly $O(1)$ parameters and 3.69--6.35~ms latency (0.16\% of a 4~s LLM call); one-time offline LexPref-Pool exploration (2.0--2.7$\times$ baseline cold-start) amortizes within $\sim$100 test items \textit{(Technical Appendix, Table~S11 and Figure~S3)}.
 
-\begin{table*}[!t]
+\begin{table}[!t]
 \centering
-\caption{Stronger-backbone transfer, 3-seed stability, CPU role scaling, and output-space semantic rank. Strict Plus requires passing both EvalPlus suites. Plus Pass@1 counts passes on the Plus suite alone. $^*$ marks $p<0.05$ on Base Pass@1 in a one-sided cluster bootstrap (10,000 resamples). The same test gives $p=0.0723$ on Strict Plus.}
+\caption{Stronger-backbone transfer (DeepSeek-V4.1-Flash, MBPP+ 338; \odag{} Plus Pass@1: 80.18\%), 3-seed stability (HE+ 124; $^*$Base $p=0.0439$, Strict Plus $p=0.0723$), CPU $O(1)$ role scaling ($|\mathcal{R}|:5\to 100$), and output semantic rank (MMLU-Pro).}
 \label{tab:extra}
-{\fontsize{7.4}{9.2}\selectfont
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.22}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.21\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+{\fontsize{7.4}{8.9}\selectfont
+\setlength{\tabcolsep}{1.8pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}ll rrr@{}}
 \toprule
-\textbf{Evaluation Axis} & \textbf{Comparison Setting} & \textbf{Performance / Structure} & \textbf{Cost / Redundancy / Latency} \\
+\rowcolor{hdrbg}\textbf{Benchmark} & \textbf{Method} & \textbf{Metric} & \textbf{Cost / Lat.}\,$\downarrow$ & \textbf{Dup. / Utt.}\,$\downarrow$ \\
 \midrule
-Stronger LLM Transfer (MBPP+, 338) & DeepSeek-V4.1-Flash: ARG vs.\ \textbf{\odag} & Strict Plus: 76.33\% vs.\ \textbf{79.59\%} (\textcolor{goodcol}{+3.26 pp}); \odag{} Plus Pass@1: 80.18\% (271/338) & 1.23M vs.\ \textbf{0.84M} (\textcolor{goodcol}{$-$32.1\%}), 235 vs.\ \textbf{0} dup. \\
-\rowcolor{grpbg}3-Seed Stability (HE+, 124) & \texttt{seed}$\in\{42,43,44\}$: ARG vs.\ \textbf{\odag} & 84.95$\pm$1.01\% vs.\ \textbf{87.37$\pm$0.38\%} ($p=0.0439^{*}$ for Base) & $>$50\% vs.\ \textbf{0/372} dup., 0.69M Tok \\
-CPU $O(1)$ Scaling (5$\to$100 roles) & ARG (5) vs.\ \textbf{\odag{} (5$\to$100)} & 3.014M vs.\ \textbf{2.103M} (\textcolor{goodcol}{$-$30.2\%}, $O(1)$ const.) & 10.89 ms vs.\ \textbf{3.69--6.35 ms} (15.36 s train) \\
-\rowcolor{grpbg}Semantic Rank (MMLU-Pro) & ARG / ARG+Mask vs.\ \textbf{\odag} & \texttt{EffRank/N}: 0.754 / 0.741 vs.\ \textbf{0.785} (\textcolor{goodcol}{+4.1--5.9\%}) & \texttt{max\_cos} 0.913$\to$\textbf{0.888}, 3.16$\to$\textbf{2.00} utt. \\
+\multirow{2}{*}{\shortstack[l]{MBPP+ (338)\\\scriptsize DeepSeek-V4.1}} & ARG ($K=2$) & 76.33 & 1.23M & 235/338 \\
+ & \cellcolor{oursbg}\textbf{\odag} & \cellcolor{oursbg}\textbf{79.59} & \cellcolor{oursbg}\textbf{0.84M} & \cellcolor{oursbg}\textbf{0/338} \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{HE+ 3-Seed\\\scriptsize (\texttt{42/43/44})}} & ARG ($K=2$) & 84.95$\pm$1.01 & 0.64M & $>$50\% \\
+ & \cellcolor{oursbg}\textbf{\odag} & \cellcolor{oursbg}\textbf{87.37$\pm$0.38$^*$} & \cellcolor{oursbg}0.69M & \cellcolor{oursbg}\textbf{0/372} \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{CPU Scaling\\\scriptsize ($5\to 100$ roles)}} & ARG (5) & 3.014M p. & 10.89~ms & --- \\
+ & \cellcolor{oursbg}\textbf{\odag} & \cellcolor{oursbg}\textbf{2.103M p.} & \cellcolor{oursbg}\textbf{3.69--6.35~ms} & \cellcolor{oursbg}\textbf{0} \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{Semantic Rank\\\scriptsize (\texttt{EffRank/N})}} & ARG/+Mask & 0.754/0.741 & 1.92/1.79M & 3.16/3.00 \\
+ & \cellcolor{oursbg}\textbf{\odag} & \cellcolor{oursbg}\textbf{0.785} & \cellcolor{oursbg}\textbf{1.23M} & \cellcolor{oursbg}\textbf{2.00} \\
 \bottomrule
-\end{tabularx}
+\end{tabular*}
 }
-\end{table*}
+\end{table}
 
 \begin{figure*}[!t]
 \centering
