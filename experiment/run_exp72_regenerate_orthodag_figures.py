@@ -238,7 +238,7 @@ def plot_pareto_mas_per_dataset() -> None:
                     lx, ly = manual_overrides[(badge, name)]
                 is_ours = (name == "Ours")
                 is_key = name in ("GTD", "TopoDIM", "ARG (K=2)")
-                txt = "OrthoDAG\n(Ours)" if is_ours else name
+                txt = "ORAD\n(Ours)" if is_ours else name
                 # Only draw subtle leader line if label drifted noticeably
                 dist_norm = (((lx - acc) / (xlim[1] - xlim[0])) ** 2 + ((ly - tok) / (ylim[1] - ylim[0])) ** 2) ** 0.5
                 arrow_kw = dict(arrowstyle="-", color="#94A3B8", lw=0.6, shrinkA=2, shrinkB=4) if dist_norm > 0.065 and not is_ours else None
@@ -292,7 +292,7 @@ def plot_ablation_5domains() -> None:
         w = 0.155
 
         series = [
-            ("OrthoDAG (Full, 1.33M Tok, 0% Dup)", full, NPG_RED, -2.0 * w, True),
+            ("ORAD (Full, 1.33M Tok, 0% Dup)", full, NPG_RED, -2.0 * w, True),
             ("w/o TopoCov (1D GRU)", wo_topocov, NPG_NAVY, -1.0 * w, False),
             ("w/o Bal-GraphDPO (SFT Only)", wo_dpo, NPG_SKY, 0.0 * w, False),
             ("w/o LexPref-Pool (3-Template)", wo_pool, NPG_SLATE, 1.0 * w, False),
@@ -429,7 +429,7 @@ def plot_training_dynamics() -> None:
         ax1.legend(handles=[l1, l2, l3], loc="lower left", frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=8.3)
 
         # Panel (b): Gradient ratio diagnosis (alpha=0.2 vs alpha=0.5)
-        labels = ["Unbalanced Baseline\n($\\alpha = 0.2$)", "OrthoDAG Balanced\n($\\alpha = 0.5$)"]
+        labels = ["Unbalanced Baseline\n($\\alpha = 0.2$)", "ORAD Balanced\n($\\alpha = 0.5$)"]
         grad_ratios = [9.2, 1.1]
         bars = ax2.bar(labels, grad_ratios, width=0.44, color=[NPG_NAVY, NPG_RED], edgecolor="white", linewidth=0.6, zorder=3)
         ax2.axhline(1.0, color=NPG_TEAL, ls="--", lw=1.35, label="Ideal $1.0\\times$ Balance", zorder=2)
@@ -464,7 +464,7 @@ def plot_transfer_generalization() -> None:
         arg_vals = [83.87, 76.33]
         ours_vals = [90.32, 79.59]
         ax1.bar(x1 - w / 2, arg_vals, w, color=NPG_NAVY, edgecolor="white", linewidth=0.5, label="ARG-Designer (42%–70% dup)", zorder=3)
-        ax1.bar(x1 + w / 2, ours_vals, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="OrthoDAG (0% dup)", zorder=3)
+        ax1.bar(x1 + w / 2, ours_vals, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="ORAD (0% dup)", zorder=3)
         ax1.text(0 - w / 2, arg_vals[0] + 0.45, "83.87%", ha="center", va="bottom", fontsize=8.1, color=NPG_NAVY)
         ax1.text(0 + w / 2, ours_vals[0] + 0.45, "90.32%\n(+6.45%)", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=NPG_RED_DARK)
         ax1.text(1 - w / 2, arg_vals[1] + 0.45, "76.33%\n(1.23M)", ha="center", va="bottom", fontsize=8.0, color=NPG_NAVY)
@@ -477,7 +477,7 @@ def plot_transfer_generalization() -> None:
         ax1.legend(loc="lower left", frameon=True, facecolor="white", edgecolor="#E2E8F0", framealpha=0.95, fontsize=7.8)
 
         # (b) Cross-Code Zero-Shot (MBPP+ -> HumanEval+)
-        labels_b = ["ARG-Designer\n(In-Domain)", "OrthoDAG Zero-Shot\n" + r"(MBPP+ $\rightarrow$ HE+)", "OrthoDAG\n(In-Domain)"]
+        labels_b = ["ARG-Designer\n(In-Domain)", "ORAD Zero-Shot\n" + r"(MBPP+ $\rightarrow$ HE+)", "ORAD\n(In-Domain)"]
         vals_b = [84.68, 86.29, 87.10]
         nodes_b = ["3.48 nodes", "2.99 nodes\n(0.48M Tok)", "4.22 nodes\n(0.60M Tok)"]
         cols_b = [NPG_NAVY, NPG_SKY, NPG_RED]
@@ -500,7 +500,7 @@ def plot_transfer_generalization() -> None:
         off_aime = [26.67, 40.00, 33.33]
         ours_aime = [36.67, 50.00, 43.33]
         ax3.bar(x3 - w / 2, off_aime, w, color=NPG_NAVY, edgecolor="white", linewidth=0.5, label="ARG-Designer (3.05 nodes)", zorder=3)
-        ax3.bar(x3 + w / 2, ours_aime, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="OrthoDAG (2.00 nodes, -34%)", zorder=3)
+        ax3.bar(x3 + w / 2, ours_aime, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="ORAD (2.00 nodes, -34%)", zorder=3)
         for i in range(3):
             ax3.text(x3[i] - w / 2, off_aime[i] + 1.0, f"{off_aime[i]:.1f}%", ha="center", va="bottom", fontsize=8.0, color=NPG_NAVY)
             ax3.text(x3[i] + w / 2, ours_aime[i] + 1.0, f"{ours_aime[i]:.1f}%\n(+10.0)", ha="center", va="bottom", fontsize=8.1, fontweight="bold", color=NPG_RED_DARK)
@@ -535,8 +535,8 @@ def plot_robustness_5domains_true() -> None:
         w = 0.19
         ax1.bar(x - 1.5 * w, off_clean, w, color=NPG_SKY, edgecolor="white", linewidth=0.5, label="ARG-Designer Clean (avg 3.34 nodes)", zorder=3)
         ax1.bar(x - 0.5 * w, off_atk, w, color=NPG_NAVY, edgecolor="white", linewidth=0.5, label="ARG-Designer Attack (8.20M Tok, 48.2% dup)", zorder=3)
-        ax1.bar(x + 0.5 * w, ours_clean, w, color=NPG_SALMON, edgecolor="white", linewidth=0.5, label="OrthoDAG Clean (avg 3.14 nodes)", zorder=3)
-        ax1.bar(x + 1.5 * w, ours_atk, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="OrthoDAG Attack (7.10M -13.4%, 0% dup)", zorder=3)
+        ax1.bar(x + 0.5 * w, ours_clean, w, color=NPG_SALMON, edgecolor="white", linewidth=0.5, label="ORAD Clean (avg 3.14 nodes)", zorder=3)
+        ax1.bar(x + 1.5 * w, ours_atk, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="ORAD Attack (7.10M -13.4%, 0% dup)", zorder=3)
 
         for i in range(len(domains)):
             ax1.text(x[i] - 0.5 * w, off_atk[i] + 0.5, f"{off_atk[i]:.1f}", ha="center", va="bottom", fontsize=7.3, color=NPG_NAVY)
@@ -571,7 +571,7 @@ def plot_robustness_5domains_true() -> None:
             ("LLM-Debate", 75.62, 4.33, "#8EE2CE", (-14, 17)),
             ("Random", 76.25, 3.77, "#E9D5FF", (6, -18)),
             ("ARG-Designer\n(2-Seed)", 74.06, 1.96, "#FFEFA0", (-38, 14)),
-            ("OrthoDAG\n(Ours, 3-Seed)", 74.58, 1.16, NPG_RED, (-46, 2)),
+            ("ORAD\n(Ours, 3-Seed)", 74.58, 1.16, NPG_RED, (-46, 2)),
         ]
         toks_11 = [m[2] for m in methods_11]
         t_min, t_max = min(toks_11), max(toks_11)
@@ -608,7 +608,7 @@ def plot_robustness_5domains_true() -> None:
         style_npg_ax(ax2, "(b) MMLU-Pro ($T=0.2$): 11-Method Adversarial Pareto")
         ax2.text(
             0.97, 0.04,
-            "OrthoDAG: 1.16M Tok (-41% to -79%)\n74.58% ± 0.29% (50% compromised)",
+            "ORAD: 1.16M Tok (-41% to -79%)\n74.58% ± 0.29% (50% compromised)",
             transform=ax2.transAxes, ha="right", va="bottom",
             fontsize=7.8, fontweight="bold", color=NPG_RED_DARK,
             bbox=dict(boxstyle="round,pad=0.28", fc=NPG_BG_HI, ec=NPG_SALMON, lw=0.8),
@@ -648,7 +648,7 @@ def plot_stability_sensitivity_scalability() -> None:
             x1 + w / 2, ours_plus, w,
             color=[NPG_SALMON, NPG_SALMON, NPG_SALMON, NPG_RED],
             edgecolor="white", linewidth=0.6,
-            label="OrthoDAG (0/372 Dups, Mean: 87.37%)", zorder=3,
+            label="ORAD (0/372 Dups, Mean: 87.37%)", zorder=3,
         )
         ax1.errorbar(3 - w / 2, arg_plus[3], yerr=arg_std, fmt="none", ecolor=TEXT_MAIN, elinewidth=1.2, capsize=3.5, zorder=5)
         ax1.errorbar(3 + w / 2, ours_plus[3], yerr=ours_std, fmt="none", ecolor=NPG_RED_DARK, elinewidth=1.2, capsize=3.5, zorder=5)
@@ -683,7 +683,7 @@ def plot_stability_sensitivity_scalability() -> None:
         ax2.patch.set_visible(False)
 
         ax2_r.bar(x2, nodes_lam, width=0.34, color=NPG_SKY, alpha=0.55, edgecolor="white", lw=0.6, label="Avg Nodes (4.22)", zorder=1)
-        ax2.plot(x2, acc_lam, color=NPG_RED, marker="o", ms=7.6, lw=2.5, mfc="white", mec=NPG_RED, mew=2.0, label="OrthoDAG Strict Plus (%)", zorder=5)
+        ax2.plot(x2, acc_lam, color=NPG_RED, marker="o", ms=7.6, lw=2.5, mfc="white", mec=NPG_RED, mew=2.0, label="ORAD Strict Plus (%)", zorder=5)
         ax2.axhline(84.95, color=NPG_NAVY, ls="--", lw=1.35, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
 
         for xi, v in zip(x2, acc_lam):
@@ -722,7 +722,7 @@ def plot_stability_sensitivity_scalability() -> None:
             edgecolor="white", lw=0.6,
             label="Eval Tokens (M)", zorder=1,
         )
-        ax3.plot(x3, acc_a, color=NPG_RED, marker="D", ms=7.2, lw=2.5, mfc="white", mec=NPG_RED, mew=2.0, label="OrthoDAG Strict Plus (%)", zorder=5)
+        ax3.plot(x3, acc_a, color=NPG_RED, marker="D", ms=7.2, lw=2.5, mfc="white", mec=NPG_RED, mew=2.0, label="ORAD Strict Plus (%)", zorder=5)
         ax3.axhline(84.95, color=NPG_NAVY, ls="--", lw=1.35, label="ARG-Designer 3-Seed (84.95%)", zorder=3)
 
         for xi, v, nd, tk in zip(x3, acc_a, nodes_a, tok_a):
@@ -808,7 +808,7 @@ def plot_role_specialization() -> None:
         x = np.arange(len(domains_dup))
         w = 0.36
         b1 = ax1.bar(x - w / 2, off_dup_pct, w, color=NPG_NAVY, edgecolor="white", linewidth=0.5, label="ARG-Designer (480 / 996)", zorder=3)
-        b2 = ax1.bar(x + w / 2, ours_dup_pct, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="OrthoDAG (0 / 996)", zorder=3)
+        b2 = ax1.bar(x + w / 2, ours_dup_pct, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="ORAD (0 / 996)", zorder=3)
         for bar, v in zip(b1, off_dup_pct):
             ax1.text(bar.get_x() + bar.get_width() / 2, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=NPG_NAVY)
         for bar in b2:
@@ -825,7 +825,7 @@ def plot_role_specialization() -> None:
 
         x2 = np.arange(len(d_names))
         b3 = ax2.bar(x2 - w / 2, off_nodes, w, color=NPG_SKY, edgecolor="white", linewidth=0.5, label="ARG-Designer (Avg 3.30)", zorder=3)
-        b4 = ax2.bar(x2 + w / 2, ours_nodes, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="OrthoDAG (Avg 3.14)", zorder=3)
+        b4 = ax2.bar(x2 + w / 2, ours_nodes, w, color=NPG_RED, edgecolor="white", linewidth=0.5, label="ORAD (Avg 3.14)", zorder=3)
         for bar, v in zip(b3, off_nodes):
             ax2.text(bar.get_x() + bar.get_width() / 2, v + 0.08, f"{v:.2f}", ha="center", va="bottom", fontsize=8.3, color=NPG_NAVY)
         for bar, v in zip(b4, ours_nodes):
@@ -918,7 +918,7 @@ def plot_case_study_topology() -> None:
         edges_ours = [(0, 1), (0, 2), (0, 3)]
         draw_dag(
             ax2,
-            "OrthoDAG (Ours) on Mbpp/130\n(4 Orthogonal Unique Roles, 0 Duplicates)",
+            "ORAD (Ours) on Mbpp/130\n(4 Orthogonal Unique Roles, 0 Duplicates)",
             pos_ours, lbl_ours, edges_ours, fc_ours, ec_ours,
             "Result: EvalPlus Strict Plus PASS  |  Role Redundancy = 0/4",
             NPG_TEAL,
@@ -982,7 +982,7 @@ def plot_motivation_diagnostics() -> None:
 
         # ---- Panel (a): Horizontal Bar Chart with Honest 0% OrthoDAG Row ----
         d_labels = [
-            "OrthoDAG\n(All 5, Ours)",
+            "ORAD\n(All 5, Ours)",
             "AQuA-RAT\n(n=214)",
             "MMLU-Pro\n(n=160)",
             "HotpotQA\n(n=160)",
@@ -1047,7 +1047,7 @@ def plot_motivation_diagnostics() -> None:
         ax2.plot(
             xs, ours_y, color=C_TERRA, lw=2.8, ls="-",
             marker="^", ms=8.2, mfc=C_TERRA, mec=C_BLACK, mew=0.6,
-            label="OrthoDAG (0% dup.)", zorder=6,
+            label="ORAD (0% dup.)", zorder=6,
         )
 
         ax2.text(-0.07, off_y[0], "84.68%", ha="right", va="center", fontsize=8.8, color=C_BLACK)
@@ -1105,7 +1105,7 @@ def plot_motivation_diagnostics() -> None:
         ax3.text(1.0, 1.10 + 0.45, "1.1×", ha="center", va="bottom", fontsize=9.6, fontweight="bold", color=C_TERRA_DK, zorder=6)
 
         ax3.set_xticks(x_g)
-        ax3.set_xticklabels([r"Unbalanced" + "\n" + r"($\alpha=0.2$)", r"OrthoDAG" + "\n" + r"($\alpha=0.5$)"], fontsize=9.4)
+        ax3.set_xticklabels([r"Unbalanced" + "\n" + r"($\alpha=0.2$)", r"ORAD" + "\n" + r"($\alpha=0.5$)"], fontsize=9.4)
         ax3.set_yticks([0, 4, 8, 12, 16])
         ax3.set_xlim(-0.48, 1.48)
         ax3.set_ylim(0, 18.0)

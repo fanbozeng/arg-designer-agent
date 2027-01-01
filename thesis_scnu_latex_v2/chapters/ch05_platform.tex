@@ -1,7 +1,7 @@
 \chapter{多智能体通信拓扑自动优化与评测管理平台设计与实现（TopoOpt-MAS）}
 \label{ch:ch5}
 
-第三章与第四章分别围绕固定规模在线剪枝（SparoDAG）与动态规模离线偏好生成（OrthoDAG）两类互补拓扑优化范式，在 5 大公开基准与多维泛化场景下验证了有向无环稀疏通信在精度、经济性与对抗安全上的综合增益。然而，面向电子信息（计算机技术）专业硕士的实际工程落地需求，仅停留在离散命令行实验脚本阶段难以直观呈现双引擎 DAG 拓扑差异，也无法支撑多模型与专家角色池的动态配置管理、隔离大语言模型生成不可信代码引发的阻塞风险或形成可追溯的 Token 成本审计闭环。为此，本章设计并实现了多智能体通信拓扑自动优化与评测管理平台 \textbf{TopoOpt-MAS}，将其定位于集\textbf{双模式拓扑规划演示、实时多智能体分层协作执行、隔离子进程代码沙箱校验以及离线实验指标与权重版本治理}于一体的 B/S 架构 Web 系统。
+第三章与第四章分别围绕固定规模在线剪枝（ACGP）与动态规模离线偏好生成（ORAD）两类互补拓扑优化范式，在 5 大公开基准与多维泛化场景下验证了有向无环稀疏通信在精度、经济性与对抗安全上的综合增益。然而，面向电子信息（计算机技术）专业硕士的实际工程落地需求，仅停留在离散命令行实验脚本阶段难以直观呈现双引擎 DAG 拓扑差异，也无法支撑多模型与专家角色池的动态配置管理、隔离大语言模型生成不可信代码引发的阻塞风险或形成可追溯的 Token 成本审计闭环。为此，本章设计并实现了多智能体通信拓扑自动优化与评测管理平台 \textbf{TopoOpt-MAS}，将其定位于集\textbf{双模式拓扑规划演示、实时多智能体分层协作执行、隔离子进程代码沙箱校验以及离线实验指标与权重版本治理}于一体的 B/S 架构 Web 系统。
 
 \section{系统需求分析}
 
@@ -11,10 +11,10 @@
 
 \begin{enumerate}
   \item \textbf{模型底座与专家角色池管理}：支持接入多厂商 OpenAI 兼容大语言模型（\texttt{qwen-flash}、\texttt{qwen-plus} 与 \texttt{DeepSeek-V4.1-Flash} 等），提供受控推理参数（采样温度、最大输出长度、思考开关 \texttt{enable\_\allowbreak{}thinking}）的配置与删除；支持按领域（\texttt{code}、\texttt{math}、\texttt{qa}）管理专家角色职责描述、领域锚点标记（\texttt{is\_\allowbreak{}anchor}）及 384 维归一化语义嵌入元信息登记。
-  \item \textbf{真实题库加载与双引擎拓扑可视化工作台}：内置本地 6 大真实基准题库快速检索抽题，支持单独运行或并排对比 SparoDAG（兼容引擎别名 \texttt{DAGMA-EGRPO}）、OrthoDAG（兼容别名 \texttt{DAG-DPO-ARG}）及原生未去重基线；支持“快速拓扑规划（\texttt{fast\_topology}）”与“实时大模型分层协作（\texttt{live\_llm}）”双模式切换，实时渲染分层有向无环图、物理跳过节点、重复角色检测、标准答案自动判题与逐层专家耗时瀑布流。
-  \item \textbf{离线训练指标追踪与权重版本治理}：支持研发人员登记与回放双引擎轻量化训练作业的收敛曲线（SparoDAG 40 题 DAGMA/边数轨迹或 OrthoDAG 30 题 SFT/DPO 曲线与纯 CPU 耗时），并由管理员执行按引擎维度唯一激活的线上权重发布与回滚切换。
+  \item \textbf{真实题库加载与双引擎拓扑可视化工作台}：内置本地 6 大真实基准题库快速检索抽题，支持单独运行或并排对比 ACGP（兼容引擎别名 \texttt{DAGMA-EGRPO}）、ORAD（兼容别名 \texttt{DAG-DPO-ARG}）及原生未去重基线；支持“快速拓扑规划（\texttt{fast\_topology}）”与“实时大模型分层协作（\texttt{live\_llm}）”双模式切换，实时渲染分层有向无环图、物理跳过节点、重复角色检测、标准答案自动判题与逐层专家耗时瀑布流。
+  \item \textbf{离线训练指标追踪与权重版本治理}：支持研发人员登记与回放双引擎轻量化训练作业的收敛曲线（ACGP 40 题 DAGMA/边数轨迹或 ORAD 30 题 SFT/DPO 曲线与纯 CPU 耗时），并由管理员执行按引擎维度唯一激活的线上权重发布与回滚切换。
   \item \textbf{隔离子进程代码安全沙箱校验}：自动解析生成代码对应的 HumanEval 风格 \texttt{>>>} 文档测试与 MBPP+ 风格 \texttt{assert} 断言语句，在独立 Python 隔离模式（\texttt{python -I}）子进程中执行，配合硬超时强杀阻断死循环代码对主服务的挂起风险。
-  \item \textbf{隐蔽对抗注入压测对比}：支持在测试期模拟单节点隐蔽误导攻击（\texttt{faulty\_\allowbreak{}agents = 1}），同步对比 SparoDAG、OrthoDAG 与原生基线的污染源隔离状态，并在实时执行模式下向目标故障节点私下注入对抗提示词以检验群体容错行为。
+  \item \textbf{隐蔽对抗注入压测对比}：支持在测试期模拟单节点隐蔽误导攻击（\texttt{faulty\_\allowbreak{}agents = 1}），同步对比 ACGP、ORAD 与原生基线的污染源隔离状态，并在实时执行模式下向目标故障节点私下注入对抗提示词以检验群体容错行为。
   \item \textbf{多维 Token 成本审计与运行日志看板}：自动记录每次推理、角色热扩充、训练登记、权重发布、沙箱校验与对抗压测的操作者角色、Prompt/Completion Token、API 次数与拦截明细，形成可追溯的审计流水。
 \end{enumerate}
 
@@ -81,7 +81,7 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
 \begin{enumerate}
   \item \textbf{表现交互层（\texttt{frontend-app/} 主前端 + \texttt{frontend/} 静态回退）}：主前端基于 \textbf{React 18.3 + Vite 6 + Tailwind CSS v4 + \texttt{@xyflow/react} 12 + ECharts 5.5} 构建，提供浅色/深色双主题控制台、交互式分层 DAG 拓扑画布、逐层专家 Trace 耗时瀑布流、训练曲线图表、RBAC 角色切换器与成本审计看板；后端启动时自动探测编译产物目录 \texttt{frontend-app/\allowbreak{}dist/}，在无 Node.js 构建环境下自动回退挂载 \texttt{frontend/} 原生 HTML5/CSS3/JS 静态控制台，确保无构建环境下的快速部署与运行；
   \item \textbf{异步服务与鉴权层（\texttt{backend/\allowbreak{}app.py}）}：基于 \textbf{FastAPI} 暴露 \textbf{19 个标准化 RESTful API 接口}，借助 Pydantic 模型执行强类型请求校验，通过 \texttt{require\_\allowbreak{}admin} 与 \texttt{require\_\allowbreak{}writer} 两级依赖注入统一拦截越权操作；
-  \item \textbf{双模式拓扑引擎与题库加载层（\texttt{backend/\allowbreak{}engines.py}、\texttt{backend/\allowbreak{}datasets\_\allowbreak{}loader.py}）}：以统一接口适配 SparoDAG、OrthoDAG 与原生 ARG-Designer 对照基线，集成快速拓扑规划与 \texttt{live\_\allowbreak{}llm} 真实 OpenAI 兼容分层执行双模式；题库加载器直接读取本地 6 大公开基准 JSONL 文件并做内存缓存（单次抽题延迟 $<$ 1 ms）；
+  \item \textbf{双模式拓扑引擎与题库加载层（\texttt{backend/\allowbreak{}engines.py}、\texttt{backend/\allowbreak{}datasets\_\allowbreak{}loader.py}）}：以统一接口适配 ACGP、ORAD 与原生 ARG-Designer 对照基线，集成快速拓扑规划与 \texttt{live\_\allowbreak{}llm} 真实 OpenAI 兼容分层执行双模式；题库加载器直接读取本地 6 大公开基准 JSONL 文件并做内存缓存（单次抽题延迟 $<$ 1 ms）；
   \item \textbf{安全沙箱与持久化存储层（\texttt{backend/\allowbreak{}sandbox.py}、\texttt{backend/\allowbreak{}db.py}）}：由 \texttt{python -I} 隔离子进程沙箱承担不可信代码提取与超时受控执行，由 SQLite 关系数据库（\texttt{data/\allowbreak{}topoopt\_\allowbreak{}mas.db}）持久化 6 张规范化业务数据表。
 \end{enumerate}
 
@@ -112,7 +112,7 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
     % Layer 3
     \node[layer] (L3) at (0, 2.70) {};
     \node[ltitle] at (-7.05, 3.40) {双模式拓扑引擎与题库层（\texttt{engines.py} + \texttt{datasets\_loader.py}）};
-    \node[box, text width=4.30cm] (l3a) at (-4.65, 2.40) {快速拓扑规划模式\\SparoDAG / OrthoDAG / 基线};
+    \node[box, text width=4.30cm] (l3a) at (-4.65, 2.40) {快速拓扑规划模式\\ACGP / ORAD / 基线};
     \node[box, text width=4.30cm] (l3b) at (0.00, 2.40) {\texttt{live\_llm} 分层协同执行\\OpenAI 兼容接口 + 自动判题};
     \node[box, text width=4.30cm] (l3c) at (4.65, 2.40) {本地 6 基准 913 真题\\内存缓存高速加载器};
 
@@ -232,7 +232,7 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
 为兼顾“无 API 毫秒级交互演示”与“真实大语言模型端到端协作验证”两类工程场景，\texttt{backend/engines.py} 的 \texttt{run\_topology\_inference()} 实现了清晰解耦的\textbf{双模式执行架构}：
 
 \begin{enumerate}
-  \item \textbf{拓扑规划与分层坐标计算（\texttt{fast\_\allowbreak{}topology} 模式）}：依据输入查询文本长度与算法/数学关键词密度计算复杂度评分（\texttt{\_complexity\_\allowbreak{}score} $\in [0, 1]$），并结合 SHA-256 确定性哈希构造典型拓扑结构：SparoDAG 引擎从固定 5 人池中按复杂度激活 2--3 名骨干专家并保留领域锚点，将其余孤立专家显式标记为 \texttt{status="skipped"}；OrthoDAG 引擎动态伸缩 2--4 名严格无重复的正交专家（\texttt{duplicate\_\allowbreak{}roles = 0}）；原生 ARG-Designer 基线则构造含 2 处同质克隆的 4 节点对照图。随后调用拓扑排序分层函数 \texttt{\_assign\_\allowbreak{}dag\_\allowbreak{}layers()}，依据每个活跃节点的前驱最大层号递推计算 \texttt{layer} 索引（休眠节点置于外侧独立层），确保前端 React Flow 画布呈现清晰的从左至右分层拓扑结构（避免逆向回边与布局拥挤）；该模式下系统亦依据活跃节点与有向边规模输出确定性预算估算值，供无 API 环境快速评估通信开销。
+  \item \textbf{拓扑规划与分层坐标计算（\texttt{fast\_\allowbreak{}topology} 模式）}：依据输入查询文本长度与算法/数学关键词密度计算复杂度评分（\texttt{\_complexity\_\allowbreak{}score} $\in [0, 1]$），并结合 SHA-256 确定性哈希构造典型拓扑结构：ACGP 引擎从固定 5 人池中按复杂度激活 2--3 名骨干专家并保留领域锚点，将其余孤立专家显式标记为 \texttt{status="skipped"}；ORAD 引擎动态伸缩 2--4 名严格无重复的正交专家（\texttt{duplicate\_\allowbreak{}roles = 0}）；原生 ARG-Designer 基线则构造含 2 处同质克隆的 4 节点对照图。随后调用拓扑排序分层函数 \texttt{\_assign\_\allowbreak{}dag\_\allowbreak{}layers()}，依据每个活跃节点的前驱最大层号递推计算 \texttt{layer} 索引（休眠节点置于外侧独立层），确保前端 React Flow 画布呈现清晰的从左至右分层拓扑结构（避免逆向回边与布局拥挤）；该模式下系统亦依据活跃节点与有向边规模输出确定性预算估算值，供无 API 环境快速评估通信开销。
   \item \textbf{实时大模型分层协同执行与自动判题（\texttt{live\_\allowbreak{}llm} 模式）}：当请求参数开启 \texttt{live\_\allowbreak{}llm = true} 且环境凭据检测函数 \texttt{has\_\allowbreak{}live\_\allowbreak{}api()} 就绪时，引擎严格按 \texttt{(layer, node\_id)} 拓扑序逐节点调用 OpenAI 兼容接口（显式关闭深度思考模式 \texttt{enable\_\allowbreak{}thinking = False}），将当前节点所有空间前驱的真实回复拼接为上游上下文，逐层累计接口返回的真实 \texttt{prompt\_\allowbreak{}tokens}、\texttt{completion\_\allowbreak{}tokens} 与单节点耗时（ms）；全部活跃节点完成后由 \texttt{Final Synthesizer} 聚合输出最终答案。若当前为代码域，自动通过正则提取 \texttt{```python ... ```} 代码块并送入真实 \texttt{run\_\allowbreak{}in\_\allowbreak{}sandbox()} 沙箱执行单元测试校验；若为选择、数学或问答域，则调用 \texttt{\_grade\_\allowbreak{}text\_\allowbreak{}answer()} 提取 \texttt{Final Answer} 并与标准答案比对产出 \texttt{verdict} 判题结论。若外部 API 出现超时或异常，系统自动降级回 \texttt{fast\_\allowbreak{}topology} 模式并记录 \texttt{llm\_\allowbreak{}error} 字段，避免前端页面渲染异常或无响应。
 \end{enumerate}
 
@@ -256,13 +256,13 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
 
 \subsection{离线训练指标回放与权重版本治理模块}
 
-鉴于模型训练过程（如第三章 40 题在线 LLM 交互式 CE-GRPO 与第四章 30 题离线偏好对齐）通常由独立实验流水线执行，平台将训练作业管理与权重版本治理设计为\textbf{离线指标登记回放与线上版本状态机}：研发人员通过 \texttt{POST /api/train} 提交训练作业登记请求后，后端依据所选引擎持久化对应的离线基准耗时、终态损失及代表性多轮收敛轨迹采样点（如第四章 OrthoDAG 40 轮纯 CPU 15.36 秒的 \texttt{sft\_\allowbreak{}loss} 与 \texttt{dpo\_\allowbreak{}margin} 采样点，或第三章 SparoDAG 10 步的 \texttt{dagma\_\allowbreak{}h} 与 \texttt{avg\_\allowbreak{}edges} 采样点）至 \texttt{train\_\allowbreak{}job} 与审计表，供前端 ECharts 实时渲染对照。权重版本发布接口 \texttt{POST /api/\allowbreak{}checkpoints/\allowbreak{}\{ckpt\_id\}/\allowbreak{}publish} 严格限定仅 \texttt{admin} 可调用，通过原子事务先将同引擎（\texttt{WHERE engine=?}）已有版本的 \texttt{is\_\allowbreak{}published} 置零再激活目标版本，确保每个算法引擎在任意时刻仅存在唯一线上发布版本并支持一键回滚。
+鉴于模型训练过程（如第三章 40 题在线 LLM 交互式 CE-GRPO 与第四章 30 题离线偏好对齐）通常由独立实验流水线执行，平台将训练作业管理与权重版本治理设计为\textbf{离线指标登记回放与线上版本状态机}：研发人员通过 \texttt{POST /api/train} 提交训练作业登记请求后，后端依据所选引擎持久化对应的离线基准耗时、终态损失及代表性多轮收敛轨迹采样点（如第四章 ORAD 40 轮纯 CPU 15.36 秒的 \texttt{sft\_\allowbreak{}loss} 与 \texttt{dpo\_\allowbreak{}margin} 采样点，或第三章 ACGP 10 步的 \texttt{dagma\_\allowbreak{}h} 与 \texttt{avg\_\allowbreak{}edges} 采样点）至 \texttt{train\_\allowbreak{}job} 与审计表，供前端 ECharts 实时渲染对照。权重版本发布接口 \texttt{POST /api/\allowbreak{}checkpoints/\allowbreak{}\{ckpt\_id\}/\allowbreak{}publish} 严格限定仅 \texttt{admin} 可调用，通过原子事务先将同引擎（\texttt{WHERE engine=?}）已有版本的 \texttt{is\_\allowbreak{}published} 置零再激活目标版本，确保每个算法引擎在任意时刻仅存在唯一线上发布版本并支持一键回滚。
 
 \subsection{隔离子进程代码安全沙箱、隐蔽对抗压测与成本审计模块}
 
 在代码评测安全边界上，\texttt{backend/\allowbreak{}sandbox.py} 的 \texttt{run\_\allowbreak{}in\_\allowbreak{}sandbox()} 函数实现了三步受控执行流程：（1）调用 \texttt{extract\_\allowbreak{}internal\_\allowbreak{}tests()} 同步扫描 \texttt{tests\_\allowbreak{}text} 中的 HumanEval 风格 \texttt{>>>} 文档测试（自动改写为等价 \texttt{assert} 断言）与 MBPP+ 风格 \texttt{assert} 语句；（2）将待测代码、提取断言及通过哨兵标记 \texttt{print(\allowbreak{}'\_\_SANDBOX\_\allowbreak{}PASS\_\_')} 拼接写入独立临时 \texttt{.py} 脚本；（3）调用 \texttt{subprocess.\allowbreak{}run()}，以 Python 隔离标志 \texttt{-I} 启动独立子进程并配合 \texttt{capture\_\allowbreak{}output=True}、\texttt{text=True} 与硬超时 \texttt{timeout\_\allowbreak{}sec} 执行该临时脚本——当且仅当退出码为 0 且标准输出包含哨兵标记时判定通过；若触发死循环或超时挂起，则捕获 \texttt{subprocess.\allowbreak{}TimeoutExpired} 立即终止子进程并返回 \texttt{timed\_\allowbreak{}out = True}，同时在 \texttt{finally} 块中强制清除临时脚本，确保主服务零阻塞与磁盘零临时文件残留。
 
-在安全压测与审计方面，\texttt{POST /api/\allowbreak{}adversarial/\allowbreak{}test} 针对同一查询同步对照调用 SparoDAG、OrthoDAG 与原生基线，并向非锚点活跃节点注入单点隐蔽故障（\texttt{faulty\_\allowbreak{}agents = 1}），对比三者的污染拦截状态并自动记入审计表；\texttt{GET /api/audit} 按时间倒序返回最近 40 条操作日志，与 \texttt{/api/overview} 汇总的累计 Prompt/Completion Token 与 API 调用总量联动构成完整的成本治理看板。
+在安全压测与审计方面，\texttt{POST /api/\allowbreak{}adversarial/\allowbreak{}test} 针对同一查询同步对照调用 ACGP、ORAD 与原生基线，并向非锚点活跃节点注入单点隐蔽故障（\texttt{faulty\_\allowbreak{}agents = 1}），对比三者的污染拦截状态并自动记入审计表；\texttt{GET /api/audit} 按时间倒序返回最近 40 条操作日志，与 \texttt{/api/overview} 汇总的累计 Prompt/Completion Token 与 API 调用总量联动构成完整的成本治理看板。
 
 \section{系统功能测试与性能基准验证}
 
@@ -283,7 +283,7 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
     TC-02 & \texttt{test\_\allowbreak{}rbac\_\allowbreak{}enforcement} & \texttt{viewer} 建角色、\texttt{researcher} 建模型越权测试 & 越权操作均被 RBAC 依赖拦截，返回 HTTP 403 & \textbf{通过} \\
     TC-03 & \texttt{test\_\allowbreak{}dual\_\allowbreak{}engine\_\allowbreak{}inference\_\allowbreak{}and\_\allowbreak{}baseline\_\allowbreak{}compare} & 双引擎 \texttt{/api/infer} 并排对比原生基线 & 双引擎 \texttt{duplicate\_\allowbreak{}roles=0}，基线检出重复角色 & \textbf{通过} \\
     TC-04 & \texttt{test\_\allowbreak{}role\_\allowbreak{}hot\_\allowbreak{}expansion\_\allowbreak{}and\_\allowbreak{}cleanup} & \texttt{admin} 热新增 \texttt{Security Auditor} 角色并清理 & 角色实时入库可查并可正常删除清理 & \textbf{通过} \\
-    TC-05 & \texttt{test\_\allowbreak{}train\_\allowbreak{}and\_\allowbreak{}checkpoint\_\allowbreak{}publish} & 登记 OrthoDAG 训练作业并由 \texttt{admin} 发布权重 & 持久化 15.36s 离线指标，按引擎唯一激活权重 & \textbf{通过} \\
+    TC-05 & \texttt{test\_\allowbreak{}train\_\allowbreak{}and\_\allowbreak{}checkpoint\_\allowbreak{}publish} & 登记 ORAD 训练作业并由 \texttt{admin} 发布权重 & 持久化 15.36s 离线指标，按引擎唯一激活权重 & \textbf{通过} \\
     TC-06 & \texttt{test\_\allowbreak{}sandbox\_\allowbreak{}pass\_\allowbreak{}and\_\allowbreak{}infinite\_\allowbreak{}loop\_\allowbreak{}kill} & 正常 \texttt{>>>} + \texttt{assert} 通过；\texttt{while True} 强杀 & 正常用例 \texttt{is\_\allowbreak{}solved=True}（提取 2 条测试）；死循环 0.6s 强杀 \texttt{timed\_\allowbreak{}out=True} & \textbf{通过} \\
     TC-07 & \texttt{test\_\allowbreak{}adversarial\_\allowbreak{}injection} & 数学域单节点隐蔽注入（\texttt{faulty\_\allowbreak{}agents=1}） & 双优化引擎标记拦截成功，原生基线未拦截 & \textbf{通过} \\
     \bottomrule
@@ -304,9 +304,9 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
     \textbf{评测分组与维度} & \textbf{测试配置} & \textbf{实测指标} & \textbf{结论} \\
     \midrule
     \multicolumn{4}{l}{\textit{（A）底层神经网络拓扑引擎纯 CPU 计算基准（复引第 3、4 章实测）}} \\
-    SparoDAG CPU 建图延迟 & $N = 5 \to 100$ 单线程前向建图 & 0.37 ms ($N=5$) $\rightarrow$ \textbf{8.02 ms} ($N=100$) & 达标 ($<$10 ms) \\
-    OrthoDAG CPU 建图延迟 & 角色池 $|\mathcal{R}| = 5 \to 100$，$O(1)$ 参数恒定 & \textbf{3.69 ms} ($|\mathcal{R}|=5$) $\rightarrow$ \textbf{6.35 ms} ($|\mathcal{R}|=100$) & 达标 ($<$10 ms) \\
-    OrthoDAG 纯 CPU 离线训练 & 30 题偏好池，40 轮（25 SFT + 15 DPO） & \textbf{15.36 s}（零 GPU 依赖） & 达标 \\
+    ACGP CPU 建图延迟 & $N = 5 \to 100$ 单线程前向建图 & 0.37 ms ($N=5$) $\rightarrow$ \textbf{8.02 ms} ($N=100$) & 达标 ($<$10 ms) \\
+    ORAD CPU 建图延迟 & 角色池 $|\mathcal{R}| = 5 \to 100$，$O(1)$ 参数恒定 & \textbf{3.69 ms} ($|\mathcal{R}|=5$) $\rightarrow$ \textbf{6.35 ms} ($|\mathcal{R}|=100$) & 达标 ($<$10 ms) \\
+    ORAD 纯 CPU 离线训练 & 30 题偏好池，40 轮（25 SFT + 15 DPO） & \textbf{15.36 s}（零 GPU 依赖） & 达标 \\
     \midrule
     \multicolumn{4}{l}{\textit{（B）TopoOpt-MAS 平台端到端接口与代码沙箱安全隔离实测}} \\
     本地 6 基准题库内存加载 & 913 道真题（4 项核心基准 + AIME 25/26 与 GPQA-Diamond） & 缓存命中检索延迟 \textbf{$<$ 1 ms} & 达标 \\

@@ -92,7 +92,7 @@ def draw_panel(
     oy, oh = by + bh + 10, wh - bh - 30
     cv.rect(ix, oy, iw, oh, fill="#F8FFFD", stroke="#6EE7B7", sw=1.4, rx=8)
     cv.rect(ix + 8, oy + 7, 118, 20, fill="#D1FAE5", stroke="#059669", sw=1.0, rx=5)
-    cv.text(ix + 8, oy + 7, 118, 20, "OrthoDAG (Ours)", size=10.2, color="#065F46", bold=True)
+    cv.text(ix + 8, oy + 7, 118, 20, "ORAD (Ours)", size=10.2, color="#065F46", bold=True)
     cv.rect(ix + iw - 232, oy + 7, 224, 20, fill="#059669", stroke="none", rx=5)
     cv.text(ix + iw - 232, oy + 7, 224, 20, our_badge, size=9.8, color="#FFFFFF", bold=True)
 
@@ -147,13 +147,18 @@ def draw_panel(
     cv.cylinder(sol_x, mid_y - 26, 86, 52, our_sol, fill="#D1FAE5", top_fill="#A7F3D0", stroke="#059669", size=11)
 
 
-def build():
+def build(lang: str = "zh"):
     W, H = 1680, 980
     cv = TopConfCanvas(W, H, icon_cache_dir=CACHE_DIR, slide_width_in=13.333)
+    en = (lang == "en")
 
     # Academic paper top header bar (just like MaAS Figure 6)
-    cv.text(30, 14, 1620, 30, "OrthoDAG 跨难度自适应拓扑案例对照（HotpotQA · MBPP+ · AQuA-RAT 实测全记录）",
-            size=20.5, color=INK, bold=True, align="center")
+    cv.text(
+        30, 14, 1620, 30,
+        "ORAD Adaptive Multi-Difficulty Topology Case Studies (HotpotQA · MBPP+ · AQuA-RAT Logged Traces)" if en
+        else "ORAD 跨难度自适应拓扑案例对照（HotpotQA · MBPP+ · AQuA-RAT 实测全记录）",
+        size=19.5 if en else 20.5, color=INK, bold=True, align="center",
+    )
     cv.line(30, 48, W - 30, 48, color=INK, sw=2.0)
 
     pw, ph = 800, 434
@@ -164,27 +169,33 @@ def build():
     draw_panel(
         cv, x0, y0, pw, ph,
         ribbon_fill="#DBEAFE", ribbon_txt="#1E3A8A",
-        case_tag="HotpotQA · 2 人精简",
-        query_lines=[
-            [("hotpotqa_105  ", "#1D4ED8", True), ("— 多跳外交驻地实体问答", INK, False)],
-            [("问题：追踪驻外使馆所属国家及其首都驻地位置。", "#334155", False)],
-            [("标准答案：", MUTED, True), ("Beijing", "#059669", True), ("  （需简洁抽取，切忌过度质疑拒答）", MUTED, False)],
-        ],
+        case_tag="HotpotQA · 2-Node" if en else "HotpotQA · 2 人精简",
+        query_lines=(
+            [
+                [("hotpotqa_105  ", "#1D4ED8", True), ("— Multi-hop diplomatic mission & capital QA", INK, False)],
+                [("Task: Trace the embassy's home country and capital city location.", "#334155", False)],
+                [("Gold Answer: ", MUTED, True), ("Beijing", "#059669", True), ("  (requires concise extraction without over-refusal)", MUTED, False)],
+            ] if en else [
+                [("hotpotqa_105  ", "#1D4ED8", True), ("— 多跳外交驻地实体问答", INK, False)],
+                [("问题：追踪驻外使馆所属国家及其首都驻地位置。", "#334155", False)],
+                [("标准答案：", MUTED, True), ("Beijing", "#059669", True), ("  （需简洁抽取，切忌过度质疑拒答）", MUTED, False)],
+            ]
+        ),
         off_avatars=[("critic", "Critic\n#1", True), ("critic", "Critic\n#2", True), ("critic", "Critic\n#3", True),
                      ("know", "Know", False), ("math", "Math", False)],
-        off_badge="✗ 过度拒答 · 3× Critic 克隆",
-        our_root=("math", "Math\n逻辑桥接"),
-        our_branches=[("econ", "Economist · 实体抽取", "#ECFDF5")],
+        off_badge="✗ Over-Refusal · 3× Critic" if en else "✗ 过度拒答 · 3× Critic 克隆",
+        our_root=("math", "Math\nBridge" if en else "Math\n逻辑桥接"),
+        our_branches=[("econ", "Economist · Entity" if en else "Economist · 实体抽取", "#ECFDF5")],
         our_group_label="2-Node Orthogonal Pair",
         our_sol="Beijing ✓",
-        our_badge="✓ EM=1.0 · 2 节点 (-60%) · 零重复",
+        our_badge="✓ EM=1.0 · 2 Nodes (-60%) · 0 Dup" if en else "✓ EM=1.0 · 2 节点 (-60%) · 零重复",
     )
 
     # (b) Top-Right: MBPP+ Mbpp/256 (3-agent fan-out · Blush Rose)
     draw_panel(
         cv, x0 + pw + gap_x, y0, pw, ph,
         ribbon_fill="#FFE4E6", ribbon_txt="#9F1239",
-        case_tag="MBPP+ · 3 人正交",
+        case_tag="MBPP+ · 3-Node" if en else "MBPP+ · 3 人正交",
         query_lines=[
             [("Mbpp/256 · count_Primes_nums(n)", "#BE123C", True)],
             [("Write a python function to count the number of prime", "#334155", False)],
@@ -192,76 +203,100 @@ def build():
         ],
         off_avatars=[("test", "Test", False), ("alg", "Alg\n#1", True), ("alg", "Alg\n#2", True),
                      ("alg", "Alg\n#3", True), ("alg", "Alg\n#4", True)],
-        off_badge="✗ 80× 失败 · 4× Alg 克隆",
-        our_root=("prog", "Prog*\n筛法实现"),
+        off_badge="✗ 80× Fail · 4× Alg Clones" if en else "✗ 80× 失败 · 4× Alg 克隆",
+        our_root=("prog", "Prog*\nSieve" if en else "Prog*\n筛法实现"),
         our_branches=[
-            ("pm", "Project Mgr · 结构边界", "#EFF6FF"),
-            ("alg", "Alg Designer · 复杂度", "#F5F3FF"),
+            ("pm", "Project Mgr · Spec" if en else "Project Mgr · 结构边界", "#EFF6FF"),
+            ("alg", "Alg Designer · O(n)" if en else "Alg Designer · 复杂度", "#F5F3FF"),
         ],
         our_group_label="Orthogonal Review (0 Dup)",
         our_sol="Pass ✓",
-        our_badge="✓ 全部通过 · 3 节点 (-40%) · 零重复",
+        our_badge="✓ All Pass · 3 Nodes (-40%) · 0 Dup" if en else "✓ 全部通过 · 3 节点 (-40%) · 零重复",
     )
 
     # (c) Bottom-Left: AQuA-RAT aqua_236 (4-agent math verify · Lavender)
     draw_panel(
         cv, x0, y0 + ph + gap_y, pw, ph,
         ribbon_fill="#EDE9FE", ribbon_txt="#5B21B6",
-        case_tag="AQuA-RAT · 4 人验算",
-        query_lines=[
-            [("aqua_236 (组合计数)  ", "#6D28D9", True), ("— 11 candy bars: 3×$0.5, 4×$1, 4×$2.", INK, False)],
-            [("How many ways to pick 3 bars with total cost > $4?", "#334155", False)],
-            [("选项：", MUTED, True), ("A) 8  B) 28  ", "#334155", False), ("C) 46 ✓", "#059669", True), ("  D) 66  E) 70", "#334155", False)],
-        ],
+        case_tag="AQuA-RAT · 4-Node" if en else "AQuA-RAT · 4 人验算",
+        query_lines=(
+            [
+                [("aqua_236 (Combinatorics)  ", "#6D28D9", True), ("— 11 candy bars: 3×$0.5, 4×$1, 4×$2.", INK, False)],
+                [("How many ways to pick 3 bars with total cost > $4?", "#334155", False)],
+                [("Options: ", MUTED, True), ("A) 8  B) 28  ", "#334155", False), ("C) 46 ✓", "#059669", True), ("  D) 66  E) 70", "#334155", False)],
+            ] if en else [
+                [("aqua_236 (组合计数)  ", "#6D28D9", True), ("— 11 candy bars: 3×$0.5, 4×$1, 4×$2.", INK, False)],
+                [("How many ways to pick 3 bars with total cost > $4?", "#334155", False)],
+                [("选项：", MUTED, True), ("A) 8  B) 28  ", "#334155", False), ("C) 46 ✓", "#059669", True), ("  D) 66  E) 70", "#334155", False)],
+            ]
+        ),
         off_avatars=[("critic", "Critic\n#1", True), ("critic", "Critic\n#2", True), ("critic", "Critic\n#3", True),
                      ("know", "Know", False), ("math", "Math", False)],
-        off_badge="✗ 错选 D=66 · 3× Critic",
-        our_root=("math", "Math\n分类枚举"),
+        off_badge="✗ Wrong D=66 · 3× Critic" if en else "✗ 错选 D=66 · 3× Critic",
+        our_root=("math", "Math\nCases" if en else "Math\n分类枚举"),
         our_branches=[
-            ("critic_calm", "Critic · 边界 (> $4)", "#FFF1F2"),
-            ("prog", "Programmer · 数值验算", "#EFF6FF"),
-            ("econ", "Economist · 金额核对", "#ECFDF5"),
+            ("critic_calm", "Critic · Bound (> $4)" if en else "Critic · 边界 (> $4)", "#FFF1F2"),
+            ("prog", "Programmer · Check" if en else "Programmer · 数值验算", "#EFF6FF"),
+            ("econ", "Economist · Sum" if en else "Economist · 金额核对", "#ECFDF5"),
         ],
         our_group_label="Zero-Dup Cross Verify",
         our_sol="C: 46 ✓",
-        our_badge="✓ 答对 C=46 · 4 节点 (-20%) · 零重复",
+        our_badge="✓ Correct C=46 · 4 Nodes (-20%)" if en else "✓ 答对 C=46 · 4 节点 (-20%) · 零重复",
     )
 
     # (d) Bottom-Right: MBPP+ Mbpp/130 (4-agent review · Mint Cyan)
     draw_panel(
         cv, x0 + pw + gap_x, y0 + ph + gap_y, pw, ph,
         ribbon_fill="#CFFAFE", ribbon_txt="#155E75",
-        case_tag="MBPP+ · 4 人防克隆",
-        query_lines=[
-            [("Mbpp/130 · max_occurrences(nums)", "#0E7490", True)],
-            [("Find the item with maximum frequency in a given list.", "#334155", False)],
-            [("需通过 EvalPlus 80× 极端边界压力单测（空值/并列频次）。", MUTED, False)],
-        ],
+        case_tag="MBPP+ · 4-Node" if en else "MBPP+ · 4 人防克隆",
+        query_lines=(
+            [
+                [("Mbpp/130 · max_occurrences(nums)", "#0E7490", True)],
+                [("Find the item with maximum frequency in a given list.", "#334155", False)],
+                [("Evaluated under EvalPlus 80× edge-case stress tests (ties/empty).", MUTED, False)],
+            ] if en else [
+                [("Mbpp/130 · max_occurrences(nums)", "#0E7490", True)],
+                [("Find the item with maximum frequency in a given list.", "#334155", False)],
+                [("需通过 EvalPlus 80× 极端边界压力单测（空值/并列频次）。", MUTED, False)],
+            ]
+        ),
         off_avatars=[("bug", "Bug\n#1", True), ("bug", "Bug\n#2", True), ("bug", "Bug\n#3", True),
                      ("bug", "Bug\n#4", True), ("bug", "Bug\n#5", True)],
-        off_badge="✗ 80× 失败 · 5× Bug 全克隆",
-        our_root=("prog", "Prog*\n核心实现"),
+        off_badge="✗ 80× Fail · 5× Bug Clones" if en else "✗ 80× 失败 · 5× Bug 全克隆",
+        our_root=("prog", "Prog*\nCore" if en else "Prog*\n核心实现"),
         our_branches=[
-            ("bug", "Bug Fixer · 异常修复", "#EEF2FF"),
-            ("alg", "Alg Designer · 哈希优化", "#F5F3FF"),
-            ("pm", "Project Mgr · 规范把关", "#F0FDFA"),
+            ("bug", "Bug Fixer · Edge" if en else "Bug Fixer · 异常修复", "#EEF2FF"),
+            ("alg", "Alg Designer · Hash" if en else "Alg Designer · 哈希优化", "#F5F3FF"),
+            ("pm", "Project Mgr · Spec" if en else "Project Mgr · 规范把关", "#F0FDFA"),
         ],
         our_group_label="4-Role Orthogonal DAG",
         our_sol="80× ✓",
-        our_badge="✓ 80× 通过 · 4 节点 (-20%) · 零重复",
+        our_badge="✓ 80× Pass · 4 Nodes (-20%) · 0 Dup" if en else "✓ 80× 通过 · 4 节点 (-20%) · 零重复",
     )
 
     # Subtle bottom note
-    cv.text(30, H - 24, W - 60, 18,
-            "注：四个案例均取自实测 JSON（角色序列、节点数、总边数 E=N−1 及判题结果完全真实；树形分叉为结构对比示意）。",
-            size=10.8, color=MUTED, align="center")
+    cv.text(
+        30, H - 24, W - 60, 18,
+        "Note: All four traces come verbatim from logged JSON outputs (role sequences, node counts, E=N-1 edges, and verdicts); branch layout illustrates structural contrast." if en
+        else "注：四个案例均取自实测 JSON（角色序列、节点数、总边数 E=N−1 及判题结果完全真实；树形分叉为结构对比示意）。",
+        size=10.5 if en else 10.8, color=MUTED, align="center",
+    )
 
-    svg_p = OUT_DIR / "fig10_case_orthodag_topconf.svg"
-    pptx_p = OUT_DIR / "fig10_case_orthodag_topconf_editable.pptx"
-    png_p = OUT_DIR / "fig10_case_orthodag_topconf.png"
-    cv.save(svg_p, pptx_p, png_p)
-    print(f"Built Work 2 TopConf figure: {png_p}")
+    if en:
+        ijcai_dir = Path("/Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/paper_ijcai27_en/figures")
+        svg_p = OUT_DIR / "fig10_case_orthodag_topconf_en.svg"
+        pptx_p = OUT_DIR / "fig10_case_orthodag_topconf_en.pptx"
+        png_p = ijcai_dir / "fig10_case_orthodag_topconf.png"
+        cv.save(svg_p, pptx_p, png_p)
+        print(f"Built Work 2 EN TopConf figure: {png_p}")
+    else:
+        svg_p = OUT_DIR / "fig10_case_orthodag_topconf.svg"
+        pptx_p = OUT_DIR / "fig10_case_orthodag_topconf_editable.pptx"
+        png_p = OUT_DIR / "fig10_case_orthodag_topconf.png"
+        cv.save(svg_p, pptx_p, png_p)
+        print(f"Built Work 2 ZH TopConf figure: {png_p}")
 
 
 if __name__ == "__main__":
-    build()
+    build("zh")
+    build("en")

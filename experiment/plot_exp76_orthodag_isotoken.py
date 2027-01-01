@@ -77,7 +77,7 @@ def plot_isotoken_and_unseen_roles() -> None:
         ox_m, oy_m = 1.25, 76.88
         ax1.scatter(
             [ox_m], [oy_m], marker="D", s=105, c=NPG_RED,
-            edgecolors=NPG_RED_DARK, linewidths=0.8, label="OrthoDAG (Ours)", zorder=6,
+            edgecolors=NPG_RED_DARK, linewidths=0.8, label="ORAD (Ours)", zorder=6,
         )
         ax1.plot([ox_m, ox_m], [sc_acc_m[-1], oy_m - 0.35], color=NPG_RED, ls=":", lw=1.6, zorder=5)
 
@@ -86,7 +86,7 @@ def plot_isotoken_and_unseen_roles() -> None:
         for x, y, lbl, (dx, dy), ha in zip(sc_tok_m, sc_acc_m, sc_lbl_m, offsets_m, ha_m):
             ax1.text(x + dx, y + dy, f"{lbl}\n{y:.2f}%", ha=ha, va="top", fontsize=8.2, color=TEXT_MUTED)
 
-        ax1.text(ox_m, oy_m + 0.65, "OrthoDAG  76.88% (1.25M)", ha="center", va="bottom",
+        ax1.text(ox_m, oy_m + 0.65, "ORAD  76.88% (1.25M)", ha="center", va="bottom",
                  fontsize=9.0, fontweight="bold", color=NPG_RED_DARK)
         ax1.text(ox_m + 0.08, (oy_m + sc_acc_m[-1]) / 2, "+5.63% Acc\n−40.8% Tok",
                  ha="left", va="center", fontsize=8.8, fontweight="bold", color=NPG_RED_DARK)
@@ -114,7 +114,7 @@ def plot_isotoken_and_unseen_roles() -> None:
         ox_a, oy_a = 2.62, 90.19
         ax2.scatter(
             [ox_a], [oy_a], marker="D", s=105, c=NPG_RED,
-            edgecolors=NPG_RED_DARK, linewidths=0.8, label="OrthoDAG (Ours)", zorder=6,
+            edgecolors=NPG_RED_DARK, linewidths=0.8, label="ORAD (Ours)", zorder=6,
         )
         ax2.plot([ox_a, ox_a], [sc_acc_a[-1], oy_a - 0.35], color=NPG_RED, ls=":", lw=1.6, zorder=5)
 
@@ -124,7 +124,7 @@ def plot_isotoken_and_unseen_roles() -> None:
         ax2.text(sc_tok_a[3], sc_acc_a[3] - 0.65, "SC@15\n80.84%", ha="center", va="top", fontsize=8.2, color=TEXT_MUTED)
         ax2.text(sc_tok_a[4] + 0.04, sc_acc_a[4] - 0.65, "SC@20\n81.78%", ha="right", va="top", fontsize=8.2, color=TEXT_MUTED)
 
-        ax2.text(ox_a - 0.04, oy_a + 0.55, "OrthoDAG  90.19% (2.62M)", ha="right", va="bottom",
+        ax2.text(ox_a - 0.04, oy_a + 0.55, "ORAD  90.19% (2.62M)", ha="right", va="bottom",
                  fontsize=9.0, fontweight="bold", color=NPG_RED_DARK)
         ax2.text(ox_a - 0.10, (oy_a + sc_acc_a[-1]) / 2, "+8.41% Acc\n−3.0% Tok",
                  ha="right", va="center", fontsize=8.8, fontweight="bold", color=NPG_RED_DARK)

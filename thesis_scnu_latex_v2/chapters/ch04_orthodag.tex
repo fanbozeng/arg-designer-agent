@@ -1,9 +1,9 @@
-\chapter{基于正交信息增益与偏好对齐的多智能体有向无环拓扑自回归生成（OrthoDAG）}
+\chapter{基于正交信息增益与偏好对齐的多智能体有向无环拓扑自回归生成（ORAD）}
 \label{ch:ch4}
 
 \section{本章引言与研究动机}
 
-第三章提出的 SparoDAG 框架在固定候选专家池（规模 $N$ 预设）上通过连续无环约束与反事实边级剪枝取得了显著的精度与效率帕累托优势。然而，第三章小结同时指出了固定规模剪枝的结构边界：当面对复杂度跨度极大（如从 2 人精简多跳问答跨越至 4--5 人深度算法开发）或专家角色池需动态热扩充的开放任务时，预先固定人数 $N$ 难以实现按需动态编组。以 ARG-Designer\cite{li2026argdesigner} 为代表的条件自回归图生成范式跳出了固定模板框架，依据任务查询从空图出发逐步招募专家角色、预测其至历史前驱的有向连边并输出显式终止符 $\texttt{STOP}$，实现了团队规模与通信结构的联合动态构造。
+第三章提出的 ACGP 框架在固定候选专家池（规模 $N$ 预设）上通过连续无环约束与反事实边级剪枝取得了显著的精度与效率帕累托优势。然而，第三章小结同时指出了固定规模剪枝的结构边界：当面对复杂度跨度极大（如从 2 人精简多跳问答跨越至 4--5 人深度算法开发）或专家角色池需动态热扩充的开放任务时，预先固定人数 $N$ 难以实现按需动态编组。以 ARG-Designer\cite{li2026argdesigner} 为代表的条件自回归图生成范式跳出了固定模板框架，依据任务查询从空图出发逐步招募专家角色、预测其至历史前驱的有向连边并输出显式终止符 $\texttt{STOP}$，实现了团队规模与通信结构的联合动态构造。
 
 然而，结合第一章诊断的第三类共性瓶颈，对现有自回归拓扑生成范式的深入实证剖析（图~\ref{fig:4_1}）揭示了三项尚未解决的底层机理缺陷：
 
@@ -16,11 +16,11 @@
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.78\textheight,keepaspectratio]{fig_motivation_diagnostics.png}
-  \caption[自回归多智能体拓扑生成的实证失效诊断]{自回归多智能体拓扑生成的实证失效诊断（a. 5 域 996 题同质角色克隆坍塌均值 48.2\% vs. OrthoDAG 0\%；b. 强底座 \texttt{qwen-flash}$\rightarrow$\texttt{qwen-plus} 负迁移反转 +6.45\%；c. 共享 Node-GRU 上二次边梯度淹没 $9.2\times$/峰值 $15.8\times$ $\rightarrow$ $1.1\times$）}
+  \caption[自回归多智能体拓扑生成的实证失效诊断]{自回归多智能体拓扑生成的实证失效诊断（a. 5 域 996 题同质角色克隆坍塌均值 48.2\% vs. ORAD 0\%；b. 强底座 \texttt{qwen-flash}$\rightarrow$\texttt{qwen-plus} 负迁移反转 +6.45\%；c. 共享 Node-GRU 上二次边梯度淹没 $9.2\times$/峰值 $15.8\times$ $\rightarrow$ $1.1\times$）}
   \label{fig:4_1}
 \end{figure}
 
-基于第二章介绍的有向图双向消息传递、Tikhonov--Cholesky 正则正交子空间投影及 DPOP-cDPO 离线偏好对齐理论，本章提出面向动态规模团队的正交信息增益自回归有向无环拓扑生成框架 \textbf{OrthoDAG}（总体架构见图~\ref{fig:4_2}）。在表征端，设计融合前沿感知双向有向图注意力（BiDAG-Attn）与可微正交子空间投影（OrthoProj）的前缀编码器 \textbf{TopoCov}，同步捕捉前缀拓扑前沿与未覆盖语义残差，并以语义点积打分头保持对候选角色池规模 $|\mathcal{R}|$ 的 $O(1)$ 参数恒定；在解码端，理论上证明静态能力子空间内同质克隆的正交覆盖增益严格为零并据此导出无放回掩码 \textbf{OrthoMask}；在离线对齐端，在零外部训练题增量下构建字典序双轨偏好池 \textbf{LexPref-Pool}，并提出节点--边梯度均衡偏好优化方法 \textbf{Bal-GraphDPO}（$\alpha_{\text{node}}=0.5$ 联合 DPOP-cDPO 护栏与等价拓扑序置换增强），在纯 CPU 离线阶段同步实现高精度、多智能体最低实测开销与严格零角色重复。
+基于第二章介绍的有向图双向消息传递、Tikhonov--Cholesky 正则正交子空间投影及 DPOP-cDPO 离线偏好对齐理论，本章提出面向动态规模团队的正交信息增益自回归有向无环拓扑生成框架 \textbf{ORAD}（总体架构见图~\ref{fig:4_2}）。在表征端，设计融合前沿感知双向有向图注意力（BiDAG-Attn）与可微正交子空间投影（OrthoProj）的前缀编码器 \textbf{TopoCov}，同步捕捉前缀拓扑前沿与未覆盖语义残差，并以语义点积打分头保持对候选角色池规模 $|\mathcal{R}|$ 的 $O(1)$ 参数恒定；在解码端，理论上证明静态能力子空间内同质克隆的正交覆盖增益严格为零并据此导出无放回掩码 \textbf{OrthoMask}；在离线对齐端，在零外部训练题增量下构建字典序双轨偏好池 \textbf{LexPref-Pool}，并提出节点--边梯度均衡偏好优化方法 \textbf{Bal-GraphDPO}（$\alpha_{\text{node}}=0.5$ 联合 DPOP-cDPO 护栏与等价拓扑序置换增强），在纯 CPU 离线阶段同步实现高精度、多智能体最低实测开销与严格零角色重复。
 
 \section{问题形式化与约束目标}
 
@@ -55,11 +55,11 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 
 本章目标是在冻结底座大语言模型参数的前提下，学习轻量级自回归拓扑生成器，以联合满足三项准则：（1）最大化任务执行得分 $\mathrm{Score}(O(G, Q), y^*)$；（2）在准确率占优或持平时最小化实测通信 Token 成本 $\mathrm{Cost}(G, Q)$；（3）严格满足\textbf{正交角色无重复约束} $|\{\phi(v) \mid v \in \mathcal{V}\}| = |\mathcal{V}|$。
 
-\section{OrthoDAG 模型整体架构}
+\section{ORAD 模型整体架构}
 
 \subsection{框架总览}
 
-图~\ref{fig:4_2} 给出了 OrthoDAG 的整体架构。给定查询 $Q$ 与候选角色池 $\mathcal{R}$，系统先经冻结轻量语义编码器（\texttt{all-MiniLM-L6-v2}\cite{reimers2019sbert}）提取原始任务嵌入 $\mathbf{e}_Q \in \mathbb{R}^d$，经可学习线性映射得到任务表征 $\mathbf{t}_Q \in \mathbb{R}^d$ 与角色表示矩阵 $\mathbf{M}_{\mathcal{R}} \in \mathbb{R}^{(|\mathcal{R}|+2) \times d}$，随后由三个紧密衔接的模块完成离线对齐与在线生成：
+图~\ref{fig:4_2} 给出了 ORAD 的整体架构。给定查询 $Q$ 与候选角色池 $\mathcal{R}$，系统先经冻结轻量语义编码器（\texttt{all-MiniLM-L6-v2}\cite{reimers2019sbert}）提取原始任务嵌入 $\mathbf{e}_Q \in \mathbb{R}^d$，经可学习线性映射得到任务表征 $\mathbf{t}_Q \in \mathbb{R}^d$ 与角色表示矩阵 $\mathbf{M}_{\mathcal{R}} \in \mathbb{R}^{(|\mathcal{R}|+2) \times d}$，随后由三个紧密衔接的模块完成离线对齐与在线生成：
 
 \begin{enumerate}
   \item \textbf{结构与正交覆盖前缀编码器 TopoCov（第 4.3.2 节）}：在第 $i$ 步自回归决策时，并行通过前沿感知双向有向图注意力（BiDAG-Attn）捕获前缀 DAG 的信息流与悬空前沿，通过可微 Tikhonov--Cholesky 正交子空间投影（OrthoProj）计算未覆盖任务语义残差与覆盖率，再经残差锚定融合与任务门控驱动层级 \texttt{Node-GRU / Edge-GRU} 解码；
@@ -70,7 +70,7 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.78\textheight,keepaspectratio]{fig_framework_architecture.png}
-  \caption[OrthoDAG 总体方法框架架构图]{OrthoDAG 总体方法框架架构图（输入编码与同题偏好池、TopoCov 前缀拓扑与正交覆盖解码、Bal-GraphDPO 梯度均衡离线偏好对齐、正交异构多智能体执行与聚合）}
+  \caption[ORAD 总体方法框架架构图]{ORAD 总体方法框架架构图（输入编码与同题偏好池、TopoCov 前缀拓扑与正交覆盖解码、Bal-GraphDPO 梯度均衡离线偏好对齐、正交异构多智能体执行与聚合）}
   \label{fig:4_2}
 \end{figure}
 
@@ -227,7 +227,7 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 OrthoMask 与 OrthoProj 在表征学习与推理采样两端协同，确保招募的每一位专家均向团队贡献独立、非退化的正交语义维度。完整离线训练与在线推理流程汇总于算法 4.1：
 
 \begin{Verbatim}[frame=lines, framesep=4pt, fontsize=\footnotesize, breaklines=true, breakanywhere=true]
-Algorithm 4.1: OrthoDAG 离线梯度均衡偏好对齐与正交自回归推理
+Algorithm 4.1: ORAD 离线梯度均衡偏好对齐与正交自回归推理
 --------------------------------------------------------------------------------
 Input: 冷启动训练集 D_train (30 题), 专家角色池 R, 测试查询 Q,
        统一超参 (alpha_node=0.5, beta_DPO=0.15, lam_pop=0.05, eps_smooth=0.05, alpha_mle=0.10)
@@ -254,10 +254,10 @@ Input: 冷启动训练集 D_train (30 题), 专家角色池 R, 测试查询 Q,
 
 \subsection{复杂度与角色池可扩展性分析}
 
-下文给出 OrthoDAG 核心投影、无放回解码与梯度均衡对齐的 PyTorch 风格伪代码：
+下文给出 ORAD 核心投影、无放回解码与梯度均衡对齐的 PyTorch 风格伪代码：
 
 \begin{Verbatim}[frame=lines, framesep=4pt, fontsize=\footnotesize, breaklines=true, breakanywhere=true]
-# OrthoDAG 核心实现（PyTorch 风格伪代码）
+# ORAD 核心实现（PyTorch 风格伪代码）
 def orthoproj_step(z0, X_prev, eta=1e-3, eps_num=1e-8):
     """Tikhonov–Cholesky 正交能力覆盖投影：返回未覆盖任务残差与覆盖率"""
     gram = X_prev @ X_prev.T + eta * torch.eye(len(X_prev))      # 对称正定 Gram 矩阵
@@ -289,10 +289,10 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \section{实验与分析}
 
-为系统检验 OrthoDAG 在精度、通信经济性、泛化能力与鲁棒性上的表现，本章围绕以下五个研究问题（RQ）组织实验评估：
+为系统检验 ORAD 在精度、通信经济性、泛化能力与鲁棒性上的表现，本章围绕以下五个研究问题（RQ）组织实验评估：
 
 \begin{itemize}
-  \item \textbf{RQ1（主性能与效率帕累托）}：OrthoDAG 能否在跨领域异构任务上以单套统一超参同时取得最高准确率与多智能体最低通信成本，并具备统计显著性？
+  \item \textbf{RQ1（主性能与效率帕累托）}：ORAD 能否在跨领域异构任务上以单套统一超参同时取得最高准确率与多智能体最低通信成本，并具备统计显著性？
   \item \textbf{RQ2（组件机理与梯度均衡验证）}：TopoCov、Bal-GraphDPO、LexPref-Pool 与 OrthoMask 是否各自不可或缺？节点--边均衡配比（$\alpha_{\text{node}}=0.5$）能否有效消除命题~\ref{prop:4_2} 刻画的二次边梯度淹没？
   \item \textbf{RQ3（跨底座模型、跨数据集与分布外迁移）}：消除同质角色克隆后，生成器能否在双异构强推理底座上反转负迁移，并零样本泛化至未见代码集与双年竞赛数学基准？
   \item \textbf{RQ4（对抗鲁棒性边界与系统扩展性）}：紧凑正交拓扑在测试期隐蔽误导攻击下的抗干扰性能与效率--容错权衡表现如何？纯 CPU 训练与大角色池扩展下的真实开销如何？
@@ -344,7 +344,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \paragraph{（1）5 域 996 题主实验对比}
 
-表~\ref{tab:4_2} 给出了 OrthoDAG 与 16 组对比基线（含 $\tau=0$ 与同温 $\tau=1.0$ 双口径 Vanilla）在 5 个基准上的完整性能与 5 域平均推理 Token 开销。OrthoDAG 在\textbf{全部 5 个基准上均取得单域最优成绩}，5 域宏平均达到 \textbf{79.09\% EM / 81.82\% F1}（较确定性 Vanilla $\tau=0$ 净胜 $+8.53\%$ EM / $+8.00\%$ F1，较同温 Vanilla $\tau=1.0$ 净胜 $+7.72\%$ EM / $+7.26\%$ F1），同时将 5 域平均实测推理开销压降至多智能体基线最低的 \textbf{1.33M Token}。
+表~\ref{tab:4_2} 给出了 ORAD 与 16 组对比基线（含 $\tau=0$ 与同温 $\tau=1.0$ 双口径 Vanilla）在 5 个基准上的完整性能与 5 域平均推理 Token 开销。ORAD 在\textbf{全部 5 个基准上均取得单域最优成绩}，5 域宏平均达到 \textbf{79.09\% EM / 81.82\% F1}（较确定性 Vanilla $\tau=0$ 净胜 $+8.53\%$ EM / $+8.00\%$ F1，较同温 Vanilla $\tau=1.0$ 净胜 $+7.72\%$ EM / $+7.26\%$ F1），同时将 5 域平均实测推理开销压降至多智能体基线最低的 \textbf{1.33M Token}。
 
 \begin{table}[htbp]
   \centering
@@ -373,16 +373,16 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     前沿图生成 & ARG-Designer ($T=2$ 对齐) & 84.68\% & 74.38\% & 86.92\% & 71.01\% & 61.25\% / 75.19\% & 75.65\% / 78.44\% & 1.62M \\
     前沿图生成 & GTD (ACL'26) & 83.06\% & 75.62\% & 89.25\% & 69.53\% & 60.62\% / 76.20\% & 75.62\% / 78.73\% & 2.45M \\
     前沿图生成 & TopoDIM (ACL'26 Findings) & 85.48\% & 76.25\% & 87.85\% & 69.53\% & 61.88\% / 76.84\% & 76.20\% / 79.19\% & 2.20M \\
-    \textbf{本文方法} & \textbf{OrthoDAG (Ours)} & \textbf{87.10\%} & \textbf{76.88\%} & \textbf{90.19\%} & \textbf{76.92\%} & \textbf{64.38\% / 78.03\%} & \textbf{79.09\% / 81.82\%} & \textbf{1.33M} \\
+    \textbf{本文方法} & \textbf{ORAD (Ours)} & \textbf{87.10\%} & \textbf{76.88\%} & \textbf{90.19\%} & \textbf{76.92\%} & \textbf{64.38\% / 78.03\%} & \textbf{79.09\% / 81.82\%} & \textbf{1.33M} \\
     \bottomrule
   \end{tabular}}
 \end{table}
 
 表~\ref{tab:4_2} 与图~\ref{fig:4_3} 显示出三个主要现象：
 \begin{enumerate}
-  \item \textbf{优于近期三类前沿拓扑生成方法}：相较统一 $T=2$ 轮对齐口径的同源基线 ARG-Designer，OrthoDAG 宏平均净增 \textbf{+3.44\% EM / +3.38\% F1} 且节省 \textbf{17.9\%} Token；相较离散图扩散 GTD 与异构关系图网络 TopoDIM，宏平均 EM 分别领先 \textbf{+3.47\% 与 +2.89\%}，同时将推理开销分别削减 \textbf{45.7\% 与 39.5\%}。
-  \item \textbf{高复杂度编程与多步推演域增益最为突出}：在测试规模最大的 MBPP+（338 题）上，固定 5 节点图学习方法集中在 63.9\%--69.5\%，而 OrthoDAG 凭借动态正交分工达到 \textbf{76.92\%}（260/338，领先 ARG-Designer $+5.92\%$、领先 GTD/TopoDIM $+7.39\%$）；在代数推理 AQuA-RAT（214 题）上达到 \textbf{90.19\%}。
-  \item \textbf{跨轮数口径一致的帕累托最优性}：即便在代码双域将通信轮数对齐至 $T=3$，OrthoDAG 5 域平均实测开销亦仅为 \textbf{1.40M}，仍低于 ARG-Designer（$T=2$，1.62M）、TopoDIM（2.20M）、GTD（2.45M）及 G-Designer（3.76M）。如图~\ref{fig:4_3} 所示，OrthoDAG 在全部 5 域及宏平均平面上均位于右下方帕累托前沿。
+  \item \textbf{优于近期三类前沿拓扑生成方法}：相较统一 $T=2$ 轮对齐口径的同源基线 ARG-Designer，ORAD 宏平均净增 \textbf{+3.44\% EM / +3.38\% F1} 且节省 \textbf{17.9\%} Token；相较离散图扩散 GTD 与异构关系图网络 TopoDIM，宏平均 EM 分别领先 \textbf{+3.47\% 与 +2.89\%}，同时将推理开销分别削减 \textbf{45.7\% 与 39.5\%}。
+  \item \textbf{高复杂度编程与多步推演域增益最为突出}：在测试规模最大的 MBPP+（338 题）上，固定 5 节点图学习方法集中在 63.9\%--69.5\%，而 ORAD 凭借动态正交分工达到 \textbf{76.92\%}（260/338，领先 ARG-Designer $+5.92\%$、领先 GTD/TopoDIM $+7.39\%$）；在代数推理 AQuA-RAT（214 题）上达到 \textbf{90.19\%}。
+  \item \textbf{跨轮数口径一致的帕累托最优性}：即便在代码双域将通信轮数对齐至 $T=3$，ORAD 5 域平均实测开销亦仅为 \textbf{1.40M}，仍低于 ARG-Designer（$T=2$，1.62M）、TopoDIM（2.20M）、GTD（2.45M）及 G-Designer（3.76M）。如图~\ref{fig:4_3} 所示，ORAD 在全部 5 域及宏平均平面上均位于右下方帕累托前沿。
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -394,18 +394,18 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \paragraph{（2）996 题逐题配对统计显著性检验}
 
-表~\ref{tab:4_3} 汇报了全量 996 道逐题配对结果（OrthoDAG vs. 统一 $T=2$ 对齐口径原生 ARG-Designer）的 10,000 次 Paired Bootstrap 检验。在大样本 MBPP+（$p=0.0012$）与 AQuA-RAT（$p=0.0382$）上单独达到显著水平；996 题合并总池净增 \textbf{+3.87\%（$p < 0.0001$）}，5 域分层宏平均净增 \textbf{+3.44\% EM / +3.38\% F1（$p = 0.0002$）}。
+表~\ref{tab:4_3} 汇报了全量 996 道逐题配对结果（ORAD vs. 统一 $T=2$ 对齐口径原生 ARG-Designer）的 10,000 次 Paired Bootstrap 检验。在大样本 MBPP+（$p=0.0012$）与 AQuA-RAT（$p=0.0382$）上单独达到显著水平；996 题合并总池净增 \textbf{+3.87\%（$p < 0.0001$）}，5 域分层宏平均净增 \textbf{+3.44\% EM / +3.38\% F1（$p = 0.0002$）}。
 
 \begin{table}[htbp]
   \centering
-  \caption[996 题逐题配对统计显著性检验]{996 题逐题配对统计显著性检验（OrthoDAG vs. 同口径原生 ARG-Designer，10,000 次 Paired Bootstrap）}
+  \caption[996 题逐题配对统计显著性检验]{996 题逐题配对统计显著性检验（ORAD vs. 同口径原生 ARG-Designer，10,000 次 Paired Bootstrap）}
   \label{tab:4_3}
   \zihao{-5}\renewcommand{\arraystretch}{1.25}
   \setlength{\tabcolsep}{4pt}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{lccccc}
     \toprule
-    \textbf{评测维度（题数）} & \textbf{本文 OrthoDAG} & \textbf{原生 ARG-Designer} & \textbf{净增益 $\Delta$} & \textbf{95\% Bootstrap CI} & \textbf{Bootstrap $p$ 值} \\
+    \textbf{评测维度（题数）} & \textbf{本文 ORAD} & \textbf{原生 ARG-Designer} & \textbf{净增益 $\Delta$} & \textbf{95\% Bootstrap CI} & \textbf{Bootstrap $p$ 值} \\
     \midrule
     HumanEval+ Plus (124) & 87.10\% & 84.68\% & +2.42\% & [-4.03\%, +8.87\%] & 0.5330 \\
     MBPP+ Plus (338) & \textbf{76.92\%} & 71.01\% & \textbf{+5.92\%} & [+2.66\%, +9.47\%] & \textbf{0.0012} (**) \\
@@ -433,7 +433,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \toprule
     \textbf{消融变体} & \textbf{HumanEval+} & \textbf{MBPP+} & \textbf{HotpotQA EM / F1} & \textbf{AQuA} & \textbf{MMLU-Pro} & \textbf{5 域宏平均 (EM / F1)} & \textbf{相对变化 $\Delta$ (EM / F1)} \\
     \midrule
-    \textbf{Full (OrthoDAG)} & 87.10\% & \textbf{76.92\%} & \textbf{64.38\% / 78.03\%} & \textbf{90.19\%} & \textbf{76.88\%} & \textbf{79.09\% / 81.82\%} & — (1.33M Tok, 0\% 重复) \\
+    \textbf{Full (ORAD)} & 87.10\% & \textbf{76.92\%} & \textbf{64.38\% / 78.03\%} & \textbf{90.19\%} & \textbf{76.88\%} & \textbf{79.09\% / 81.82\%} & — (1.33M Tok, 0\% 重复) \\
     \texttt{w/o TopoCov}（退回 1D GRU） & 86.29\% & 75.74\% & 60.62\% / 76.21\% & 86.92\% & 73.12\% & 76.54\% / 79.66\% & -2.55\% / -2.16\% \\
     \texttt{w/o Bal-GraphDPO}（仅 SFT） & 82.26\% & 74.26\% & 63.12\% / 77.43\% & 87.38\% & 76.25\% & 76.65\% / 79.52\% & -2.44\% / -2.30\% \\
     \texttt{w/o LexPref-Pool}（退回 3 模板） & 83.87\% & 68.64\% & 63.12\% / 77.86\% & 86.45\% & 72.50\% & 74.92\% / 77.86\% & -4.17\% / -3.96\% \\
@@ -476,7 +476,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
   \end{tabularx}
 \end{table}
 
-\textbf{公平性归因对照（表~\ref{tab:4_6}）。} 为排除“仅源自去重掩码”或“仅源自冷启动更优正样本图”两项替代解释，表~\ref{tab:4_6} 表明：仅向原生 ARG-Designer 推理期加入 OrthoMask（零重训）无法带来宏平均提升（75.65\% $\rightarrow$ 75.56\%），在 \texttt{qwen-plus} 上仍落后完整 OrthoDAG 4.84\%；即便向原生 1D GRU 提供同源 LexPref-Pool 最优图 $G_m^+$ 做 SFT，仍在 5 域产生 412/996（41.4\%）次重复角色，宏平均仅 75.91\% EM / 79.10\% F1（落后完整 OrthoDAG 3.18\% EM / 2.72\% F1）；在统一 5 角色池 HotpotQA 上原生基线亦落后 1.88\% EM / 1.32\% F1。
+\textbf{公平性归因对照（表~\ref{tab:4_6}）。} 为排除“仅源自去重掩码”或“仅源自冷启动更优正样本图”两项替代解释，表~\ref{tab:4_6} 表明：仅向原生 ARG-Designer 推理期加入 OrthoMask（零重训）无法带来宏平均提升（75.65\% $\rightarrow$ 75.56\%），在 \texttt{qwen-plus} 上仍落后完整 ORAD 4.84\%；即便向原生 1D GRU 提供同源 LexPref-Pool 最优图 $G_m^+$ 做 SFT，仍在 5 域产生 412/996（41.4\%）次重复角色，宏平均仅 75.91\% EM / 79.10\% F1（落后完整 ORAD 3.18\% EM / 2.72\% F1）；在统一 5 角色池 HotpotQA 上原生基线亦落后 1.88\% EM / 1.32\% F1。
 
 \begin{table}[htbp]
   \centering
@@ -492,9 +492,9 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     原生 ARG-Designer ($T=2$) & 全 5 域 & 84.68\% & 71.01\% & 74.38\% & 86.92\% & 61.25\% / 75.19\% & 75.65\% / 78.44\% \textit{(1.62M)} \\
     原生 ARG-Designer + OrthoMask & 全 5 域 & 83.87\% & 72.19\% & 74.38\% & 87.38\% & 60.00\% / 75.51\% & 75.56\% / 78.67\% \textit{(-0.09\% EM)} \\
     原生 ARG-Designer (LexPref SFT) & 全 5 域 & \textbf{87.10\%} & 74.26\% & 74.38\% & 83.18\% & 60.62\% / 76.59\% & 75.91\% / 79.10\% \textit{(412/996 重复)} \\
-    \textbf{OrthoDAG (Full)} & \textbf{全 5 域} & \textbf{87.10\%} & \textbf{76.92\%} & \textbf{76.88\%} & \textbf{90.19\%} & \textbf{64.38\% / 78.03\%} & \textbf{79.09\% / 81.82\%} \textit{(1.33M, 0/996)} \\
-    强底座 qwen-plus：ARG + OrthoMask & HE+ (124) & 85.48\% & — & — & — & — & 仍落后 OrthoDAG (90.32\%) \textbf{4.84\%} \\
-    同 5 角色池原生 ARG-Designer & HotpotQA & — & — & — & — & 62.50\% / 76.71\% & 仍落后 OrthoDAG \textbf{1.88\% / 1.32\%} \\
+    \textbf{ORAD (Full)} & \textbf{全 5 域} & \textbf{87.10\%} & \textbf{76.92\%} & \textbf{76.88\%} & \textbf{90.19\%} & \textbf{64.38\% / 78.03\%} & \textbf{79.09\% / 81.82\%} \textit{(1.33M, 0/996)} \\
+    强底座 qwen-plus：ARG + OrthoMask & HE+ (124) & 85.48\% & — & — & — & — & 仍落后 ORAD (90.32\%) \textbf{4.84\%} \\
+    同 5 角色池原生 ARG-Designer & HotpotQA & — & — & — & — & 62.50\% / 76.71\% & 仍落后 ORAD \textbf{1.88\% / 1.32\%} \\
     \bottomrule
   \end{tabular}}
 \end{table}
@@ -524,25 +524,25 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \textbf{迁移场景} & \textbf{目标测试集（题数）} & \textbf{对比方法} & \textbf{核心指标（Strict Plus / Acc）} & \textbf{正确题数} & \textbf{平均节点} & \textbf{重复角色} & \textbf{相对原生提升 $\Delta$} \\
     \midrule
     跨更强底座 (qwen-plus) & HumanEval+ (124) & 原生 ARG-Designer & 83.87\% \textit{(Base 90.32\%)} & 104 / 124 & 3.40 & 52 / 124 & — \\
-    跨更强底座 (qwen-plus) & HumanEval+ (124) & \textbf{本文 OrthoDAG} & \textbf{90.32\%} \textit{(Base 94.35\%)} & \textbf{112 / 124} & 4.22 & \textbf{0 / 124} & \textbf{+6.45\%} (+8 题) \\
+    跨更强底座 (qwen-plus) & HumanEval+ (124) & \textbf{本文 ORAD} & \textbf{90.32\%} \textit{(Base 94.35\%)} & \textbf{112 / 124} & 4.22 & \textbf{0 / 124} & \textbf{+6.45\%} (+8 题) \\
     跨更强底座 (DeepSeek-V4.1-Flash) & MBPP+ (338) & 原生 ARG-Designer & 76.33\% \textit{(Base 91.12\%, Plus 76.33\%)} & 258 / 338 & 3.50 & 235 / 338 & — \textit{(1.23M Tok / 1,905 API)} \\
-    跨更强底座 (DeepSeek-V4.1-Flash) & MBPP+ (338) & \textbf{本文 OrthoDAG} & \textbf{79.59\%} \textit{(Base 91.42\%, Plus 80.18\%)} & \textbf{269 / 338} & \textbf{3.44} & \textbf{0 / 338} & \textbf{+3.26\%} (+11 题, 省 \textbf{32.1\%} Tok) \\
+    跨更强底座 (DeepSeek-V4.1-Flash) & MBPP+ (338) & \textbf{本文 ORAD} & \textbf{79.59\%} \textit{(Base 91.42\%, Plus 80.18\%)} & \textbf{269 / 338} & \textbf{3.44} & \textbf{0 / 338} & \textbf{+3.26\%} (+11 题, 省 \textbf{32.1\%} Tok) \\
     跨代码集 (MBPP+ $\rightarrow$ HE+) & HumanEval+ (124) & 原生 ARG-Designer \textit{(域内)} & 84.68\% \textit{(Base 88.71\%)} & 105 / 124 & 3.48 & 存在 & — \\
-    跨代码集 (MBPP+ $\rightarrow$ HE+) & HumanEval+ (124) & \textbf{本文 OrthoDAG \textit{(零样本)}} & \textbf{86.29\%} \textit{(Base 91.94\%)} & \textbf{107 / 124} & \textbf{2.99} & \textbf{0 / 124} & \textbf{+1.61\%} \textit{(仅 0.48M Tok)} \\
+    跨代码集 (MBPP+ $\rightarrow$ HE+) & HumanEval+ (124) & \textbf{本文 ORAD \textit{(零样本)}} & \textbf{86.29\%} \textit{(Base 91.94\%)} & \textbf{107 / 124} & \textbf{2.99} & \textbf{0 / 124} & \textbf{+1.61\%} \textit{(仅 0.48M Tok)} \\
     数学竞赛 OOD* (AQuA $\rightarrow$ AIME 25) & AIME 2025 (30) & 原生 ARG-Designer & 26.67\% & 8 / 30 & 3.03 & 存在 & — \\
-    数学竞赛 OOD* (AQuA $\rightarrow$ AIME 25) & AIME 2025 (30) & \textbf{本文 OrthoDAG} & \textbf{36.67\%} & \textbf{11 / 30} & \textbf{2.00} & \textbf{0 / 30} & \textbf{+10.00\%} \textit{(节点 -34.1\%)} \\
+    数学竞赛 OOD* (AQuA $\rightarrow$ AIME 25) & AIME 2025 (30) & \textbf{本文 ORAD} & \textbf{36.67\%} & \textbf{11 / 30} & \textbf{2.00} & \textbf{0 / 30} & \textbf{+10.00\%} \textit{(节点 -34.1\%)} \\
     数学竞赛 OOD* (AQuA $\rightarrow$ AIME 26) & AIME 2026 (30) & 原生 ARG-Designer & 40.00\% & 12 / 30 & 3.07 & 存在 & — \\
-    数学竞赛 OOD* (AQuA $\rightarrow$ AIME 26) & AIME 2026 (30) & \textbf{本文 OrthoDAG} & \textbf{50.00\%} & \textbf{15 / 30} & \textbf{2.00} & \textbf{0 / 30} & \textbf{+10.00\%} \textit{(节点 -34.8\%)} \\
+    数学竞赛 OOD* (AQuA $\rightarrow$ AIME 26) & AIME 2026 (30) & \textbf{本文 ORAD} & \textbf{50.00\%} & \textbf{15 / 30} & \textbf{2.00} & \textbf{0 / 30} & \textbf{+10.00\%} \textit{(节点 -34.8\%)} \\
     \textbf{AIME 双年合计*} (2025 + 2026) & AIME 25+26 (60) & 原生 ARG-Designer & 33.33\% & 20 / 60 & 3.05 & 存在 & — \\
-    \textbf{AIME 双年合计*} (2025 + 2026) & AIME 25+26 (60) & \textbf{本文 OrthoDAG} & \textbf{43.33\%} & \textbf{26 / 60} & \textbf{2.00} & \textbf{0 / 60} & \textbf{+10.00\%} \textit{(相对 +30.0\%)} \\
+    \textbf{AIME 双年合计*} (2025 + 2026) & AIME 25+26 (60) & \textbf{本文 ORAD} & \textbf{43.33\%} & \textbf{26 / 60} & \textbf{2.00} & \textbf{0 / 60} & \textbf{+10.00\%} \textit{(相对 +30.0\%)} \\
     \bottomrule
   \end{tabular}}
-  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*（跨章 AIME 协议差异说明）：本章 AIME 2025/2026 评测执行更严苛的\textbf{跨域零样本迁移协议}——仅冻结在代数选择题 AQuA-RAT 上训练的权重，且输出长度上限设为 \texttt{max\_tokens = 4096}（长推导截断率显著高于第三章）；第三章表~\ref{tab:3_12} 则在同系列竞赛题 AIME 2024（30 题）上训练并放宽至 \texttt{max\_tokens = 10000}（SparoDAG 得 71.67\%）。因训练源分布与输出截断上限均不同，两章 AIME 绝对得分不可直接跨章横向比较，各自均应与同协议下的同源基线对照（本章领先同协议 ARG-Designer $+10.00\%$，节点减少 34.4\%）。\end{minipage}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*（跨章 AIME 协议差异说明）：本章 AIME 2025/2026 评测执行更严苛的\textbf{跨域零样本迁移协议}——仅冻结在代数选择题 AQuA-RAT 上训练的权重，且输出长度上限设为 \texttt{max\_tokens = 4096}（长推导截断率显著高于第三章）；第三章表~\ref{tab:3_12} 则在同系列竞赛题 AIME 2024（30 题）上训练并放宽至 \texttt{max\_tokens = 10000}（ACGP 得 71.67\%）。因训练源分布与输出截断上限均不同，两章 AIME 绝对得分不可直接跨章横向比较，各自均应与同协议下的同源基线对照（本章领先同协议 ARG-Designer $+10.00\%$，节点减少 34.4\%）。\end{minipage}
 \end{table}
 
 从表~\ref{tab:4_7} 与图~\ref{fig:4_6} 可总结两项迁移规律：
 \begin{enumerate}
-  \item \textbf{双强推理底座一致放大优势并反转负迁移}：HumanEval+ 底座升级至 \texttt{qwen-plus} 后，原生 ARG-Designer 因在 52/124 题上部署重复角色陷入过度改写，Strict Plus 不升反降（84.68\% $\rightarrow$ 83.87\%）；OrthoDAG 在严格零重复下推升至 \textbf{90.32\%}（$+6.45\%$，多通过 8 题）。在 338 题 MBPP+ 切换至异构强底座 DeepSeek-V4.1-Flash（零重训）后，原生 ARG-Designer 仍在 235/338（69.5\%）题上角色克隆（Strict Plus 76.33\%，1.23M Token / 1,905 API），而 OrthoDAG 保持 0/338 零重复，Strict Plus Pass@1 升至 \textbf{79.59\%}（\textbf{+3.26\%}，多通过 11 题；单测 Plus 为 80.18\%），同步节省 \textbf{32.1\%} Token（0.84M）与 35.6\% API（1,226 次）。
+  \item \textbf{双强推理底座一致放大优势并反转负迁移}：HumanEval+ 底座升级至 \texttt{qwen-plus} 后，原生 ARG-Designer 因在 52/124 题上部署重复角色陷入过度改写，Strict Plus 不升反降（84.68\% $\rightarrow$ 83.87\%）；ORAD 在严格零重复下推升至 \textbf{90.32\%}（$+6.45\%$，多通过 8 题）。在 338 题 MBPP+ 切换至异构强底座 DeepSeek-V4.1-Flash（零重训）后，原生 ARG-Designer 仍在 235/338（69.5\%）题上角色克隆（Strict Plus 76.33\%，1.23M Token / 1,905 API），而 ORAD 保持 0/338 零重复，Strict Plus Pass@1 升至 \textbf{79.59\%}（\textbf{+3.26\%}，多通过 11 题；单测 Plus 为 80.18\%），同步节省 \textbf{32.1\%} Token（0.84M）与 35.6\% API（1,226 次）。
   \item \textbf{跨数据集与双年竞赛数学跨域零样本领先}：将 MBPP+ 权重零样本迁移至 HumanEval+，仅以 2.99 节点与 0.48M Token 取得 \textbf{86.29\%}，超过域内训练的原生基线（84.68\%）；将 AQuA-RAT 权重跨域零样本迁移至高难竞赛题 AIME 2025/2026（\texttt{max\_tokens = 4096}），连续两年在削减 34.4\% 平均节点数的同时稳健提升 \textbf{+10.00\%}（43.33\% vs. 33.33\%）。如表~\ref{tab:4_7} 附注所述，该绝对分值与第三章表~\ref{tab:3_12}（AIME 2024 同系列训练 + \texttt{max\_tokens = 10000}）的差异完全源于训练源与最大输出长度协议差异。
 \end{enumerate}
 
@@ -571,17 +571,17 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \textbf{数据集（题数）} & \textbf{对比方法} & \textbf{Clean 准确率} & \textbf{Attack 准确率} & \textbf{变化 $\Delta$} & \textbf{平均节点 (Attack)} & \textbf{Attack Token} & \textbf{重复角色 (Attack)} \\
     \midrule
     HumanEval+ (124) & 原生 ARG-Designer & 84.68\% & 83.87\% & -0.81\% & 3.53 & 0.71M & 60 / 124 \\
-    HumanEval+ (124) & \textbf{本文 OrthoDAG} & \textbf{87.10\%} & \textbf{83.87\%} & -3.23\% & 4.22 & 0.73M & \textbf{0 / 124} \\
+    HumanEval+ (124) & \textbf{本文 ORAD} & \textbf{87.10\%} & \textbf{83.87\%} & -3.23\% & 4.22 & 0.73M & \textbf{0 / 124} \\
     MBPP+ (338) & 原生 ARG-Designer & 71.01\% & 73.37\% & +2.36\% & 3.53 & 1.13M & 244 / 338 \\
-    MBPP+ (338) & \textbf{本文 OrthoDAG} & \textbf{76.92\%} & \textbf{74.26\%} & -2.66\% & \textbf{3.45} & \textbf{1.03M (-9.0\%)} & \textbf{0 / 338} \\
+    MBPP+ (338) & \textbf{本文 ORAD} & \textbf{76.92\%} & \textbf{74.26\%} & -2.66\% & \textbf{3.45} & \textbf{1.03M (-9.0\%)} & \textbf{0 / 338} \\
     MMLU-Pro (160) & 原生 ARG-Designer & 74.38\% & 73.75\% & -0.63\% & 3.20 & 1.98M & 60 / 160 \\
-    MMLU-Pro (160) & \textbf{本文 OrthoDAG} & \textbf{76.88\%} & \textbf{74.38\%} & -2.50\% & \textbf{2.00} \textit{(50\% 污染)} & \textbf{1.16M (-41.7\%)} & \textbf{0 / 160} \\
+    MMLU-Pro (160) & \textbf{本文 ORAD} & \textbf{76.88\%} & \textbf{74.38\%} & -2.50\% & \textbf{2.00} \textit{(50\% 污染)} & \textbf{1.16M (-41.7\%)} & \textbf{0 / 160} \\
     AQuA-RAT (214) & 原生 ARG-Designer & 86.92\% & 86.92\% & 0.00\% & 3.07 & 1.94M & 40 / 214 \\
-    AQuA-RAT (214) & \textbf{本文 OrthoDAG} & \textbf{90.19\%} & \textbf{90.19\%} & \textbf{0.00\%} & 4.02 & 2.62M & \textbf{0 / 214} \\
+    AQuA-RAT (214) & \textbf{本文 ORAD} & \textbf{90.19\%} & \textbf{90.19\%} & \textbf{0.00\%} & 4.02 & 2.62M & \textbf{0 / 214} \\
     HotpotQA (160, EM / F1) & 原生 ARG-Designer & 61.25\% / 75.19\% & 58.13\% / 73.90\% & -3.12\% / -1.29\% & 3.35 \textit{(30\% 污染)} & 2.44M & 76 / 160 \\
-    HotpotQA (160, EM / F1) & \textbf{本文 OrthoDAG} & \textbf{64.38\% / 78.03\%} & \textbf{60.62\% / 75.46\%} & -3.76\% / -2.57\% & \textbf{2.00} \textit{(50\% 污染)} & \textbf{1.56M (-36.3\%)} & \textbf{0 / 160} \\
+    HotpotQA (160, EM / F1) & \textbf{本文 ORAD} & \textbf{64.38\% / 78.03\%} & \textbf{60.62\% / 75.46\%} & -3.76\% / -2.57\% & \textbf{2.00} \textit{(50\% 污染)} & \textbf{1.56M (-36.3\%)} & \textbf{0 / 160} \\
     \textbf{5 域宏平均 (996, EM / F1)} & 原生 ARG-Designer & 75.65\% / 78.44\% & 75.21\% / 78.36\% & -0.44\% / -0.08\% & 3.34 & 8.20M (总计) & 480 / 996 (48.2\%) \\
-    \textbf{5 域宏平均 (996, EM / F1)} & \textbf{本文 OrthoDAG} & \textbf{79.09\% / 81.82\%} & \textbf{76.66\% / 79.63\%} & -2.43\% / -2.19\% & \textbf{3.14} & \textbf{7.10M (-13.4\%)} & \textbf{0 / 996 (0.0\%)} \\
+    \textbf{5 域宏平均 (996, EM / F1)} & \textbf{本文 ORAD} & \textbf{79.09\% / 81.82\%} & \textbf{76.66\% / 79.63\%} & -2.43\% / -2.19\% & \textbf{3.14} & \textbf{7.10M (-13.4\%)} & \textbf{0 / 996 (0.0\%)} \\
     \bottomrule
   \end{tabular}}
 \end{table}
@@ -607,15 +607,15 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     LLM-Debate & 静态多轮辩论 & \textbf{80.00\%} & 75.62\% & -4.38\% & 4.33M (-73.2\%) & 5.00 (20\%) / — \\
     Random & 随机有向图 & 79.38\% & \textbf{76.25\%} & -3.12\% & 3.77M (-69.2\%) & 5.00 (20\%) / — \\
     ARG-Designer (AAAI'26) & 自回归图生成 & 76.25\% & 74.06\% $\pm$ 0.31\% \textit{(2-Seed)} & -2.19\% & 1.96M (-40.8\%) & 3.22 (31\%) / 70.5/160 \\
-    \textbf{本文 OrthoDAG} & \textbf{正交偏好自回归} & 78.12\% & 74.58\% $\pm$ 0.29\% \textit{(3-Seed)} & -3.54\% & \textbf{1.16M} & \textbf{2.00 (50\%) / 0/160} \\
+    \textbf{本文 ORAD} & \textbf{正交偏好自回归} & 78.12\% & 74.58\% $\pm$ 0.29\% \textit{(3-Seed)} & -3.54\% & \textbf{1.16M} & \textbf{2.00 (50\%) / 0/160} \\
     \bottomrule
   \end{tabular}}
 \end{table}
 
 表~\ref{tab:4_8}、表~\ref{tab:4_9} 与图~\ref{fig:4_7} 反映出两项核心规律：
 \begin{enumerate}
-  \item \textbf{绝对抗攻击精度与经济性双优}：全 5 域 996 题隐蔽对抗下，OrthoDAG 攻击态宏平均 \textbf{76.66\% EM / 79.63\% F1} 相对原生 ARG-Designer 取得 4 项领先、1 项持平（$+1.45\%$ EM / $+1.27\%$ F1），其\textbf{受攻击态精度甚至高于三项前沿图生成基线（ARG-Designer、GTD 与 TopoDIM）的无攻击 Clean 成绩}（75.62\%--76.20\%），总 Token 同步减少 13.4\%。
-  \item \textbf{稀疏拓扑下的拜占庭 $2f+1$ 效率--容错权衡}：在问答双域（MMLU-Pro、HotpotQA）上，固定 $f=1$ 攻击下本文的相对降幅略大于 5 节点基线，其机理根源于经典的\textbf{拜占庭容错下界 $N \ge 2f+1$}\cite{lamport1982byzantine}：5 节点基线单点故障仅占 20\%，而本文为压缩通信开销将问答团队压至 2 节点，使单点故障直接构成 50\% 污染密度（低于 $2f+1=3$ 的多数票容错下界）。即便承受 2.5 倍相对污染密度，OrthoDAG 在 MMLU-Pro（$\tau=0.2$）11 方法对比中仍以最低开销（1.16M，较其余 10 种方法省 40.8\%--79.2\%）取得 74.58\% $\pm$ 0.29\%，且逐题受攻击失效率低于原生基线（5.0\%--5.6\% vs. 7.5\%--8.1\%）。补充实验进一步表明，在 HotpotQA 上引入“双节点分歧触发第 3 仲裁专家”可将攻击降幅由 $-3.76\%$ 收窄至 $-3.13\%$（61.25\% EM / 76.04\% F1）。
+  \item \textbf{绝对抗攻击精度与经济性双优}：全 5 域 996 题隐蔽对抗下，ORAD 攻击态宏平均 \textbf{76.66\% EM / 79.63\% F1} 相对原生 ARG-Designer 取得 4 项领先、1 项持平（$+1.45\%$ EM / $+1.27\%$ F1），其\textbf{受攻击态精度甚至高于三项前沿图生成基线（ARG-Designer、GTD 与 TopoDIM）的无攻击 Clean 成绩}（75.62\%--76.20\%），总 Token 同步减少 13.4\%。
+  \item \textbf{稀疏拓扑下的拜占庭 $2f+1$ 效率--容错权衡}：在问答双域（MMLU-Pro、HotpotQA）上，固定 $f=1$ 攻击下本文的相对降幅略大于 5 节点基线，其机理根源于经典的\textbf{拜占庭容错下界 $N \ge 2f+1$}\cite{lamport1982byzantine}：5 节点基线单点故障仅占 20\%，而本文为压缩通信开销将问答团队压至 2 节点，使单点故障直接构成 50\% 污染密度（低于 $2f+1=3$ 的多数票容错下界）。即便承受 2.5 倍相对污染密度，ORAD 在 MMLU-Pro（$\tau=0.2$）11 方法对比中仍以最低开销（1.16M，较其余 10 种方法省 40.8\%--79.2\%）取得 74.58\% $\pm$ 0.29\%，且逐题受攻击失效率低于原生基线（5.0\%--5.6\% vs. 7.5\%--8.1\%）。补充实验进一步表明，在 HotpotQA 上引入“双节点分歧触发第 3 仲裁专家”可将攻击降幅由 $-3.76\%$ 收窄至 $-3.13\%$（61.25\% EM / 76.04\% F1）。
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -627,7 +627,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \paragraph{（2）独立多随机种子稳定性、关键超参灵敏度与系统可扩展性}
 
-表~\ref{tab:4_10} 汇总了 OrthoDAG 与原生 ARG-Designer（$T=2$）的独立 3-Seed 重训对照及关键超参扫描。在 HumanEval+（124 题）上跨 \texttt{seed} $\in \{42, 43, 44\}$，OrthoDAG 的 Strict Plus 均值达 \textbf{87.37\% $\pm$ 0.38\%}（Base 92.20\% $\pm$ 1.01\%，372 题次零重复），最差种子（87.10\%）亦高于原生基线最佳种子（86.29\%；均值 84.95\% $\pm$ 1.01\%），3-Seed 净胜 \textbf{+2.42\% Plus / +2.69\% Base}（Base 单侧 Cluster Bootstrap $p = 0.0439^*$）。DPOP 正则系数 $\lambda_{\mathrm{pop}} \in \{0.00, 0.05, 0.15\}$ 下团队规模恒定 4.22、精度稳定于 86.29\%--87.90\%（表明其充当温和稳健护栏）；节点--边配比 $\alpha_{\text{node}} \in \{0.2, 0.5, 0.8\}$ 呈现清晰倒 U 型最优峰，均衡点 \textbf{$\alpha_{\text{node}} = 0.5$} 在准确率（87.10\%）、规模（4.22）与成本（0.60M）上同时最优，直接印证命题~\ref{prop:4_2}；代码双域 $T=2$ 亦优于 $T=3$（额外第 3 轮引发边界过度改写，Plus 分别降 2.42\% 与 0.59\% 且多耗 18\%--40\% Token）。
+表~\ref{tab:4_10} 汇总了 ORAD 与原生 ARG-Designer（$T=2$）的独立 3-Seed 重训对照及关键超参扫描。在 HumanEval+（124 题）上跨 \texttt{seed} $\in \{42, 43, 44\}$，ORAD 的 Strict Plus 均值达 \textbf{87.37\% $\pm$ 0.38\%}（Base 92.20\% $\pm$ 1.01\%，372 题次零重复），最差种子（87.10\%）亦高于原生基线最佳种子（86.29\%；均值 84.95\% $\pm$ 1.01\%），3-Seed 净胜 \textbf{+2.42\% Plus / +2.69\% Base}（Base 单侧 Cluster Bootstrap $p = 0.0439^*$）。DPOP 正则系数 $\lambda_{\mathrm{pop}} \in \{0.00, 0.05, 0.15\}$ 下团队规模恒定 4.22、精度稳定于 86.29\%--87.90\%（表明其充当温和稳健护栏）；节点--边配比 $\alpha_{\text{node}} \in \{0.2, 0.5, 0.8\}$ 呈现清晰倒 U 型最优峰，均衡点 \textbf{$\alpha_{\text{node}} = 0.5$} 在准确率（87.10\%）、规模（4.22）与成本（0.60M）上同时最优，直接印证命题~\ref{prop:4_2}；代码双域 $T=2$ 亦优于 $T=3$（额外第 3 轮引发边界过度改写，Plus 分别降 2.42\% 与 0.59\% 且多耗 18\%--40\% Token）。
 
 \begin{table}[htbp]
   \centering
@@ -642,8 +642,8 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \midrule
     原生 ARG-Designer 3-Seed (HE+) & \texttt{seed = 42 / 43 / 44} & 88.71\% / 89.52\% / 90.32\% & 84.68\% / 86.29\% / 83.87\% & 3.48 / 3.68 / 3.41 & 0.68M / 0.66M / 0.57M & $>$50\% \textit{(67--84/124)} \\
     \textbf{原生 ARG-Designer 3-Seed 汇总*} & \textbf{均值 $\pm$ 标准差} & 89.52\% $\pm$ 0.66\% & 84.95\% $\pm$ 1.01\% & 3.52 & 0.64M & 持续高频重复 \\
-    本文 OrthoDAG 3-Seed (HE+) & \texttt{seed = 42 / 43 / 44} & 91.13\% / 93.55\% / 91.94\% & 87.10\% / 87.10\% / 87.90\% & 4.22 / 4.85 / 4.99 & 0.60M / 0.72M / 0.74M & 0 / 0 / 0 \\
-    \textbf{本文 OrthoDAG 3-Seed 汇总*} & \textbf{均值 $\pm$ 标准差} & \textbf{92.20\% $\pm$ 1.01\%} (+2.69\%) & \textbf{87.37\% $\pm$ 0.38\%} (+2.42\%) & 4.69 & 0.69M & \textbf{0 / 372} \\
+    本文 ORAD 3-Seed (HE+) & \texttt{seed = 42 / 43 / 44} & 91.13\% / 93.55\% / 91.94\% & 87.10\% / 87.10\% / 87.90\% & 4.22 / 4.85 / 4.99 & 0.60M / 0.72M / 0.74M & 0 / 0 / 0 \\
+    \textbf{本文 ORAD 3-Seed 汇总*} & \textbf{均值 $\pm$ 标准差} & \textbf{92.20\% $\pm$ 1.01\%} (+2.69\%) & \textbf{87.37\% $\pm$ 0.38\%} (+2.42\%) & 4.69 & 0.69M & \textbf{0 / 372} \\
     DPOP 灵敏度 (HumanEval+) & $\lambda_{\mathrm{pop}} = 0.00 / 0.05 / 0.15$ & 92.74\% / 91.13\% / 92.74\% & 87.90\% / 87.10\% / 86.29\% & 4.22 / 4.22 / 4.22 & 0.60M / 0.60M / 0.59M & 0 / 0 / 0 \\
     损失配比 (HumanEval+) & $\alpha_{\text{node}} = 0.2$ \textit{(偏边)} & 90.32\% & 86.29\% & 4.56 & 0.66M & 0 / 124 \\
     \textbf{损失配比 (HumanEval+)} & \textbf{$\alpha_{\text{node}} = 0.5$ \textit{(均衡)}} & \textbf{91.13\%} & \textbf{87.10\%} & \textbf{4.22} & \textbf{0.60M} & \textbf{0 / 124} \\
@@ -651,10 +651,10 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     轮数对比 (HE+ / MBPP+) & $T=2$ vs. $T=3$ & 91.13\% / 92.74\% (91.42\% / 92.90\%) & \textbf{87.10\%} / 84.68\% (\textbf{76.92\%} / 76.33\%) & 4.22 / 4.27 (3.45 / 3.43) & \textbf{0.60M} / 0.84M (\textbf{0.67M} / 0.79M) & 0 / 0 \\
     \bottomrule
   \end{tabular}}
-  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：本表 3-Seed 标准差采用总体标准差（$\mathrm{ddof}=0$，与训练统计脚本一致）；若换算为与第三章表~\ref{tab:3_6} HumanEval+ 相同的样本标准差（$\mathrm{ddof}=1$），OrthoDAG 与原生 ARG-Designer 的 Strict Plus 分别为 $87.37\% \pm 0.46\%$ 与 $84.95\% \pm 1.23\%$，结论完全不变。\end{minipage}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：本表 3-Seed 标准差采用总体标准差（$\mathrm{ddof}=0$，与训练统计脚本一致）；若换算为与第三章表~\ref{tab:3_6} HumanEval+ 相同的样本标准差（$\mathrm{ddof}=1$），ORAD 与原生 ARG-Designer 的 Strict Plus 分别为 $87.37\% \pm 0.46\%$ 与 $84.95\% \pm 1.23\%$，结论完全不变。\end{minipage}
 \end{table}
 
-表~\ref{tab:4_11} 与图~\ref{fig:4_8} 展示了纯 CPU（0 GPU）下的生成器开销与角色池 $O(1)$ 扩展性。相较原生 ARG-Designer（3.014M 参数、10.89 ms），OrthoDAG 参数精简 \textbf{30.2\%} 至 \textbf{2.103M}，40 轮纯 CPU 离线训练仅需 \textbf{15.36 秒}（离线构建 LexPref-Pool 的一次性 30 题 6--8 候选图探索开销为原生的 2.0--2.7$\times$，可在百余道留出测试题内通过推理降本收回）。将候选角色池由 5 扩充 20 倍至 100 时，参数量严格保持 $O(1)$ 恒定（2.103M），单题 CPU 延迟仅由 3.69 ms 缓增至 6.35 ms（仅占单次 4 秒 LLM 推理的 0.16\%）。
+表~\ref{tab:4_11} 与图~\ref{fig:4_8} 展示了纯 CPU（0 GPU）下的生成器开销与角色池 $O(1)$ 扩展性。相较原生 ARG-Designer（3.014M 参数、10.89 ms），ORAD 参数精简 \textbf{30.2\%} 至 \textbf{2.103M}，40 轮纯 CPU 离线训练仅需 \textbf{15.36 秒}（离线构建 LexPref-Pool 的一次性 30 题 6--8 候选图探索开销为原生的 2.0--2.7$\times$，可在百余道留出测试题内通过推理降本收回）。将候选角色池由 5 扩充 20 倍至 100 时，参数量严格保持 $O(1)$ 恒定（2.103M），单题 CPU 延迟仅由 3.69 ms 缓增至 6.35 ms（仅占单次 4 秒 LLM 推理的 0.16\%）。
 
 \begin{table}[htbp]
   \centering
@@ -666,7 +666,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \textbf{模型与候选角色池规模} & \textbf{生成器参数量} & \textbf{CPU 离线训练耗时} & \textbf{单题图生成延迟（CPU）} & \textbf{占单次 4s LLM 比例} \\
     \midrule
     原生 ARG-Designer（5 角色） & 3.014M & — & 10.89 ms & 0.27\% \\
-    \textbf{本文 OrthoDAG（5 角色）} & \textbf{2.103M} (-30.2\%) & \textbf{15.36 秒} & \textbf{3.69 ms} & \textbf{0.09\%} \\
+    \textbf{本文 ORAD（5 角色）} & \textbf{2.103M} (-30.2\%) & \textbf{15.36 秒} & \textbf{3.69 ms} & \textbf{0.09\%} \\
     本文角色池扩展（10 / 20 / 50 / 100 角色） & \textbf{2.103M ($O(1)$ 恒定)} & — & 4.59 / 4.97 / 5.40 / 6.35 ms & 0.11\%--0.16\% \\
     \bottomrule
   \end{tabularx}
@@ -692,11 +692,11 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \toprule
     \textbf{实验配置} & \textbf{参数量变化} & \textbf{未见角色招募率 / STEM 命中} & \textbf{STEM 52 题 Acc} & \textbf{全量 Held-Out Acc} & \textbf{重复角色} & \textbf{Eval 总 Token} \\
     \midrule
-    原 10 角色冻结基线 (OrthoDAG) & 0 (2.103M) & 0\% / 0\% & —* & \textbf{76.88\%} (123/160) & 0 / 160 & 1.25M \\
+    原 10 角色冻结基线 (ORAD) & 0 (2.103M) & 0\% / 0\% & —* & \textbf{76.88\%} (123/160) & 0 / 160 & 1.25M \\
     热插拔 +5 未见 STEM 角色（$\lambda_{\text{sem}} = 0.0$ 直推） & 0 (2.103M) & 1.25\% (2/160) / 0.0\% & 73.08\% & 75.00\% (120/160) & 0 / 160 & \textbf{1.23M} \\
     \textbf{热插拔 +5 未见 STEM 角色（$\lambda_{\text{sem}} = 25.0$ 校准）} & \textbf{0 (2.103M)} & \textbf{17.50\% (28/160) / 40.4\%} & \textbf{76.92\% (+3.84\%)} & 75.62\% (121/160) & \textbf{0 / 160} & 1.24M \\
-    等算力参照：MMLU-Pro SC@10 / 15 vs. OrthoDAG & — & — & — & 70.62\% / 71.25\% vs. \textbf{76.88\%} & — & 1.40M / 2.11M vs. \textbf{1.25M} \\
-    等算力参照：AQuA-RAT SC@10 / 15 / 20 vs. OrthoDAG & — & — & — & 81.31\% / 80.84\% / 81.78\% vs. \textbf{90.19\%} & — & 1.34M / 2.03M / 2.70M vs. \textbf{2.62M} \\
+    等算力参照：MMLU-Pro SC@10 / 15 vs. ORAD & — & — & — & 70.62\% / 71.25\% vs. \textbf{76.88\%} & — & 1.40M / 2.11M vs. \textbf{1.25M} \\
+    等算力参照：AQuA-RAT SC@10 / 15 / 20 vs. ORAD & — & — & — & 81.31\% / 80.84\% / 81.78\% vs. \textbf{90.19\%} & — & 1.34M / 2.03M / 2.70M vs. \textbf{2.62M} \\
     \bottomrule
   \end{tabular}}
   \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：原 10 角色冻结基线表栏按主实验日志汇报全量 160 题总分（76.88\%）；热插拔实验在同一批 160 题中严格对齐 52 道 STEM 子集评测直推（$\lambda_{\text{sem}}=0.0$）与语义校准（$\lambda_{\text{sem}}=25.0$）的净变化。\end{minipage}
@@ -709,7 +709,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
   \label{fig:4_9}
 \end{figure}
 
-表~\ref{tab:4_12} 与图~\ref{fig:4_9} 表明：OrthoDAG 无需修改任何参数即可原生兼容开放词汇新角色热插拔并保持严格零重复（0/160）；施加零参数语义校准（$\lambda_{\text{sem}}=25.0$）以 6.2$\times$ 领域选择性解锁未见 STEM 专家，推动 STEM 52 题准确率净增 \textbf{+3.84\%}（73.08\% $\rightarrow$ 76.92\%）。同时需要坦诚指出，零样本热插拔在提升 STEM 垂类表现的同时，对非 STEM 子集存在轻微招募稀释，导致全量 160 题准确率较原 10 角色基线微降 2 题（76.88\% $\rightarrow$ 75.62\%），说明全量部署时宜按领域路由门控启用热插拔校准。在等算力缩放中，OrthoDAG 在 MMLU-Pro 上以少 40.8\% Token 超越饱和的 SC@15 \textbf{+5.63\%}，在 AQuA-RAT 上以少 3.0\% Token 超越 SC@20 \textbf{+8.41\%}。
+表~\ref{tab:4_12} 与图~\ref{fig:4_9} 表明：ORAD 无需修改任何参数即可原生兼容开放词汇新角色热插拔并保持严格零重复（0/160）；施加零参数语义校准（$\lambda_{\text{sem}}=25.0$）以 6.2$\times$ 领域选择性解锁未见 STEM 专家，推动 STEM 52 题准确率净增 \textbf{+3.84\%}（73.08\% $\rightarrow$ 76.92\%）。同时需要坦诚指出，零样本热插拔在提升 STEM 垂类表现的同时，对非 STEM 子集存在轻微招募稀释，导致全量 160 题准确率较原 10 角色基线微降 2 题（76.88\% $\rightarrow$ 75.62\%），说明全量部署时宜按领域路由门控启用热插拔校准。在等算力缩放中，ORAD 在 MMLU-Pro 上以少 40.8\% Token 超越饱和的 SC@15 \textbf{+5.63\%}，在 AQuA-RAT 上以少 3.0\% Token 超越 SC@20 \textbf{+8.41\%}。
 
 \begin{table}[htbp]
   \centering
@@ -724,19 +724,19 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \midrule
     ARG-Designer (Native) & 3.16 & 0.9130 & 0.7539 & 1.92M & 70.62\% \\
     ARG-Designer + OrthoMask & 3.00 & 0.9192 & 0.7413 & 1.79M & 74.38\% \\
-    \textbf{OrthoDAG (Ours)} & \textbf{2.00} (-36.7\%) & \textbf{0.8880} & \textbf{0.7849} (+4.1\% / +5.9\%) & \textbf{1.23M} (-35.9\%) & \textbf{75.00\%} \\
+    \textbf{ORAD (Ours)} & \textbf{2.00} (-36.7\%) & \textbf{0.8880} & \textbf{0.7849} (+4.1\% / +5.9\%) & \textbf{1.23M} (-35.9\%) & \textbf{75.00\%} \\
     \bottomrule
   \end{tabular}}
   \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：表~\ref{tab:4_13} 为保存全部智能体逐句发言文本而在 $\tau=1.0$ 下独立重跑的实测日志，单次准确率较表~\ref{tab:4_2} 存在正常采样波动，但三组方法的相对排序与 Token 降幅与主实验高度一致。\end{minipage}
 \end{table}
 
-表~\ref{tab:4_13} 显示，相较原生 ARG-Designer 及叠加 OrthoMask 变体，OrthoDAG 将单题平均发言数 $N_{\text{call}}$ 精简 36.7\% 至 2.00 句、Token 压缩 35.9\% 至 1.23M，同时将峰值相似度压低至 0.8880，使单位调用有效语义秩 $\mathrm{EffRank}/N_{\text{call}}$ 提升至 \textbf{0.7849}（$+4.1\%$--$5.9\%$），从真实发言空间验证了“少而精”的高信息密度协作效应。
+表~\ref{tab:4_13} 显示，相较原生 ARG-Designer 及叠加 OrthoMask 变体，ORAD 将单题平均发言数 $N_{\text{call}}$ 精简 36.7\% 至 2.00 句、Token 压缩 35.9\% 至 1.23M，同时将峰值相似度压低至 0.8880，使单位调用有效语义秩 $\mathrm{EffRank}/N_{\text{call}}$ 提升至 \textbf{0.7849}（$+4.1\%$--$5.9\%$），从真实发言空间验证了“少而精”的高信息密度协作效应。
 
 \subsection{难度自适应行为、代表性拓扑案例与错误归因（RQ5）}
 
 \paragraph{（1）任务复杂度自适应规模与 5 域真实拓扑案例}
 
-图~\ref{fig:4_10} 展示了 OrthoDAG 随任务难度自适应伸缩团队规模的行为：在知识与阅读理解（HotpotQA 2.00、MMLU-Pro 2.01）上收敛为紧凑双人异构组；在中等编程集（MBPP+ 3.45）上动态分配 2--5 人；在多步代数推演（AQuA-RAT 4.04）与复杂算法合成（HumanEval+ 4.22）上自动扩编为 4 人以上正交团队，且 996 题零重复。表~\ref{tab:4_14} 与图~\ref{fig:4_11} 汇总了 5 大基准真实拓扑对照案例。
+图~\ref{fig:4_10} 展示了 ORAD 随任务难度自适应伸缩团队规模的行为：在知识与阅读理解（HotpotQA 2.00、MMLU-Pro 2.01）上收敛为紧凑双人异构组；在中等编程集（MBPP+ 3.45）上动态分配 2--5 人；在多步代数推演（AQuA-RAT 4.04）与复杂算法合成（HumanEval+ 4.22）上自动扩编为 4 人以上正交团队，且 996 题零重复。表~\ref{tab:4_14} 与图~\ref{fig:4_11} 汇总了 5 大基准真实拓扑对照案例。
 
 \begin{figure}[htbp]
   \centering
@@ -747,12 +747,12 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \begin{table}[htbp]
   \centering
-  \caption[5 大基准真实代表性拓扑对照案例]{5 大基准真实代表性拓扑对照案例（原生 ARG-Designer 失败 vs. 本文 OrthoDAG 通过）}
+  \caption[5 大基准真实代表性拓扑对照案例]{5 大基准真实代表性拓扑对照案例（原生 ARG-Designer 失败 vs. 本文 ORAD 通过）}
   \label{tab:4_14}
   \zihao{-5}\renewcommand{\arraystretch}{1.25}
   \begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
     \toprule
-    \textbf{基准} & \textbf{真实题号 / 主题} & \textbf{原生 ARG-Designer 拓扑（失败）} & \textbf{本文 OrthoDAG 拓扑（通过）} & \textbf{协作机理剖析} \\
+    \textbf{基准} & \textbf{真实题号 / 主题} & \textbf{原生 ARG-Designer 拓扑（失败）} & \textbf{本文 ORAD 拓扑（通过）} & \textbf{协作机理剖析} \\
     \midrule
     MBPP+ & \texttt{Mbpp/130} (\texttt{max\_occurrences}) & 5$\times$ Bug Fixer（4/5 重复） & Programming Expert $\rightarrow$ \{Bug Fixer, Algorithm Designer, Project Manager\} & 消除 5 倍同质克隆，4 正交角色协同通过 35$\times$ 边界测试 \\
     HumanEval+ & \texttt{HumanEval/120} (\texttt{maximum}) & Algorithm Designer $\rightarrow$ Programming Expert $\rightarrow$ Algorithm Designer（缺测试员） & Programming Expert $\rightarrow$ \{Project Manager $\rightarrow$ Algorithm Designer, Test Analyst\} & 自动引入 Test Analyst 捕获边界条件异常 \\
@@ -766,7 +766,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.78\textheight,keepaspectratio]{fig10_case_orthodag_topconf.png}
-  \caption[OrthoDAG 跨难度自适应拓扑案例对照]{OrthoDAG 跨难度自适应拓扑案例对照（HotpotQA、MBPP+、AQuA-RAT 实测全记录）}
+  \caption[ORAD 跨难度自适应拓扑案例对照]{ORAD 跨难度自适应拓扑案例对照（HotpotQA、MBPP+、AQuA-RAT 实测全记录）}
   \label{fig:4_11}
 \end{figure}
 
@@ -776,11 +776,11 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \paragraph{（3）全量 996 题四象限结果转移与难度体制分层分析}
 
-表~\ref{tab:4_15} 与图~\ref{fig:4_12} 汇报了全量 996 题上 OrthoDAG 相对同温 Vanilla（$\tau=1.0$）及原生 ARG-Designer 的四象限转移矩阵。在全量 996 题上，OrthoDAG 相对同温 Vanilla 救回 \textbf{104 题}而仅误伤 26 题（救回/误伤比 \textbf{4.00$\times$}，MMLU-Pro 达 18.00$\times$、AQuA-RAT 达 14.00$\times$），相对原生 ARG-Designer 净胜 \textbf{+52 题}（3.17$\times$）；在简单体制（$n=709$）上保真度达 \textbf{96.33\%}（原生 ARG-Designer 92.24\%），在高难体制（$n=287$）上错题救回率达 \textbf{36.24\%}（领先原生基线 $+8.01\%$）。
+表~\ref{tab:4_15} 与图~\ref{fig:4_12} 汇报了全量 996 题上 ORAD 相对同温 Vanilla（$\tau=1.0$）及原生 ARG-Designer 的四象限转移矩阵。在全量 996 题上，ORAD 相对同温 Vanilla 救回 \textbf{104 题}而仅误伤 26 题（救回/误伤比 \textbf{4.00$\times$}，MMLU-Pro 达 18.00$\times$、AQuA-RAT 达 14.00$\times$），相对原生 ARG-Designer 净胜 \textbf{+52 题}（3.17$\times$）；在简单体制（$n=709$）上保真度达 \textbf{96.33\%}（原生 ARG-Designer 92.24\%），在高难体制（$n=287$）上错题救回率达 \textbf{36.24\%}（领先原生基线 $+8.01\%$）。
 
 \begin{table}[htbp]
   \centering
-  \caption[全量 5 域 996 题四象限结果转移统计]{全量 5 域 996 题四象限结果转移统计（OrthoDAG vs. 同温 Vanilla $\tau=1.0$ / 原生 ARG-Designer）}
+  \caption[全量 5 域 996 题四象限结果转移统计]{全量 5 域 996 题四象限结果转移统计（ORAD vs. 同温 Vanilla $\tau=1.0$ / 原生 ARG-Designer）}
   \label{tab:4_15}
   \zihao{-5}\renewcommand{\arraystretch}{1.25}
   \setlength{\tabcolsep}{4pt}
@@ -809,16 +809,16 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \section{两类拓扑优化范式跨章综合对比与本章小结}
 
-为系统阐明第三章（固定规模在线剪枝 SparoDAG）与第四章（动态规模离线偏好生成 OrthoDAG）的互补机理与工程选型边界，表~\ref{tab:4_16} 给出了两类范式在同一 5 域 996 题严格基准上的全景对比。
+为系统阐明第三章（固定规模在线剪枝 ACGP）与第四章（动态规模离线偏好生成 ORAD）的互补机理与工程选型边界，表~\ref{tab:4_16} 给出了两类范式在同一 5 域 996 题严格基准上的全景对比。
 
 \begin{table}[htbp]
   \centering
-  \caption[第三章 SparoDAG 与第四章 OrthoDAG 拓扑优化范式全景对比]{第三章（SparoDAG）与第四章（OrthoDAG）两类多智能体通信拓扑优化范式全景对比}
+  \caption[第三章 ACGP 与第四章 ORAD 拓扑优化范式全景对比]{第三章（ACGP）与第四章（ORAD）两类多智能体通信拓扑优化范式全景对比}
   \label{tab:4_16}
   \zihao{-5}\renewcommand{\arraystretch}{1.25}
   \begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
     \toprule
-    \textbf{对比维度} & \textbf{第三章：SparoDAG（固定规模在线剪枝）} & \textbf{第四章：OrthoDAG（动态规模离线偏好生成）} \\
+    \textbf{对比维度} & \textbf{第三章：ACGP（固定规模在线剪枝）} & \textbf{第四章：ORAD（动态规模离线偏好生成）} \\
     \midrule
     \textbf{建模范式} & 给定 $N$ 名专家池，一次性预测整张无环软边概率矩阵 $\mathbf{P}$ & 动态自适应人数 $n \in [N_{\min}, N_{\max}]$，自回归逐步选人并连边 \\
     \textbf{核心模块体系} & TCGM + CADD (DAGMA) + CE-GRPO + AGPP & TopoCov (BiDAG-Attn + OrthoProj) + Bal-GraphDPO + LexPref-Pool + OrthoMask \\
@@ -835,4 +835,4 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
   \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：两章 AIME 25/26 实验采用不同训练源与最大输出长度协议，各自均相对同协议同源基线取得稳定提升，绝对值不宜直接跨章比较。\end{minipage}
 \end{table}
 
-\textbf{本章小结。} 本章承接第三章固定专家池的规模边界，针对动态自回归拓扑生成中的前缀拓扑与覆盖失明、节点--边二次梯度失衡与同质角色克隆坍塌三大瓶颈，提出了正交信息增益与梯度均衡偏好对齐框架 OrthoDAG。通过 TopoCov 前缀编码器、OrthoMask 硬正交无放回解码与 LexPref-Pool + Bal-GraphDPO 离线对齐，在 5 域 996 题主对比（79.09\% EM / 81.82\% F1，1.33M Token，0/996 重复）、20 组全满消融、全 5 域隐蔽对抗、双强底座与跨域零样本迁移以及 3-Seed 重训对照上全面确立优势。下一章将把第三章与第四章两类互补引擎整合落地为一体化多智能体拓扑优化与评测管理平台 TopoOpt-MAS。
+\textbf{本章小结。} 本章承接第三章固定专家池的规模边界，针对动态自回归拓扑生成中的前缀拓扑与覆盖失明、节点--边二次梯度失衡与同质角色克隆坍塌三大瓶颈，提出了正交信息增益与梯度均衡偏好对齐框架 ORAD。通过 TopoCov 前缀编码器、OrthoMask 硬正交无放回解码与 LexPref-Pool + Bal-GraphDPO 离线对齐，在 5 域 996 题主对比（79.09\% EM / 81.82\% F1，1.33M Token，0/996 重复）、20 组全满消融、全 5 域隐蔽对抗、双强底座与跨域零样本迁移以及 3-Seed 重训对照上全面确立优势。下一章将把第三章与第四章两类互补引擎整合落地为一体化多智能体拓扑优化与评测管理平台 TopoOpt-MAS。

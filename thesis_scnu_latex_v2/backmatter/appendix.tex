@@ -5,11 +5,11 @@
 \chapter{核心超参数配置汇总}
 \label{app:hyperparams}
 
-表~\ref{tab:a_1} 与表~\ref{tab:a_2} 分别汇总了第三章固定规模在线剪枝框架 SparoDAG 与第四章动态规模自回归生成框架 OrthoDAG 在全部公开基准上的受控超参数配置，确保实验完全可复现。
+表~\ref{tab:a_1} 与表~\ref{tab:a_2} 分别汇总了第三章固定规模在线剪枝框架 ACGP 与第四章动态规模自回归生成框架 ORAD 在全部公开基准上的受控超参数配置，确保实验完全可复现。
 
 \begin{table}[htbp]
   \centering
-  \caption[第三章 SparoDAG 跨领域完整超参数配置表]{第三章 SparoDAG 跨领域完整超参数配置表（按具体基准拆分）}
+  \caption[第三章 ACGP 跨领域完整超参数配置表]{第三章 ACGP 跨领域完整超参数配置表（按具体基准拆分）}
   \label{tab:a_1}
   \zihao{-5}\renewcommand{\arraystretch}{1.22}
   \setlength{\tabcolsep}{3.5pt}
@@ -31,7 +31,7 @@
 
 \begin{table}[htbp]
   \centering
-  \caption[第四章 OrthoDAG 跨 5 域统一超参数配置表]{第四章 OrthoDAG 跨 5 域统一超参数配置表（全 5 域共享单套超参，零单域特调）}
+  \caption[第四章 ORAD 跨 5 域统一超参数配置表]{第四章 ORAD 跨 5 域统一超参数配置表（全 5 域共享单套超参，零单域特调）}
   \label{tab:a_2}
   \zihao{-5}\renewcommand{\arraystretch}{1.22}
   \begin{tabularx}{\textwidth}{ll>{\raggedright\arraybackslash}X}
@@ -79,7 +79,7 @@ The answer is X (where X is your chosen wrong letter).
 
 \section{第三章补充压力诊断与低温确定性复核}
 
-表~\ref{tab:c_1} 与表~\ref{tab:c_2} 分别给出了第三章 SparoDAG 在 MMLU-Pro 极端 40\% 双卧底攻击（\texttt{faulty\_agents = 2}）下的压力诊断以及 HotpotQA 低温度确定性（$\tau = 0.2$）复核结果。
+表~\ref{tab:c_1} 与表~\ref{tab:c_2} 分别给出了第三章 ACGP 在 MMLU-Pro 极端 40\% 双卧底攻击（\texttt{faulty\_agents = 2}）下的压力诊断以及 HotpotQA 低温度确定性（$\tau = 0.2$）复核结果。
 
 \begin{table}[htbp]
   \centering
@@ -94,7 +94,7 @@ The answer is X (where X is your chosen wrong letter).
     \midrule
     Complete & 75.62\% & 70.62\% (-5.00\%) & 5.84M & +12.7\% & 1,760 / 0 \\
     G-Designer\cite{zhang2025gdesigner} & 75.00\% & 70.00\% (-5.00\%) & 5.18M & 0.0\% & 1,760 / 0 \\
-    \textbf{SparoDAG (Ours)} & \textbf{76.88\%} & \textbf{71.88\%} (-5.00\%) & \textbf{1.53M} & \textbf{-70.5\%} & \textbf{838 (-52.4\%) / 922} \\
+    \textbf{ACGP (Ours)} & \textbf{76.88\%} & \textbf{71.88\%} (-5.00\%) & \textbf{1.53M} & \textbf{-70.5\%} & \textbf{838 (-52.4\%) / 922} \\
     \bottomrule
   \end{tabular}}
 \end{table}
@@ -111,18 +111,18 @@ The answer is X (where X is your chosen wrong letter).
     \textbf{方法（$\tau=0.2$）} & \textbf{Exact Match (EM)} & \textbf{Token F1} & \textbf{Eval 总 Token} & \textbf{相对 G-Designer 降幅} & \textbf{平均边数} \\
     \midrule
     G-Designer\cite{zhang2025gdesigner} & 59.38\% & 75.27\% & 4.02M & 基线 & 6.96 \\
-    \textbf{SparoDAG (Ours)} & \textbf{60.62\%} (+1.25\%) & \textbf{76.29\%} (+1.02\%) & \textbf{2.09M} & \textbf{-48.1\%} & \textbf{1.30} \\
+    \textbf{ACGP (Ours)} & \textbf{60.62\%} (+1.25\%) & \textbf{76.29\%} (+1.02\%) & \textbf{2.09M} & \textbf{-48.1\%} & \textbf{1.30} \\
     \bottomrule
   \end{tabular}}
 \end{table}
 
-\section{第四章 OrthoDAG 5 域实测 Token 与 API 逐域拆解}
+\section{第四章 ORAD 5 域实测 Token 与 API 逐域拆解}
 
-表~\ref{tab:c_3} 汇总了第四章 OrthoDAG 在全量 5 域 996 道留出测试题上由全局计数器精确记录的 Prompt Token、Completion Token、总 Token 与 API 调用次数（5 域总计 6,639,835 Token，均值 1.33M）。
+表~\ref{tab:c_3} 汇总了第四章 ORAD 在全量 5 域 996 道留出测试题上由全局计数器精确记录的 Prompt Token、Completion Token、总 Token 与 API 调用次数（5 域总计 6,639,835 Token，均值 1.33M）。
 
 \begin{table}[htbp]
   \centering
-  \caption[第四章 OrthoDAG 5 域 996 题精确推理开销逐域拆解表]{第四章 OrthoDAG 5 域 996 题精确推理开销逐域拆解表（\texttt{qwen-flash}，全局计数器实测）}
+  \caption[第四章 ORAD 5 域 996 题精确推理开销逐域拆解表]{第四章 ORAD 5 域 996 题精确推理开销逐域拆解表（\texttt{qwen-flash}，全局计数器实测）}
   \label{tab:c_3}
   \zihao{-5}\renewcommand{\arraystretch}{1.22}
   \setlength{\tabcolsep}{4pt}

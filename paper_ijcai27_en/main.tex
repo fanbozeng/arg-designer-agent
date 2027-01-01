@@ -81,11 +81,11 @@
 \newcommand{\up}[1]{{\fontsize{5.2}{6}\selectfont\textcolor{upcol}{$\uparrow$#1}}}
 \newcommand{\dn}[1]{{\fontsize{5.2}{6}\selectfont\textcolor{dncol}{$\downarrow$#1}}}
 \newcommand{\eqd}[1]{{\fontsize{5.2}{6}\selectfont\textcolor{mutecolor}{$\cdot$#1}}}
-\newcommand{\odag}{\textsc{OrthoDAG}}
+\newcommand{\odag}{ORAD}
 
 \newtheorem{proposition}{Proposition}
 
-\title{OrthoDAG: Autoregressive Multi-Agent DAG Topology Generation via Orthogonal Information Gain and Gradient-Balanced Preference Alignment}
+\title{ORAD: Orthogonal Role Autoregressive Decoding for Multi-Agent Topology Generation with Balanced Preference Alignment}
 
 \author{
     Anonymous Submission
@@ -96,7 +96,7 @@
 \maketitle
 
 \begin{abstract}
-LLM-based multi-agent systems (MAS) improve complex reasoning and code synthesis via specialized collaboration, and conditional autoregressive graph generation enables dynamic team sizing and directed wiring. Yet existing autoregressive generators face three bottlenecks: 1D recurrent encodings discard prefix DAG structure and coverage gaps; quadratic edge terms overwhelm linear node/stop gradients on shared encoders during preference alignment; and unconstrained decoding induces homogeneous role cloning and negative transfer on stronger backbones. We propose \odag, an autoregressive DAG topology framework driven by orthogonal information gain, co-designing: (1) TopoCov, fusing frontier-aware bidirectional directed graph attention with differentiable Tikhonov--Cholesky orthogonal subspace projection and $O(1)$-parameter semantic dot-product role scoring; (2) LexPref-Pool and Bal-GraphDPO, a zero-extra-query lexicographic dual-track preference pool and gradient-balanced offline alignment method trained on CPU alone without proxy reward models; and (3) OrthoMask, a without-replacement mask derived from the zero-coverage-gain property of homogeneous clones. Across five benchmarks (996 held-out items) and 16 baselines, \odag{} wins every domain (79.09\% EM / 81.82\% F1 macro; +3.44~pp EM over matched ARG-Designer, paired Bootstrap $p<0.0001$) at the lowest MAS cost (1.33M tokens; 17.9\%--68.4\% savings) with 0/996 duplicate roles. Zero-shot evaluations further confirm gains on stronger backbones (qwen-plus: +6.45~pp; DeepSeek-V4.1-Flash: +3.26~pp, $-$32.1\% tokens) and AIME~2025/2026 (+10.00~pp).
+LLM-based multi-agent systems (MAS) improve complex reasoning and code synthesis via specialized collaboration, and conditional autoregressive graph generation enables dynamic team sizing and directed wiring. Yet existing autoregressive generators face three bottlenecks: 1D recurrent encodings discard prefix DAG structure and coverage gaps; quadratic edge terms overwhelm linear node/stop gradients on shared encoders during preference alignment; and unconstrained decoding induces homogeneous role cloning and negative transfer on stronger backbones. We propose \odag{} (Orthogonal Role Autoregressive Decoding), an autoregressive DAG topology framework driven by orthogonal information gain, co-designing: (1) TopoCov, fusing frontier-aware bidirectional directed graph attention with differentiable Tikhonov--Cholesky orthogonal subspace projection and $O(1)$-parameter semantic dot-product role scoring; (2) LexPref-Pool and Bal-GraphDPO, a zero-extra-query lexicographic dual-track preference pool and gradient-balanced offline alignment method trained on CPU alone without proxy reward models; and (3) OrthoMask, a without-replacement mask derived from the zero-coverage-gain property of homogeneous clones. Across five benchmarks (996 held-out items) and 16 baselines, \odag{} wins every domain (79.09\% EM / 81.82\% F1 macro; +3.44~pp EM over matched ARG-Designer, paired Bootstrap $p<0.0001$) at the lowest MAS cost (1.33M tokens; 17.9\%--68.4\% savings) with 0/996 duplicate roles. Zero-shot evaluations further confirm gains on stronger backbones (qwen-plus: +6.45~pp; DeepSeek-V4.1-Flash: +3.26~pp, $-$32.1\% tokens) and AIME~2025/2026 (+10.00~pp).
 \end{abstract}
 
 
