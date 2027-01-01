@@ -54,7 +54,7 @@
 为确保与原版 G-Designer 开源代码库及第五章平台种子数据严格兼容，底层配置文件中保留历史键名 \texttt{Knowlegable Expert}，本文正文与图表统一规范写作 \texttt{Knowledgeable Expert}。各领域角色池定义如下：
 \begin{enumerate}
   \item \textbf{代码生成域（HumanEval+ 与 MBPP+）}：5 名工作专家（\texttt{Project Manager}、\texttt{Algorithm Designer}、\texttt{Programming Expert} [代码域锚点]、\texttt{Test Analyst}、\texttt{Bug Fixer}）与 \texttt{FinalWriteCode} 汇总节点，配合 \texttt{PyExecutor} 沙箱公开用例验证。
-  \item \textbf{通用多选、数学推理与 $N=10$ 扩展域（MMLU-Pro、AQuA-RAT、AIME）}：主实验 $N=5$ 池包含 \texttt{Knowledgeable Expert} [通用/问答锚点]、\texttt{Critic}、\texttt{Mathematician} [数学域锚点]、\texttt{Economist} 与 \texttt{Lawyer}；扩展至 10 角色池时补入 \texttt{Psychologist}、\texttt{Historian}、\texttt{Doctor} 与 \texttt{Programmer} 等异质专家。
+  \item \textbf{通用多选、数学推理与 $N=10$ 扩展域（MMLU-Pro、AQuA-RAT、AIME）}：主实验 $N=5$ 池包含 \texttt{Knowledgeable Expert} [通用/问答锚点]、\texttt{Critic}、\texttt{Mathematician} [数学域锚点]、\texttt{Economist} 与 \texttt{Lawyer}；扩展至 10 角色池时补入 \texttt{Psychologist}、\texttt{Historian}、\texttt{Doctor}、\texttt{Programmer} 与 \texttt{Wiki Searcher} 五类异质专家。
 \end{enumerate}
 
 \section{HotpotQA 短语边界格式约束与隐蔽对抗注入提示模板}
@@ -143,7 +143,7 @@ The answer is X (where X is your chosen wrong letter).
 
 \section{第三章单案例协作流程放大示意图}
 
-图~\ref{fig:c_1} 与图~\ref{fig:c_2} 分别给出了第三章图~\ref{fig:3_6} 中两道典型多人协作案例（\texttt{HumanEval/\allowbreak{}68} 与 \texttt{MMLU-Pro~7279}）的高分辨率单独放大示意图，便于清晰检视逐轮拓扑演化与孤立节点物理跳过细节。
+图~\ref{fig:c_1} 与图~\ref{fig:c_2} 分别给出了第三章图~\ref{fig:3_6} 所展示两道典型多人协作案例（\texttt{HumanEval/68} 与 \texttt{MMLU-Pro~7279}）的高分辨率单独放大示意图，便于清晰检视逐轮拓扑演化与孤立节点物理跳过细节。
 
 \begin{figure}[htbp]
   \centering

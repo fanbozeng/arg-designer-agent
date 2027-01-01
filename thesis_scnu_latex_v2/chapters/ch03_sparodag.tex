@@ -86,7 +86,7 @@ h_{\text{DAGMA}}(\mathbf{P}) = -\log\det\!\left(N \mathbf{I} - \mathbf{P} \odot 
 对任意 $N \ge 2$ 及对角线为零（$P_{ii} = 0$）的软边概率矩阵 $\mathbf{P} \in [0, 1]^{N \times N}$，非负矩阵 $\mathbf{M} = \mathbf{P} \odot \mathbf{P}$ 的无穷范数严格满足 $\|\mathbf{M}\|_\infty = \max_i \sum_{j \neq i} P_{ij}^2 \le N - 1 < N$。由 Gershgorin 圆盘定理，其谱半径严格满足 $\rho(\mathbf{M}) \le \|\mathbf{M}\|_\infty < N$，因此矩阵 $N\mathbf{I} - \mathbf{P} \odot \mathbf{P}$ 恒处于 M-矩阵锥 $\mathbb{M}^N$ 内部，满足 $\det(N\mathbf{I} - \mathbf{P} \odot \mathbf{P}) > 0$（彻底避免 $s=1$ 时稠密初态触发对数行列式定义域崩溃）；进一步，结合 Bello 等人\cite{bello2022dagma}（Theorem 1）关于 M-矩阵对数行列式的无环等价刻画，恒有 $h_{\text{DAGMA}}(\mathbf{P}) \ge 0$，且等号成立当且仅当 $\mathbf{P}$ 的非零支撑集构成严格有向无环图。
 \end{proposition}
 
-\textbf{连续无环正则与离散拒环采样的互补作用。} 尽管离散采样阶段包含 \texttt{check\_cycle} 拒环检测以保证每轮输出无环，但 \texttt{check\_cycle} 本质上是依赖节点枚举顺序的贪心硬截断。当连续概率矩阵 $\mathbf{P}$ 上出现双向高概率冲突（如 $P_{ij} \approx P_{ji} \approx 0.7$）时，枚举靠前的边会被机械保留而靠后的边被硬屏蔽，这会同时引入节点排序偏置并阻断被屏蔽边的梯度回传。相比之下，DAGMA 在连续可微空间中依据下游任务回报自适应破除环路冲突，将高概率质量汇聚到符合任务因果方向的单向链路上。第 3.4.3 节消融实验（表~\ref{tab:3_4}）表明，保留非对称解码与硬拒环、仅移除 DAGMA（$\lambda_{\text{dagma}} = 0$），虽维持同等稀疏成本，5 域宏平均准确率仍下降 1.55 个百分点（AQuA-RAT\cite{ling2017aqua} $-2.80\%$、MMLU-Pro\cite{wang2024mmlupro} $-1.88\%$、HotpotQA\cite{yang2018hotpotqa} $-1.88\%$），印证了连续无环定向的独立贡献。
+\textbf{连续无环正则与离散拒环采样的互补作用。} 尽管离散采样阶段已经内置 \texttt{check\_cycle} 拒环检测以保证每轮输出无环，但 \texttt{check\_cycle} 本质上是依赖节点枚举顺序的贪心硬截断。当连续概率矩阵 $\mathbf{P}$ 上出现双向高概率冲突（如 $P_{ij} \approx P_{ji} \approx 0.7$）时，枚举靠前的边会被机械保留而靠后的边被硬屏蔽，这会同时引入节点排序偏置并阻断被屏蔽边的梯度回传。相比之下，DAGMA 在连续可微空间中依据下游任务回报自适应破除环路冲突，将高概率质量汇聚到符合任务因果方向的单向链路上。第 3.4.3 节消融实验（表~\ref{tab:3_4}）表明，保留非对称解码与硬拒环、仅移除 DAGMA（$\lambda_{\text{dagma}} = 0$），虽维持同等稀疏成本，5 域宏平均准确率仍下降 1.55 个百分点（AQuA-RAT\cite{ling2017aqua} $-2.80\%$、MMLU-Pro\cite{wang2024mmlupro} $-1.88\%$、HotpotQA\cite{yang2018hotpotqa} $-1.88\%$），印证了连续无环定向的独立贡献。
 
 \subsection{成本感知反事实边级策略优化模块（CE-GRPO）}
 
@@ -124,7 +124,7 @@ h_{\text{DAGMA}}(\mathbf{P}) = -\log\det\!\left(N \mathbf{I} - \mathbf{P} \odot 
 当同题组内存在有效对照（$m_{ij} = 1$）时，符号项 $s_{k,ij}$ 精准对齐动作方向（正向因果边 $\Delta_{ij}>0$ 在激活轨迹上强化、未激活轨迹上校正；冗余噪声边 $\Delta_{ij}<0$ 则双向抑制）；当所有 $K$ 条轨迹对该边采样一致（$m_{ij} = 0$）时，混合权重自动无损回退至 $1.0 \cdot \hat{A}_k^{\text{graph}}$，避免小样本组大小 $K=4$ 下的稀疏梯度衰减。
 \end{remarknote}
 
-\textbf{（3）联合优化目标与单步同策略稳定性机制。} 令 $\ell_{ij}^{(k)} = \sum_{t=1}^{T_k} \mathcal{M}_{\text{cons},t,ij}^{(k)} \log p_\theta(A_{t,ij}^{(k)} \mid Q)$ 表示边 $(i, j)$ 在第 $k$ 条轨迹上的跨轮累加对数似然（$p_\theta(a \mid Q) = P_{ij}^a(1-P_{ij})^{1-a}$），$\bar{\mathcal{M}}_{\text{cons},ij}^{(k)} = \mathbb{I}[\sum_{t=1}^{T_k}\mathcal{M}_{\text{cons},t,ij}^{(k)} > 0]$，联合策略梯度与 DAGMA 无环惩罚目标定义为：
+\textbf{（3）联合优化目标与单步同策略稳定性机制。} 记边 $(i, j)$ 在第 $k$ 条轨迹上的跨轮累加对数似然为 $\ell_{ij}^{(k)} = \sum_{t=1}^{T_k} \mathcal{M}_{\text{cons},t,ij}^{(k)} \log p_\theta(A_{t,ij}^{(k)} \mid Q)$（其中 $p_\theta(a \mid Q) = P_{ij}^a(1-P_{ij})^{1-a}$），并令 $\bar{\mathcal{M}}_{\text{cons},ij}^{(k)} = \mathbb{I}[\sum_{t=1}^{T_k}\mathcal{M}_{\text{cons},t,ij}^{(k)} > 0]$，则联合策略梯度与 DAGMA 无环惩罚目标定义为：
 
 \begin{equation}
 \label{eq:3_9}
@@ -199,7 +199,7 @@ def sparodag_step(H0, e_Q, adj_prior, anchor_mask,
 
 \begin{itemize}
   \item \textbf{RQ1（主性能与帕累托效率）}：在 5 大异构基准 996 道严格留出测试题上，SparoDAG 能否超越固定拓扑、动态路由及主流可学习图生成基线，同时取得多智能体最低的实测推理开销？
-  \item \textbf{RQ2（模块独立归因与机理验证）}：TCGM、CADD（非对称双投影与 DAGMA）、CE-GRPO（含相对纯整图 Graph-GRPO 的边级反事实归因）与 AGPP 是否各自具有不可替代的独立贡献？训练动态与真实剪枝拓扑是否印证理论设计？
+  \item \textbf{RQ2（模块独立归因与机理验证）}：TCGM、CADD（非对称双投影与 DAGMA）、CE-GRPO 与 AGPP 是否各自具有不可替代的独立贡献，并稳定优于同等稀疏度的零训练随机稀疏对照？训练动态与真实剪枝拓扑是否印证理论设计？
   \item \textbf{RQ3（跨随机种子显著性与超参灵敏度）}：在多随机种子从头重训、全量配对 Bootstrap 检验以及三项核心超参数扰动下，精度与效率优势是否保持统计显著且稳健？
   \item \textbf{RQ4（隐蔽对抗隔离与大规模扩展）}：在测试期盲测隐蔽攻击下，稀疏物理剪枝能否降低精度退化并结构性拦截污染源？当团队规模扩展至 $N=10$ 乃至 $N=100$ 时，精度与开销如何演化？
   \item \textbf{RQ5（强推理底座跨模型迁移、竞赛数学零样本泛化与机理实证）}：当底座升级为更强模型或零样本迁移至未见竞赛数学基准时，以及在等算力缩放与四象限结果转移剖析下，稀疏无环协作能否维持帕累托优势？
@@ -379,7 +379,7 @@ def sparodag_step(H0, e_Q, adj_prior, anchor_mask,
   \label{fig:3_5}
 \end{figure}
 
-\textbf{训练动态与低密度概率收敛机理（图~\ref{fig:3_4}、图~\ref{fig:3_5}）。} 在全部领域（含 $N=10$ 扩展图）上，仅经 10 个 Batch（40 题）在线更新，DAGMA 无环惩罚项即在第 7--8 步附近收敛至零，平均通信边数同步单调压降至 0.85--1.30 条（$N=10$ 压降至 3.96 条）。在部分高度可稀疏化的基准（HumanEval+、MBPP+、MMLU-Pro）上，训练终态的边概率矩阵会整体收敛至接近 $-3.0$ 截断下限（$\sigma(-3) \approx 0.0474$）的低密度区。对照表~\ref{tab:3_4} 的消融结果可见，TCGM 与 DAGMA 的作用除了在推理期产出单向概率分布外，更关键的是在 10 步极少样本训练期内提供稳定梯度定向，引导策略平稳落入这一高信噪比稀疏均衡区，避免陷入稠密局部极小值。
+\textbf{训练动态与低密度概率收敛机理（图~\ref{fig:3_4}、图~\ref{fig:3_5}）。} 在全部领域（含 $N=10$ 扩展图）上，仅经 10 个 Batch（40 题）在线更新，DAGMA 无环惩罚项即在第 7--8 步附近收敛至零，平均通信边数同步单调压降至 0.85--1.30 条（$N=10$ 压降至 3.96 条）。在 40 题少样本设定下，5 个主测基准的训练终态边概率矩阵均收敛至接近 $-3.0$ 截断下限（$\sigma(-3) \approx 0.0474$）的极低密度区。对照表~\ref{tab:3_4} 的消融结果可见，TCGM 与 DAGMA 的作用除了在推理期产出单向概率分布外，更关键的是在 10 步极少样本训练期内提供稳定梯度定向，引导策略平稳落入这一高信噪比稀疏均衡区，避免陷入稠密局部极小值。
 
 \textbf{全 5 域真实拓扑剪枝案例与逐轮协作剖析（表~\ref{tab:3_5} 与图~\ref{fig:3_6}）。} 为直观检验稀疏拓扑在单题上的实际调度行为，表~\ref{tab:3_5} 汇总了从全部 5 个基准原始测试日志中提取的 7 个代表性对照案例，图~\ref{fig:3_6} 展示了两道多人协作样本的逐轮对话剖析（单独放大版见附录~\ref{app:extra_exp}）。
 
@@ -398,7 +398,7 @@ def sparodag_step(H0, e_Q, adj_prior, anchor_mask,
     HumanEval+ & \texttt{HumanEval/68} (\texttt{pluck}) & [1, 0, 3] & \textbf{7 次} & \textbf{通过} / \textbf{9 次} (-43.8\%) & [9, 8, 6] & 失败 / 16 次 \\
     MBPP+ & \texttt{Mbpp/103} (\texttt{eulerian\_num}) & [0, 0, 2] & \textbf{9 次} & \textbf{通过} / \textbf{7 次} (-56.3\%) & [7, 6, 7] & 失败 / 16 次 \\
     MMLU-Pro & \texttt{mmlu\_pro\_4090} (Chemistry) & [0, 2] & \textbf{5 次} & \textbf{通过} / \textbf{5 次} (-50.0\%) & [4, 3] & 通过 / 10 次 \\
-    MMLU-Pro & \texttt{mmlu\_pro\_7279} (Economics) & [1, 2] & \textbf{3 次} & \textbf{通过} / \textbf{7 次} (-30.0\%) & 稠密全员 & 失败 (选 A) / 10 次 \\
+    MMLU-Pro & \texttt{mmlu\_pro\_7279} (Economics) & [1, 2] & \textbf{3 次} & \textbf{通过} / \textbf{7 次} (-30.0\%) & [8, 6] & 失败 (选 A) / 10 次 \\
     AQuA-RAT & \texttt{aqua\_201} (代数应用题) & [2, 1] & \textbf{3 次} & \textbf{通过} / \textbf{7 次} (-30.0\%) & [7, 6] & 通过 / 10 次 \\
     HotpotQA & \texttt{5a733293...} (Pirate's Cove vs Catan) & [2, 1] & \textbf{5 次} & \textbf{通过} / \textbf{5 次} (-50.0\%) & [6, 8] & 失败 (Catan) / 10 次 \\
     \bottomrule

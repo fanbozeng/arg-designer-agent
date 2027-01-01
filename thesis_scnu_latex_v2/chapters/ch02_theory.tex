@@ -173,15 +173,15 @@ G = (\mathcal{V}, \mathcal{E}, \phi), \qquad \mathcal{V} = \{v_1, \dots, v_n\}, 
   \centering
   \caption[全书主要符号与缩略语对照表]{全书主要符号与缩略语对照表}
   \label{tab:2_1}
-  \zihao{-5}\renewcommand{\arraystretch}{1.18}
-  \setlength{\tabcolsep}{4pt}
+  \zihao{-5}\renewcommand{\arraystretch}{1.06}
+  \setlength{\tabcolsep}{3.5pt}
   \begin{tabularx}{\textwidth}{cl>{\raggedright\arraybackslash}X}
     \toprule
     \textbf{符号/记号} & \textbf{适用章节} & \textbf{统一数学含义与维度说明} \\
     \midrule
     $Q, \mathbf{e}_Q, \mathbf{t}_Q$ & 全书 & 任务查询文本 $Q$、冻结句向量嵌入 $\mathbf{e}_Q \in \mathbb{R}^d$ 及第四章线性映射后的任务表征 $\mathbf{t}_Q \in \mathbb{R}^d$ \\
     $v_i, v_{\text{dec}}, \mathcal{V}_{\text{anchor}}$ & 第 2--5 章 & 单智能体四元组 $v_i=\{\mathrm{Base}_i, \mathrm{Role}_i, \mathrm{State}_i, \mathrm{Plugins}_i\}$、决策聚合节点 $v_{\text{dec}}$ 及领域锚点集合 $\mathcal{V}_{\text{anchor}}$ \\
-    $\mathcal{M}_{\mathrm{spa}}^{(t)}, \mathcal{M}_{\mathrm{tmp}}^{(t-1)}$ & 第 2--5 章 & 第 $t$ 轮节点接收的空间前驱输出集合 $\mathcal{M}_{\mathrm{spa}}^{(t)}(v_i)$ 与上一轮自身时序记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$（对应空间边 $\mathcal{E}_{s,t}$、时序边 $\mathcal{E}_t$） \\
+    $\mathcal{M}_{\mathrm{spa}}^{(t)}, \mathcal{M}_{\mathrm{tmp}}^{(t-1)}$ & 第 2--5 章 & 第 $t$ 轮空间前驱输出集合 $\mathcal{M}_{\mathrm{spa}}^{(t)}(v_i)$ 与上轮自身时序记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$（对应空间边 $\mathcal{E}_{s,t}$、时序边 $\mathcal{E}_t$） \\
     $\mathcal{R}, |\mathcal{R}|, \mathbf{e}_r$ & 全书 & 候选专家角色池 $\mathcal{R}$、角色池规模 $|\mathcal{R}|$ 及角色 $r$ 的单位归一化语义嵌入 $\mathbf{e}_r \in \mathbb{R}^d$ \\
     $N, n, N_{\text{call}}$ & 全书 & 固定候选专家池人数 $N$（第三章）、动态生成图活跃节点数 $n$（第四章）、单题实际发言调用次数 $N_{\text{call}}$ \\
     $T, t, \tau$ & 全书 & 多智能体总交互轮数 $T$、轮次下标 $t \in \{1,\dots,T\}$ 及大语言模型解码采样温度 $\tau$ \\
@@ -192,12 +192,12 @@ G = (\mathcal{V}, \mathcal{E}, \phi), \qquad \mathcal{V} = \{v_1, \dots, v_n\}, 
     $\boldsymbol{\gamma}_{\text{FiLM}}, \boldsymbol{\beta}_{\text{FiLM}}$ & 第 2--3 章 & FiLM 特征线性调制逐通道缩放向量 $\boldsymbol{\gamma}_{\text{FiLM}}(\mathbf{e}_Q)$ 与偏移向量 $\boldsymbol{\beta}_{\text{FiLM}}(\mathbf{e}_Q)$ \\
     $K, K_{\text{SC}}, K_{\mathrm{aug}}$ & 第 3--4 章 & CE-GRPO 同题组采样大小 $K=4$、Self-Consistency 采样次数 $K_{\text{SC}}$ 与等价拓扑序置换数 $K_{\mathrm{aug}}$ \\
     $\hat{A}_k^{\text{graph}}, \hat{A}_{k,ij}^{\text{edge}}, \bar{\mathbf{A}}^{(k)}$ & 第三章 & 第 $k$ 条轨迹整图相对优势 $\hat{A}_k^{\text{graph}}$、边级混合优势 $\hat{A}_{k,ij}^{\text{edge}}$ 与主导激活矩阵 $\bar{\mathbf{A}}^{(k)} \in \{0,1\}^{N\times N}$ \\
-    $\alpha_{ij}, \alpha_{\text{cf}}, \alpha_{\text{node}}, \alpha_{\mathrm{mle}}$ & 第 2--4 章 & GATv2 注意力权 $\alpha_{ij}$；第三章反事实混合系数 $\alpha_{\text{cf}}=0.5$；第四章节点--边配比 $\alpha_{\text{node}}=0.5$ 与 MLE 锚定 $\alpha_{\mathrm{mle}}=0.10$ \\
+    $\alpha_{ij}, \alpha_{\text{cf}}, \alpha_{\text{node}}, \alpha_{\mathrm{mle}}$ & 第 2--4 章 & GATv2 注意力权 $\alpha_{ij}$；第 3 章反事实系数 $\alpha_{\text{cf}}=0.5$；第 4 章节点--边配比 $\alpha_{\text{node}}=0.5$ 与 MLE 锚定 $\alpha_{\mathrm{mle}}=0.10$ \\
     $\boldsymbol{\Pi}_{<i}, \gamma_{\mathrm{cov}}^{(i)}, \eta$ & 第 2、4 章 & Tikhonov--Cholesky 正交投影算子 $\boldsymbol{\Pi}_{<i}$、第 $i$ 步能力覆盖率 $\gamma_{\mathrm{cov}}^{(i)} \in [0,1]$ 与岭正则阻尼 $\eta=10^{-3}$ \\
     $\beta_{\text{DPO}}, \lambda_{\mathrm{pop}}, \epsilon_{\text{smooth}}$ & 第 2、4 章 & DPO 隐式奖励缩放系数 $\beta_{\text{DPO}}=0.15$、DPOP 防偏移权重 $\lambda_{\mathrm{pop}}=0.05$ 与 cDPO 标签平滑 $\epsilon_{\text{smooth}}=0.05$ \\
     $\lambda_c, \lambda_{\text{dagma}}, \lambda_{\text{sem}}$ & 第 3--4 章 & 联合成本权重 $\lambda_c$、DAGMA 无环正则权重 $\lambda_{\text{dagma}}$ 与开放词汇热插拔语义校准系数 $\lambda_{\text{sem}}=25.0$ \\
-    $\varepsilon_{\text{num}}, \eta_{\text{lr}}, \mathcal{H}(\tilde{\lambda})$ & 全书 & 数值稳定极小量 $\varepsilon_{\text{num}}$（第三章 $10^{-6}$、第四章 $10^{-8}$）、优化器学习率 $\eta_{\text{lr}}$ 与归一化谱特征值香农熵 $\mathcal{H}(\tilde{\lambda})$ \\
-    $\mathrm{EffRank}, f$ & 第 2--5 章 & 发言语义 Gram 矩阵有效谱秩 $\mathrm{EffRank}=\exp(\mathcal{H}(\tilde{\lambda}))$ 与隐蔽对抗故障节点数 $f$（拜占庭容错下界 $N \ge 2f+1$） \\
+    $\varepsilon_{\text{num}}, \eta_{\text{lr}}, \mathcal{H}(\tilde{\lambda})$ & 全书 & 数值稳定极小量 $\varepsilon_{\text{num}}$（第 3 章 $10^{-6}$、第 4 章 $10^{-8}$）、学习率 $\eta_{\text{lr}}$ 与归一化谱特征值香农熵 $\mathcal{H}(\tilde{\lambda})$ \\
+    $\mathrm{EffRank}, f$ & 第 2--5 章 & 发言语义 Gram 矩阵有效谱秩 $\mathrm{EffRank}=\exp(\mathcal{H}(\tilde{\lambda}))$ 与隐蔽故障节点数 $f$（拜占庭下界 $N \ge 2f+1$） \\
     $\mathbf{W}_Q^{\text{fwd}}, \mathbf{W}_K^{\text{fwd}}, \mathbf{W}_V^{\text{fwd}}$ & 第四章 & 前缀有向图前向注意力线性投影矩阵（反向邻域对应上标 $\text{rev}$）；$\odot$ 表示 Hadamard 逐元素乘积 \\
     \bottomrule
   \end{tabularx}
@@ -228,7 +228,7 @@ e_{ij} = \mathbf{a}^\top \mathrm{LeakyReLU}\!\left(\mathbf{W}_s \mathbf{h}_i + \
 
 与无向图不同，有向无环图中的边承载着明确的因果先序与信息流向。对于任意节点 $v \in \mathcal{V}$，其邻域可直接划分为\textbf{入边邻域} $\mathcal{N}^-(v) = \{u \mid (u, v) \in \mathcal{E}\}$（提供上游前提信息）与\textbf{出边邻域} $\mathcal{N}^+(v) = \{w \mid (v, w) \in \mathcal{E}\}$（反映下游消费与依赖关系）。若仅沿单一方向或压平为一维序列编码有向图，将丢失节点在图中的入出度分布、拓扑深度以及末端“汇节点”（出度为零的节点）结构特征。沿入边与出边分别执行缩放点积注意力消息传递，是表征有向无环图拓扑上下文的通用图学习范式。
 
-另一方面，在多向量集合冗余度量与增量信息覆盖分析中，经典线性代数中的\textbf{正交子空间投影（Orthogonal Subspace Projection）}提供了严格的几何度量工具。设已有向量集合按行排列为矩阵 $\mathbf{X} \in \mathbb{R}^{m \times d_s}$，其张成的线性子空间为 $\mathcal{S} = \mathrm{span}(\mathbf{X})$。当向 $\mathcal{S}$ 中存在近共线或重复向量时，普通 Gram 矩阵 $\mathbf{X}\mathbf{X}^\top$ 趋于奇异，直接求逆将导致梯度爆炸与数值不稳定。引入 Tikhonov 岭正则阻尼项 $\eta > 0$ 后，正则 Gram 矩阵 $\mathbf{G}_\eta = \mathbf{X}\mathbf{X}^\top + \eta \mathbf{I}_m$ 恒为严格对称正定矩阵，从而可定义平滑可微的正交投影算子：
+另一方面，在多向量集合冗余度量与增量信息覆盖分析中，经典线性代数中的\textbf{正交子空间投影（Orthogonal Subspace Projection）}提供了严格的几何度量工具。设已有向量集合按行排列为矩阵 $\mathbf{X} \in \mathbb{R}^{m \times d_s}$，其张成的线性子空间为 $\mathcal{S} = \mathrm{span}(\mathbf{X})$。当矩阵 $\mathbf{X}$ 中存在近共线或重复行向量时，普通 Gram 矩阵 $\mathbf{X}\mathbf{X}^\top$ 趋于奇异，直接求逆将导致梯度爆炸与数值不稳定。引入 Tikhonov 岭正则阻尼项 $\eta > 0$ 后，正则 Gram 矩阵 $\mathbf{G}_\eta = \mathbf{X}\mathbf{X}^\top + \eta \mathbf{I}_m$ 恒为严格对称正定矩阵，从而可定义平滑可微的正交投影算子：
 
 \begin{equation}
 \label{eq:2_4}
@@ -278,7 +278,7 @@ GRPO 无需维护独立 Critic 网络即可显著降低同题难度差异引入�
 
 \subsection{直接偏好优化（DPO）与正样本防偏移保护（DPOP / cDPO）}
 
-当离线阶段已围绕同一查询 $Q$ 收集到执行表现分化的优劣拓扑偏好对 $(G^+, G^-)$ 时，直接偏好优化（Direct Preference Optimization, DPO）\cite{rafailov2023dpo}利用 Bradley--Terry 偏好模型与最优策略闭式解之间的等价映射，绕过显式代理奖励模型训练，直接基于当前策略 $\pi_\theta$ 与冻结参考策略 $\pi_{\mathrm{ref}}$ 的对数似然比最小化二元交叉熵：
+在离线阶段，当围绕同一查询 $Q$ 收集到执行表现分化的优劣拓扑偏好对 $(G^+, G^-)$ 后，直接偏好优化（Direct Preference Optimization, DPO）\cite{rafailov2023dpo}利用 Bradley--Terry 偏好模型与最优策略闭式解之间的等价映射，绕过显式代理奖励模型训练，直接基于当前策略 $\pi_\theta$ 与冻结参考策略 $\pi_{\mathrm{ref}}$ 的对数似然比最小化二元交叉熵：
 
 \begin{equation}
 \label{eq:2_9}
@@ -309,7 +309,7 @@ FastAPI 是基于 Python 类型注解、Starlette 异步网关接口（ASGI）�
 
 在数据存储层，平台选用零配置嵌入式关系数据库 \textbf{SQLite} 存储模型配置、专家角色池、训练作业、权重版本、推理快照与成本审计六类业务实体，在保证 ACID 事务一致性与单文件便携部署的同时，通过结构化 JSON 字段灵活承载变长 DAG 拓扑与逐轮专家发言轨迹。
 
-在代码生成评测安全层，直接调用宿主解释器的 \texttt{exec()} 或 \texttt{eval()} 运行大语言模型生成的不可信 Python 代码存在极高安全与可用性风险——一旦生成代码包含无限循环（如 \texttt{while True: pass}）、递归栈溢出或非法环境变量探测，将直接导致整个 Web 后端事件循环阻塞或崩溃。为此，平台采用\textbf{操作系统级隔离子进程沙箱}技术：将待测代码与自动提取的文档测试（\texttt{>>>}）及断言（\texttt{assert}）写入隔离临时脚本，调用 \texttt{subprocess.run([sys.executable, "-I", tmp\_path], timeout=timeout\_sec)} 在 Python 隔离模式（\texttt{-I} 标志自动禁止加载当前工作目录模块、用户站点包及 \texttt{PYTHONPATH} 环境变量注入）的独立子进程中执行；一旦触发 \texttt{subprocess.TimeoutExpired} 异常立即由内核级信号强杀子进程，并在 \texttt{finally} 清理块中销毁临时文件，确保主 Web 服务零阻塞与执行环境无污染。
+在代码生成评测安全层，直接调用宿主解释器的 \texttt{exec()} 或 \texttt{eval()} 运行大语言模型生成的不可信 Python 代码存在极高安全与可用性风险——一旦生成代码包含无限循环（如 \texttt{while True: pass}）、递归栈溢出或非法环境变量探测，将直接导致整个 Web 后端事件循环阻塞或崩溃。为此，平台采用\textbf{操作系统级隔离子进程沙箱}技术：将待测代码与自动提取的文档测试（\texttt{>>>}）及断言（\texttt{assert}）写入隔离临时脚本，调用 \texttt{subprocess.run([sys.\allowbreak{}executable, "-I", tmp\_\allowbreak{}path], timeout=timeout\_\allowbreak{}sec)} 在 Python 隔离模式（\texttt{-I} 标志自动禁止加载当前工作目录模块、用户站点包及 \texttt{PYTHONPATH} 环境变量注入）的独立子进程中执行；一旦触发 \texttt{subprocess.\allowbreak{}TimeoutExpired} 异常立即由内核级信号强杀子进程，并在 \texttt{finally} 清理块中销毁临时文件，确保主 Web 服务零阻塞与执行环境无污染。
 
 \section{底座大语言模型与语义嵌入模型选型依据}
 \label{sec:2_6_model_selection}
@@ -318,7 +318,7 @@ FastAPI 是基于 Python 类型注解、Starlette 异步网关接口（ASGI）�
 
 为在有限实验预算下系统完成覆盖 5 大公开基准（996 道严格留出测试题）、十余组跨代基线、全量消融、多种子复现、隐蔽对抗攻防以及跨模型/跨竞赛迁移的受控验证，本文采用“轻量主测底座 + 双异构强推理迁移底座”的分层选型策略（见表~\ref{tab:2_2}）。全部实验均通过标准化 OpenAI 兼容接口调用，显式关闭思考链隐藏输出（\texttt{enable\_thinking = false}，\texttt{ReasoningTokens = 0}），确保所有方法在同一上下文窗口与解码采样口径下公平对比。
 
-需要特别说明跨章竞赛数学迁移（AIME 2025/2026）的受控协议差异：第三章 SparoDAG 旨在检验固定规模剪枝在同系列高难竞赛题上的跨年泛化，采用 AIME 2024（30 题）训练并将输出长度上限设为 \texttt{max\_tokens = 10000}；第四章 OrthoDAG 则面向更严苛的跨领域零样本迁移设定，直接冻结在代数选择题 AQuA-RAT 上训练的权重并沿用 \texttt{max\_tokens = 4096} 上限执行 AIME 2025/2026 零样本推理。两者评测协议独立，各自均应与同协议下的同源基线横向比较（第四章第 4.4.4 节与表~\ref{tab:4_16} 将进一步详述）。
+需要特别说明跨章竞赛数学迁移（AIME 2025/2026）的受控协议差异：第三章 SparoDAG 旨在检验固定规模剪枝在同系列高难竞赛题上的跨年泛化，采用 AIME 2024（30 题）训练并将输出长度上限设为 \texttt{max\_tokens = 10000}；第四章 OrthoDAG 则面向更严苛的跨领域零样本迁移设定，直接冻结在代数选择题 AQuA-RAT 上训练的权重并沿用 \texttt{max\_tokens = 4096} 上限执行 AIME 2025/2026 零样本推理。两者评测协议独立，各自均应与同协议下的同源基线横向比较（第四章第 4.4.4 节表~\ref{tab:4_7} 与第 4.5 节表~\ref{tab:4_16} 将进一步详述）。
 
 \begin{table}[htbp]
   \centering
@@ -334,12 +334,12 @@ FastAPI 是基于 Python 类型注解、Starlette 异步网关接口（ASGI）�
     DeepSeek-V4.1-Flash & 强推理迁移底座 B & 跨家族异构强代码与逻辑模型 & 与主测一致（\texttt{max\_\allowbreak{}tokens=1000}），冻结拓扑生成器零重训 & 第三章、第四章 MBPP+ (338) 跨强底座验证 \\
     \bottomrule
   \end{tabularx}
-  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：主力与跨模型验证均调用统一商业 API 快照标识（\texttt{qwen-flash}、\texttt{qwen-plus} 与 \texttt{deepseek-v4.1-flash-1017}，实验窗口为 2026 年 11--12 月，全程显式关闭深度思考模式并冻结模型权重）。\end{minipage}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：主力与跨模型验证均调用统一商业 API 快照标识（\texttt{qwen-flash}、\texttt{qwen-plus} 与 \texttt{deepseek-\allowbreak{}v4.1-\allowbreak{}flash-\allowbreak{}1017}，实验窗口为 2026 年 11--12 月，全程显式关闭深度思考模式并冻结模型权重）。\end{minipage}
 \end{table}
 
 \subsection{语义嵌入模型选型分析}
 
-拓扑生成器需对每道输入查询与专家角色职责文本进行实时语义编码。若依赖远程云端嵌入 API，不仅引入百毫秒级网络抖动与额外计费，也不利于端侧与离线复现。因此，本文全书统一选用本地轻量级句向量编码器 \texttt{sentence-transformers/all-MiniLM-L6-v2}\cite{reimers2019sbert}（见表~\ref{tab:2_3}），在纯 CPU 环境下即可实现 384 维毫秒级语义向量化与零外部 API 开销，并同步作为第五章 TopoOpt-MAS 平台角色池热扩展的统一向量维度标准。
+拓扑生成器需对每道输入查询与专家角色职责文本进行实时语义编码。若依赖远程云端嵌入 API，不仅引入百毫秒级网络抖动与额外计费，也不利于端侧与离线复现。因此，本文全书统一选用本地轻量级句向量编码器 \texttt{sentence-\allowbreak{}transformers/\allowbreak{}all-\allowbreak{}MiniLM-\allowbreak{}L6-\allowbreak{}v2}\cite{reimers2019sbert}（见表~\ref{tab:2_3}），在纯 CPU 环境下即可实现 384 维毫秒级语义向量化与零外部 API 开销，并同步作为第五章 TopoOpt-MAS 平台角色池热扩展的统一向量维度标准。
 
 \begin{table}[htbp]
   \centering
@@ -362,4 +362,4 @@ FastAPI 是基于 Python 类型注解、Starlette 异步网关接口（ASGI）�
 
 \section{本章小结}
 
-本章首先从大语言模型自主智能体四元组架构出发，阐明了单智能体推理闭环、多智能体 DAG 时空上下文装配与通信代价模型，以及回音室效应、有效谱秩冗余度量、隐蔽提示词注入与拜占庭 $N \ge 2f+1$ 容错下界等协同失效机理（第~\ref{sec:2_1_agent}~节）。随后，形式化定义了多智能体时空通信图并建立《全书主要符号与缩略语对照表》（表~\ref{tab:2_1}），消除后续各章的记号重载冲突（第~\ref{sec:2_2_commgraph}~节）。在此基础上，本章系统梳理了图神经网络与动态调制（GCN、GATv2、FiLM）、有向图消息传递与 Tikhonov--Cholesky 正则正交投影、连续可微无环约束（NOTEARS、DAGMA）以及强化学习与离线偏好对齐（REINFORCE、GRPO、DPO、DPOP/cDPO）等公共数学工具（第~\ref{sec:2_3_gnn}--\ref{sec:2_4_rl_dpo}~节）。最后，结合工程落地需求，阐明了 FastAPI/RBAC、React Flow 与隔离子进程代码安全沙箱等关键软件技术，并明确了全书大语言模型分层选型与受控推理协议（第~\ref{sec:2_5_platform_tech}--\ref{sec:2_6_model_selection}~节），为第三、四章的方法设计与第五章的平台实现做好理论与技术铺垫。
+本章首先从大语言模型自主智能体四元组架构出发，阐明了单智能体推理闭环、多智能体 DAG 时空上下文装配与通信代价模型，以及回音室效应、有效谱秩冗余度量、隐蔽提示词注入与拜占庭 $N \ge 2f+1$ 容错下界等协同失效机理（第~\ref{sec:2_1_agent}~节）。随后，形式化定义了多智能体时空通信图并建立《全书主要符号与缩略语对照表》（表~\ref{tab:2_1}），消除后续各章的记号重载冲突（第~\ref{sec:2_2_commgraph}~节）。在此基础上，本章系统梳理了图神经网络与动态调制（GCN、GATv2、FiLM）、有向图消息传递与 Tikhonov--Cholesky 正则正交投影、连续可微无环约束（NOTEARS、DAGMA）以及强化学习与离线偏好对齐（REINFORCE、GRPO、DPO、DPOP/cDPO）等公共数学工具（第~\ref{sec:2_3_gnn}--\ref{sec:2_4_rl_dpo}~节）。最后，结合工程落地需求，阐明了 FastAPI/RBAC、React Flow 与隔离子进程代码安全沙箱等关键软件技术，并明确了全书大语言模型分层选型与受控推理协议（第~\ref{sec:2_5_platform_tech}--\ref{sec:2_6_model_selection}~节），为第三、四章的方法设计与第五章的平台实现提供了统一的理论工具与工程基础。

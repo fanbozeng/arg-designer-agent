@@ -26,7 +26,7 @@
 
 \subsection{动态多智能体有向无环通信图与多轮协同执行}
 
-沿用表~\ref{tab:2_1} 的全书统一符号规范，给定任务查询 $Q$ 以及领域专家角色池 $\mathcal{R} = \{r_1, \dots, r_{|\mathcal{R}|}\}$，每个角色 $r \in \mathcal{R}$ 经本地冻结轻量句向量编码器（\texttt{all-MiniLM-L6-v2}\cite{reimers2019sbert}）映射为单位归一化语义嵌入 $\mathbf{e}_r \in \mathbb{R}^d$（$d = 384$）。一个动态生成的多智能体通信拓扑形式化为带角色标注的有向无环图：
+沿用表~\ref{tab:2_1} 的全书统一符号规范，给定任务查询 $Q$ 以及领域专家角色池 $\mathcal{R} = \{r_1, \dots, r_{|\mathcal{R}|}\}$，每个角色 $r \in \mathcal{R}$ 经本地冻结的轻量句向量编码器（\texttt{all-MiniLM-L6-v2}\cite{reimers2019sbert}）映射为单位归一化语义嵌入 $\mathbf{e}_r \in \mathbb{R}^d$（$d = 384$）。一个动态生成的多智能体通信拓扑形式化为带角色标注的有向无环图：
 
 \begin{equation}
 \label{eq:4_1}
@@ -446,7 +446,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 表~\ref{tab:4_4} 与图~\ref{fig:4_4} 揭示了各核心模块的独立贡献与协同机理：
 \begin{enumerate}
   \item \textbf{结构与正交覆盖前缀感知（\texttt{w/o TopoCov}）}：退化为 1D GRU 后全部 5 域一致下滑，宏平均降低 \textbf{-2.55\% EM / -2.16\% F1}（HotpotQA EM $-3.76\%$、MMLU-Pro $-3.76\%$、AQuA $-3.27\%$），表明显式感知前沿拓扑与未覆盖语义残差直接决定选人精度与停机时机。
-  \item \textbf{算法对齐与对比信号的双边耦合（\texttt{w/o Bal-GraphDPO} vs. \texttt{w/o LexPref-Pool}）}：保留 LexPref-Pool 但关闭 Stage 2 Bal-GraphDPO 退回单向 SFT 后，5 域全线下降 \textbf{-2.44\% EM / -2.30\% F1}（HumanEval+ $-4.84\%$）；反之保留 Bal-GraphDPO 但将偏好池退回 3 模板后大幅下跌 \textbf{-4.17\% EM / -3.96\% F1}（MBPP+ $-8.28\%$），说明离线偏好优化与高信噪比对比偏好池互为必要条件。
+  \item \textbf{算法对齐与偏好池的双边耦合（\texttt{w/o Bal-GraphDPO} vs. \texttt{w/o LexPref-Pool}）}：保留 LexPref-Pool 但关闭 Stage 2 Bal-GraphDPO 退回单向 SFT 后，5 域全线下降 \textbf{-2.44\% EM / -2.30\% F1}（HumanEval+ $-4.84\%$）；反之保留 Bal-GraphDPO 但将偏好池退回 3 模板后大幅下跌 \textbf{-4.17\% EM / -3.96\% F1}（MBPP+ $-8.28\%$），说明离线偏好优化与高信噪比对比偏好池互为必要条件。
   \item \textbf{正交无放回解码的必要性（\texttt{w/o OrthoMask}）}：关闭 OrthoMask 后 4 个基准明显退化（MMLU-Pro $-4.38\%$、HotpotQA EM $-3.13\%$、AQuA $-2.81\%$ 且开销增加 $+30.5\%$、MBPP+ $-1.48\%$），宏平均下降 \textbf{-1.71\% EM / -1.26\% F1}，5 域平均 Token 上涨 \textbf{+13.5\%}（1.33M $\rightarrow$ 1.51M），且 79.5\% 的题目重新出现同质克隆。
 \end{enumerate}
 
@@ -651,7 +651,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     轮数对比 (HE+ / MBPP+) & $T=2$ vs. $T=3$ & 91.13\% / 92.74\% (91.42\% / 92.90\%) & \textbf{87.10\%} / 84.68\% (\textbf{76.92\%} / 76.33\%) & 4.22 / 4.27 (3.45 / 3.43) & \textbf{0.60M} / 0.84M (\textbf{0.67M} / 0.79M) & 0 / 0 \\
     \bottomrule
   \end{tabular}}
-  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：本表 3-Seed 标准差采用总体标准差（$ddof=0$，与训练统计脚本一致）；若换算为与第三章表~\ref{tab:3_6} HumanEval+ 相同的样本标准差（$ddof=1$），OrthoDAG 与原生 ARG-Designer 的 Strict Plus 分别为 $87.37\% \pm 0.46\%$ 与 $84.95\% \pm 1.23\%$，结论完全不变。\end{minipage}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：本表 3-Seed 标准差采用总体标准差（$\mathrm{ddof}=0$，与训练统计脚本一致）；若换算为与第三章表~\ref{tab:3_6} HumanEval+ 相同的样本标准差（$\mathrm{ddof}=1$），OrthoDAG 与原生 ARG-Designer 的 Strict Plus 分别为 $87.37\% \pm 0.46\%$ 与 $84.95\% \pm 1.23\%$，结论完全不变。\end{minipage}
 \end{table}
 
 表~\ref{tab:4_11} 与图~\ref{fig:4_8} 展示了纯 CPU（0 GPU）下的生成器开销与角色池 $O(1)$ 扩展性。相较原生 ARG-Designer（3.014M 参数、10.89 ms），OrthoDAG 参数精简 \textbf{30.2\%} 至 \textbf{2.103M}，40 轮纯 CPU 离线训练仅需 \textbf{15.36 秒}（离线构建 LexPref-Pool 的一次性 30 题 6--8 候选图探索开销为原生的 2.0--2.7$\times$，可在百余道留出测试题内通过推理降本收回）。将候选角色池由 5 扩充 20 倍至 100 时，参数量严格保持 $O(1)$ 恒定（2.103M），单题 CPU 延迟仅由 3.69 ms 缓增至 6.35 ms（仅占单次 4 秒 LLM 推理的 0.16\%）。

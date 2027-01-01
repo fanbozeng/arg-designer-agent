@@ -8,8 +8,8 @@
 - `main.tex`：主控文件（集中配置个人信息、题目、专业学位/学术学位、打印双面/电子单面/盲审开关）
 - `frontmatter/`：`defense_cert.tex`（答辩合格证明）、`abstract_cn.tex`（中文摘要）、`abstract_en.tex`（英文摘要）
 - `chapters/`：`ch01_intro.tex` 至 `ch06_conclusion.tex` 六章正文
-- `backmatter/`：`references.tex`（GB/T 7714 参考文献）、`acknowledgement.tex`（致谢）、`achievements.tex`（研究成果 7 列表格）
-- `figures/`：华南师范大学官方矢量校名 `scnuname.pdf` 及全论文 28 张高清配图
+- `backmatter/`：`references.tex`（GB/T 7714-2015 参考文献）、`appendix.tex`（附录 A–C：超参数配置、提示词规范、压力诊断与单案例放大图）、`acknowledgement.tex`（致谢）、`achievements.tex`（研究成果 7 列表格）
+- `figures/`：华南师范大学官方矢量校名 `scnuname.pdf` 及全论文 27 张高清配图（另含 6 幅原生 TikZ 矢量图）
 
 ## 常用开关（编辑 `main.tex` 顶部）
 
@@ -21,7 +21,7 @@
 
 - **macOS 本地（tectonic）**：
   ```bash
-  cd thesis_scnu_latex
+  cd thesis_scnu_latex_v2
   tectonic main.tex
   ```
-- **Overleaf**：将 `thesis_scnu_latex/` 打包成 `.zip` 上传至 Overleaf，在左上角 `Menu -> Compiler` 中选择 **`XeLaTeX`** 即可一键编译。
+- **Overleaf**：将 `thesis_scnu_latex_v2/` 打包成 `.zip` 上传至 Overleaf，在左上角 `Menu -> Compiler` 中选择 **`XeLaTeX`** 即可一键编译。

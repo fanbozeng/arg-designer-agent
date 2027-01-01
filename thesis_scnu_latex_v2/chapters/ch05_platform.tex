@@ -1,7 +1,7 @@
 \chapter{多智能体通信拓扑自动优化与评测管理平台设计与实现（TopoOpt-MAS）}
 \label{ch:ch5}
 
-第三章与第四章分别围绕固定规模在线剪枝（SparoDAG）与动态规模离线偏好生成（OrthoDAG）两类互补拓扑优化范式，在 5 大公开基准与多维泛化场景下验证了有向无环稀疏通信在精度、经济性与对抗安全上的综合增益。然而，面向电子信息（计算机技术）专业硕士的实际工程落地需求，仅停留在离散命令行实验脚本阶段难以直观呈现双引擎 DAG 拓扑差异，也无法支撑多模型与专家角色池的动态配置管理、隔离大语言模型生成不可信代码引发的阻塞风险或形成可追溯的 Token 成本审计闭环。为此，本章设计并实现了多智能体通信拓扑自动优化与评测管理平台 \textbf{TopoOpt-MAS}，将其定位于\textbf{双模式拓扑规划演示、实时多智能体分层协作执行、隔离子进程代码沙箱校验与离线实验指标/权重版本治理一体化 B/S 架构 Web 系统}。
+第三章与第四章分别围绕固定规模在线剪枝（SparoDAG）与动态规模离线偏好生成（OrthoDAG）两类互补拓扑优化范式，在 5 大公开基准与多维泛化场景下验证了有向无环稀疏通信在精度、经济性与对抗安全上的综合增益。然而，面向电子信息（计算机技术）专业硕士的实际工程落地需求，仅停留在离散命令行实验脚本阶段难以直观呈现双引擎 DAG 拓扑差异，也无法支撑多模型与专家角色池的动态配置管理、隔离大语言模型生成不可信代码引发的阻塞风险或形成可追溯的 Token 成本审计闭环。为此，本章设计并实现了多智能体通信拓扑自动优化与评测管理平台 \textbf{TopoOpt-MAS}，将其定位于集\textbf{双模式拓扑规划演示、实时多智能体分层协作执行、隔离子进程代码沙箱校验以及离线实验指标与权重版本治理}于一体的 B/S 架构 Web 系统。
 
 \section{系统需求分析}
 
@@ -10,52 +10,56 @@
 平台针对多智能体算法研发、评测管理与演示审计的典型协同流程，划分为三类基于角色的访问控制（RBAC）主体：\textbf{系统管理员（\texttt{admin}）}拥有全量管理权限，负责模型底座配置、权重版本线上发布与专家角色维护；\textbf{算法研发/评测人员（\texttt{researcher}）}拥有实验执行权限，负责角色池扩展、双引擎拓扑推理对比、训练作业登记追踪、代码安全沙箱校验与隐蔽对抗注入压测；\textbf{只读访客（\texttt{viewer}）}可浏览系统总览、基准题库、拓扑历史快照与成本审计报表，所有写操作与任务触发请求均被鉴权层拒绝。系统角色与六大核心功能模块的用例关系如图~\ref{fig:5_1} 所示：
 
 \begin{enumerate}
-  \item \textbf{模型底座与专家角色池管理}：支持多厂商 OpenAI 兼容大语言模型（\texttt{qwen-flash}、\texttt{qwen-plus}、\texttt{DeepSeek-V4.1-Flash} 等）的接入、受控推理参数（采样温度、最大输出长度、思考开关 \texttt{enable\_thinking}）配置与删除；支持按领域（\texttt{code}、\texttt{math}、\texttt{qa}）管理专家角色职责描述、领域锚点标记（\texttt{is\_anchor}）及 384 维归一化语义嵌入元信息登记。
+  \item \textbf{模型底座与专家角色池管理}：支持接入多厂商 OpenAI 兼容大语言模型（\texttt{qwen-flash}、\texttt{qwen-plus} 与 \texttt{DeepSeek-V4.1-Flash} 等），提供受控推理参数（采样温度、最大输出长度、思考开关 \texttt{enable\_\allowbreak{}thinking}）的配置与删除；支持按领域（\texttt{code}、\texttt{math}、\texttt{qa}）管理专家角色职责描述、领域锚点标记（\texttt{is\_\allowbreak{}anchor}）及 384 维归一化语义嵌入元信息登记。
   \item \textbf{真实题库加载与双引擎拓扑可视化工作台}：内置本地 6 大真实基准题库快速检索抽题，支持单独运行或并排对比 SparoDAG（兼容引擎别名 \texttt{DAGMA-EGRPO}）、OrthoDAG（兼容别名 \texttt{DAG-DPO-ARG}）及原生未去重基线；支持“快速拓扑规划（\texttt{fast\_topology}）”与“实时大模型分层协作（\texttt{live\_llm}）”双模式切换，实时渲染分层有向无环图、物理跳过节点、重复角色检测、标准答案自动判题与逐层专家耗时瀑布流。
   \item \textbf{离线训练指标追踪与权重版本治理}：支持研发人员登记与回放双引擎轻量化训练作业的收敛曲线（SparoDAG 40 题 DAGMA/边数轨迹或 OrthoDAG 30 题 SFT/DPO 曲线与纯 CPU 耗时），并由管理员执行按引擎维度唯一激活的线上权重发布与回滚切换。
   \item \textbf{隔离子进程代码安全沙箱校验}：自动解析生成代码对应的 HumanEval 风格 \texttt{>>>} 文档测试与 MBPP+ 风格 \texttt{assert} 断言语句，在独立 Python 隔离模式（\texttt{python -I}）子进程中执行，配合硬超时强杀阻断死循环代码对主服务的挂起风险。
-  \item \textbf{隐蔽对抗注入压测对比}：支持模拟测试期单节点隐蔽误导攻击（\texttt{faulty\_agents = 1}），同步对比 SparoDAG、OrthoDAG 与原生基线的污染源隔离状态，并在实时执行模式下向目标节点私下注入对抗提示词检验群体容错行为。
+  \item \textbf{隐蔽对抗注入压测对比}：支持在测试期模拟单节点隐蔽误导攻击（\texttt{faulty\_\allowbreak{}agents = 1}），同步对比 SparoDAG、OrthoDAG 与原生基线的污染源隔离状态，并在实时执行模式下向目标故障节点私下注入对抗提示词以检验群体容错行为。
   \item \textbf{多维 Token 成本审计与运行日志看板}：自动记录每次推理、角色热扩充、训练登记、权重发布、沙箱校验与对抗压测的操作者角色、Prompt/Completion Token、API 次数与拦截明细，形成可追溯的审计流水。
 \end{enumerate}
 
 \begin{figure}[htbp]
   \centering
+  \resizebox{0.94\textwidth}{!}{%
   \begin{tikzpicture}[
-    actor/.style={rectangle, rounded corners=3pt, draw=black!80, line width=0.7pt, fill=black!5, minimum width=2.2cm, minimum height=0.85cm, align=center, font=\zihao{5}\bfseries},
-    uc/.style={ellipse, draw=black!75, line width=0.65pt, fill=white, minimum width=3.9cm, minimum height=0.78cm, align=center, font=\zihao{-5}},
-    sys/.style={rectangle, rounded corners=5pt, draw=black!65, dashed, line width=0.7pt, inner sep=10pt},
-    rel/.style={->, >=Stealth, line width=0.65pt, draw=black!75}
+    every node/.style={font=\linespread{1.15}\selectfont},
+    actor/.style={rectangle, rounded corners=3pt, draw=black!80, line width=0.7pt, fill=black!5, minimum width=2.5cm, minimum height=0.95cm, align=center, font=\zihao{5}\bfseries\linespread{1.15}\selectfont},
+    uc/.style={ellipse, draw=black!75, line width=0.65pt, fill=white, minimum width=4.3cm, minimum height=0.80cm, align=center, font=\zihao{-5}},
+    sys/.style={rectangle, rounded corners=5pt, draw=black!65, dashed, line width=0.7pt, inner sep=11pt},
+    rel/.style={->, >=Stealth, line width=0.65pt, draw=black!75},
+    inh/.style={->, >={Triangle[open, length=6pt, width=5pt]}, line width=0.75pt, draw=black!80}
   ]
-    % Actors on left
-    \node[actor] (admin) at (0, 3.3) {管理员\\(\texttt{admin})};
+    % Actors on left (RBAC hierarchy: admin -> researcher -> viewer)
+    \node[actor] (admin) at (0, 3.6) {管理员\\(\texttt{admin})};
     \node[actor] (res) at (0, 0.5) {研发/评测员\\(\texttt{researcher})};
-    \node[actor] (view) at (0, -2.3) {只读访客\\(\texttt{viewer})};
+    \node[actor] (view) at (0, -2.6) {只读访客\\(\texttt{viewer})};
+
+    % Role inheritance arrows (matches require_admin < require_writer < public)
+    \draw[inh] (admin.south) -- node[left, font=\zihao{-5}, xshift=-2pt] {继承读写权限} (res.north);
+    \draw[inh] (res.south) -- node[left, font=\zihao{-5}, xshift=-2pt] {继承只读权限} (view.north);
 
     % Use cases inside system boundary
-    \node[uc] (u1) at (6.0, 4.1) {模型底座管理与权重发布};
-    \node[uc] (u2) at (6.0, 2.65) {专家角色池 CRUD 与热扩充};
-    \node[uc] (u3) at (6.0, 1.2) {双引擎拓扑推理与实时协作};
-    \node[uc] (u4) at (6.0, -0.25) {离线训练作业追踪与曲线回放};
-    \node[uc] (u5) at (6.0, -1.7) {隔离子进程沙箱与对抗注入压测};
-    \node[uc] (u6) at (6.0, -3.15) {总览看板、6 大题库与成本审计查询};
+    \node[uc] (u1) at (6.4, 4.1) {模型底座管理与权重发布};
+    \node[uc] (u2) at (6.4, 2.65) {专家角色池 CRUD 与热扩充};
+    \node[uc] (u3) at (6.4, 1.2) {双引擎拓扑推理与实时协作};
+    \node[uc] (u4) at (6.4, -0.25) {离线训练作业追踪与曲线回放};
+    \node[uc] (u5) at (6.4, -1.7) {隔离子进程沙箱与对抗注入压测};
+    \node[uc] (u6) at (6.4, -3.15) {总览看板、6 大题库与成本审计查询};
 
-    \node[sys, fit=(u1)(u2)(u3)(u4)(u5)(u6), label={[font=\zihao{5}\bfseries]above:TopoOpt-MAS 平台业务边界（RBAC 权限控制）}] (boundary) {};
+    \node[sys, fit=(u1)(u2)(u3)(u4)(u5)(u6), label={[font=\zihao{5}\bfseries]above:TopoOpt-MAS 平台业务边界（三级 RBAC 权限控制）}] (boundary) {};
 
-    % Admin edges (full permissions + exclusive)
-    \draw[rel] (admin.east) -- (u1.west);
-    \draw[rel] (admin.east) -- (u2.west);
-    \draw[rel] (admin.east) -- (u3.west);
+    % Admin exclusive use case
+    \draw[rel] (admin.east) -- node[above, sloped, pos=0.20, font=\zihao{6}, fill=white, inner sep=1pt] {仅 \texttt{admin}} (u1.west);
 
-    % Researcher edges (write & run)
+    % Researcher write & execution use cases (inherited by admin)
     \draw[rel] (res.east) -- (u2.west);
     \draw[rel] (res.east) -- (u3.west);
     \draw[rel] (res.east) -- (u4.west);
     \draw[rel] (res.east) -- (u5.west);
-    \draw[rel] (res.east) -- (u6.west);
 
-    % Viewer edges (read-only)
+    % Viewer read-only use case (inherited by researcher & admin)
     \draw[rel] (view.east) -- (u6.west);
-  \end{tikzpicture}
+  \end{tikzpicture}}
   \caption[TopoOpt-MAS 平台核心角色与六大功能模块用例图]{TopoOpt-MAS 平台核心角色与六大功能模块用例图}
   \label{fig:5_1}
 \end{figure}
@@ -75,48 +79,48 @@
 TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig:5_2}），将前端可视化交互、后端接口鉴权、双模式拓扑与实时协作引擎以及沙箱持久化存储清晰解耦：
 
 \begin{enumerate}
-  \item \textbf{表现交互层（\texttt{frontend-app/} 主前端 + \texttt{frontend/} 静态回退）}：主前端基于 \textbf{React 18.3 + Vite 6 + Tailwind CSS v4 + \texttt{@xyflow/react} 12 + ECharts 5.5} 构建，提供亮/暗双主题工程控制台、交互式分层 DAG 拓扑画布、逐层专家 Trace 耗时瀑布流、训练曲线图表、RBAC 角色切换器与成本审计看板；后端启动时自动探测编译产物目录 \texttt{frontend-app/dist/}，在无 Node.js 构建环境下自动回退挂载 \texttt{frontend/} 原生 HTML5/CSS3/JS 静态控制台，确保开箱即用；
-  \item \textbf{异步服务与鉴权层（\texttt{backend/app.py}）}：基于 \textbf{FastAPI} 暴露 \textbf{19 个标准化 RESTful API 接口}，借助 Pydantic 模型执行强类型请求校验，通过 \texttt{require\_admin} 与 \texttt{require\_writer} 两级依赖注入统一拦截越权操作；
+  \item \textbf{表现交互层（\texttt{frontend-app/} 主前端 + \texttt{frontend/} 静态回退）}：主前端基于 \textbf{React 18.3 + Vite 6 + Tailwind CSS v4 + \texttt{@xyflow/react} 12 + ECharts 5.5} 构建，提供浅色/深色双主题控制台、交互式分层 DAG 拓扑画布、逐层专家 Trace 耗时瀑布流、训练曲线图表、RBAC 角色切换器与成本审计看板；后端启动时自动探测编译产物目录 \texttt{frontend-app/\allowbreak{}dist/}，在无 Node.js 构建环境下自动回退挂载 \texttt{frontend/} 原生 HTML5/CSS3/JS 静态控制台，确保无构建环境下的快速部署与运行；
+  \item \textbf{异步服务与鉴权层（\texttt{backend/\allowbreak{}app.py}）}：基于 \textbf{FastAPI} 暴露 \textbf{19 个标准化 RESTful API 接口}，借助 Pydantic 模型执行强类型请求校验，通过 \texttt{require\_\allowbreak{}admin} 与 \texttt{require\_\allowbreak{}writer} 两级依赖注入统一拦截越权操作；
   \item \textbf{双模式拓扑引擎与题库加载层（\texttt{backend/\allowbreak{}engines.py}、\texttt{backend/\allowbreak{}datasets\_\allowbreak{}loader.py}）}：以统一接口适配 SparoDAG、OrthoDAG 与原生 ARG-Designer 对照基线，集成快速拓扑规划与 \texttt{live\_\allowbreak{}llm} 真实 OpenAI 兼容分层执行双模式；题库加载器直接读取本地 6 大公开基准 JSONL 文件并做内存缓存（单次抽题延迟 $<$ 1 ms）；
-  \item \textbf{安全沙箱与持久化存储层（\texttt{backend/sandbox.py}、\texttt{backend/db.py}）}：由 \texttt{python -I} 隔离子进程沙箱承担不可信代码提取与超时受控执行，由 SQLite 关系数据库（\texttt{data/topoopt\_mas.db}）持久化 6 张规范化业务数据表。
+  \item \textbf{安全沙箱与持久化存储层（\texttt{backend/\allowbreak{}sandbox.py}、\texttt{backend/\allowbreak{}db.py}）}：由 \texttt{python -I} 隔离子进程沙箱承担不可信代码提取与超时受控执行，由 SQLite 关系数据库（\texttt{data/\allowbreak{}topoopt\_\allowbreak{}mas.db}）持久化 6 张规范化业务数据表。
 \end{enumerate}
 
 \begin{figure}[htbp]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-    layer/.style={rectangle, rounded corners=4pt, draw=black!75, line width=0.7pt, fill=black!2, minimum width=12.6cm, minimum height=1.55cm},
-    box/.style={rectangle, rounded corners=3pt, draw=black!70, line width=0.6pt, fill=white, align=center, font=\zihao{-5}, minimum height=0.82cm},
-    ltitle/.style={font=\zihao{5}\bfseries, anchor=west},
+    layer/.style={rectangle, rounded corners=4pt, draw=black!75, line width=0.7pt, fill=black!2, minimum width=14.6cm, minimum height=2.10cm},
+    box/.style={rectangle, rounded corners=3pt, draw=black!70, line width=0.6pt, fill=white, align=center, font=\zihao{-5}\linespread{1.15}\selectfont, minimum height=1.08cm, inner sep=4pt},
+    ltitle/.style={font=\zihao{-5}\bfseries\linespread{1.1}\selectfont, anchor=west},
     arr/.style={<->, >=Stealth, line width=0.8pt, draw=black!80}
   ]
     % Layer 1
-    \node[layer] (L1) at (0, 6.0) {};
-    \node[ltitle] at (-6.1, 6.5) {表现交互层（React 18 + Tailwind CSS v4 + \texttt{@xyflow/react} + ECharts；静态回退 \texttt{frontend/}）};
-    \node[box, text width=2.7cm] (l1a) at (-4.3, 5.75) {双引擎交互式\\DAG 拓扑画布};
-    \node[box, text width=2.7cm] (l1b) at (-1.4, 5.75) {6 大真实题库\\抽题与自动判题};
-    \node[box, text width=2.7cm] (l1c) at (1.5, 5.75) {训练收敛曲线\\与权重发布看板};
-    \node[box, text width=2.7cm] (l1d) at (4.4, 5.75) {沙箱调试、对抗压测\\与成本审计大屏};
+    \node[layer] (L1) at (0, 8.10) {};
+    \node[ltitle] at (-7.05, 8.80) {表现交互层（React 18 + Tailwind CSS v4 + \texttt{@xyflow/react} + ECharts；静态回退 \texttt{frontend/}）};
+    \node[box, text width=3.15cm] (l1a) at (-5.25, 7.80) {双引擎交互式\\DAG 拓扑画布};
+    \node[box, text width=3.15cm] (l1b) at (-1.75, 7.80) {6 大真实题库\\抽题与自动判题};
+    \node[box, text width=3.15cm] (l1c) at (1.75, 7.80) {训练收敛曲线\\与权重发布看板};
+    \node[box, text width=3.15cm] (l1d) at (5.25, 7.80) {沙箱调试、对抗压测\\与成本审计大屏};
 
     % Layer 2
-    \node[layer] (L2) at (0, 4.0) {};
-    \node[ltitle] at (-6.1, 4.5) {异步服务与鉴权层（FastAPI + Pydantic 强校验 + 19 个 RESTful API）};
-    \node[box, text width=3.6cm] (l2a) at (-3.85, 3.75) {RBAC 依赖注入鉴权\\\texttt{require\_admin / writer}};
-    \node[box, text width=3.7cm] (l2b) at (0.05, 3.75) {核心业务路由集群\\推理/训练/版本/沙箱/审计};
-    \node[box, text width=3.6cm] (l2c) at (3.95, 3.75) {静态产物自动挂载\\CORS 与异常统一响应};
+    \node[layer] (L2) at (0, 5.40) {};
+    \node[ltitle] at (-7.05, 6.10) {异步服务与鉴权层（FastAPI + Pydantic 强校验 + 19 个 RESTful API）};
+    \node[box, text width=4.30cm] (l2a) at (-4.65, 5.10) {RBAC 依赖注入鉴权\\\texttt{require\_admin / writer}};
+    \node[box, text width=4.30cm] (l2b) at (0.00, 5.10) {核心业务路由集群\\推理/训练/版本/沙箱/审计};
+    \node[box, text width=4.30cm] (l2c) at (4.65, 5.10) {静态产物自动挂载\\CORS 与异常统一响应};
 
     % Layer 3
-    \node[layer] (L3) at (0, 2.0) {};
-    \node[ltitle] at (-6.1, 2.5) {双模式拓扑引擎与题库层（\texttt{engines.py} + \texttt{datasets\_loader.py}）};
-    \node[box, text width=3.6cm] (l3a) at (-3.85, 1.75) {快速拓扑规划模式\\SparoDAG / OrthoDAG / 基线};
-    \node[box, text width=3.7cm] (l3b) at (0.05, 1.75) {\texttt{live\_llm} 分层协同执行\\OpenAI 兼容接口 + 自动判题};
-    \node[box, text width=3.6cm] (l3c) at (3.95, 1.75) {本地 6 基准 913 真题\\内存缓存高速加载器};
+    \node[layer] (L3) at (0, 2.70) {};
+    \node[ltitle] at (-7.05, 3.40) {双模式拓扑引擎与题库层（\texttt{engines.py} + \texttt{datasets\_loader.py}）};
+    \node[box, text width=4.30cm] (l3a) at (-4.65, 2.40) {快速拓扑规划模式\\SparoDAG / OrthoDAG / 基线};
+    \node[box, text width=4.30cm] (l3b) at (0.00, 2.40) {\texttt{live\_llm} 分层协同执行\\OpenAI 兼容接口 + 自动判题};
+    \node[box, text width=4.30cm] (l3c) at (4.65, 2.40) {本地 6 基准 913 真题\\内存缓存高速加载器};
 
     % Layer 4
-    \node[layer] (L4) at (0, 0.0) {};
-    \node[ltitle] at (-6.1, 0.5) {安全沙箱与持久化存储层（\texttt{sandbox.py} + \texttt{db.py}）};
-    \node[box, text width=5.6cm] (l4a) at (-3.0, -0.25) {\texttt{python -I} 隔离子进程代码安全沙箱\\(\texttt{>>>} + \texttt{assert} 提取 + \texttt{TimeoutExpired} 强杀)};
-    \node[box, text width=5.6cm] (l4b) at (3.0, -0.25) {SQLite 关系型持久化（\texttt{topoopt\_mas.db}）\\6 张规范化核心表 + JSON 拓扑与 Trace 存储};
+    \node[layer] (L4) at (0, 0.00) {};
+    \node[ltitle] at (-7.05, 0.70) {安全沙箱与持久化存储层（\texttt{sandbox.py} + \texttt{db.py}）};
+    \node[box, text width=6.65cm] (l4a) at (-3.48, -0.30) {\texttt{python -I} 隔离子进程代码安全沙箱\\（\texttt{>>>} 与 \texttt{assert} 提取 + \texttt{TimeoutExpired} 强杀）};
+    \node[box, text width=6.65cm] (l4b) at (3.48, -0.30) {SQLite 关系型持久化（\texttt{topoopt\_mas.db}）\\6 张规范化核心表 + JSON 拓扑与 Trace 存储};
 
     \draw[arr] (L1.south) -- (L2.north);
     \draw[arr] (L2.south) -- (L3.north);
@@ -128,10 +132,10 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
 
 \subsection{核心 RESTful API 接口与 RBAC 权限矩阵}
 
-为保证前后端契约清晰与权限边界严密，表~\ref{tab:5_1} 完整汇总了后端 \texttt{backend/app.py} 实测暴露的全部 \textbf{19 个 RESTful 接口}及其 HTTP 方法、RBAC 访问权限等级与核心业务职责。其中只读查询接口（共 10 个 \texttt{GET} 端点）面向全员开放；写操作与执行类接口（共 6 个）经 \texttt{require\_writer} 依赖限定仅 \texttt{admin} 与 \texttt{researcher} 可调用；涉及底座配置变更与线上权重发布的 3 个高危管理接口经 \texttt{require\_admin} 严格限定仅 \texttt{admin} 可执行。
+为保证前后端契约清晰与权限边界严密，表~\ref{tab:5_1} 完整汇总了 \texttt{backend/\allowbreak{}app.py} 暴露的全部 \textbf{19 个 RESTful 接口}及其 HTTP 方法、RBAC 访问权限等级与核心业务职责。其中只读查询接口（共 10 个 \texttt{GET} 端点）面向全员开放；写操作与执行类接口（共 6 个）经 \texttt{require\_\allowbreak{}writer} 依赖限定仅 \texttt{admin} 与 \texttt{researcher} 可调用；涉及底座配置变更与线上权重发布的 3 个高危管理接口经 \texttt{require\_\allowbreak{}admin} 严格限定仅 \texttt{admin} 可执行。
 
 {\zihao{-5}\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{3pt}
-\begin{longtable}{clcc>{\raggedright\arraybackslash}p{4.0cm}}
+\begin{longtable}{@{}>{\centering\arraybackslash}p{0.68cm}>{\raggedright\arraybackslash}p{4.85cm}>{\centering\arraybackslash}p{1.25cm}>{\centering\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}p{4.22cm}@{}}
   \caption[TopoOpt-MAS 平台 19 个核心 RESTful API 接口与 RBAC 权限矩阵]{TopoOpt-MAS 平台 19 个核心 RESTful API 接口与 RBAC 权限矩阵}
   \label{tab:5_1} \\
   \toprule
@@ -148,49 +152,50 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
   1 & \texttt{/api/health} & GET & 全部角色 & 服务健康探针与实时 LLM 凭据就绪状态检测 \\
   2 & \texttt{/api/overview} & GET & 全部角色 & 系统总览统计（模型/角色/作业数、审计累计与基准对比） \\
   3 & \texttt{/api/datasets} & GET & 全部角色 & 查询本地 6 大真实评测基准清单与各集样本量（共 913 题） \\
-  4 & \texttt{/api/datasets/\{id\}/samples} & GET & 全部角色 & 按关键字过滤检索指定基准题库真题与标准答案/测试代码 \\
+  4 & \texttt{/api/datasets/\allowbreak{}\{dataset\_id\}/\allowbreak{}samples} & GET & 全部角色 & 按关键字过滤检索指定基准题库真题与标准答案/测试代码 \\
   5 & \texttt{/api/models} & GET & 全部角色 & 获取已纳管底座大语言模型配置与受控采样参数列表 \\
   6 & \texttt{/api/models} & POST & \texttt{admin} & 新增模型底座配置（写 \texttt{llm\_\allowbreak{}model\_\allowbreak{}config}） \\
-  7 & \texttt{/api/models/\{model\_id\}} & DELETE & \texttt{admin} & 删除指定模型底座配置 \\
+  7 & \texttt{/api/models/\allowbreak{}\{model\_id\}} & DELETE & \texttt{admin} & 删除指定模型底座配置 \\
   8 & \texttt{/api/roles} & GET & 全部角色 & 按领域查询专家角色库、锚点标记与 384 维嵌入元信息 \\
   9 & \texttt{/api/roles} & POST & \texttt{admin / researcher} & 热扩充专家角色入库并自动写入审计日志 \\
-  10 & \texttt{/api/roles/\{role\_id\}} & DELETE & \texttt{admin / researcher} & 删除指定专家角色 \\
-  11 & \texttt{/api/infer} & POST & \texttt{admin / researcher} & 双引擎拓扑推理（支持基线对比、对抗注入与 \texttt{live\_llm} 执行） \\
+  10 & \texttt{/api/roles/\allowbreak{}\{role\_id\}} & DELETE & \texttt{admin / researcher} & 删除指定专家角色 \\
+  11 & \texttt{/api/infer} & POST & \texttt{admin / researcher} & 双引擎拓扑推理（支持基线对比、对抗注入与 \texttt{live\_\allowbreak{}llm} 执行） \\
   12 & \texttt{/api/infer/logs} & GET & 全部角色 & 获取最近 20 条拓扑推理历史快照与执行轨迹 \\
   13 & \texttt{/api/train} & GET & 全部角色 & 查询离线训练作业列表、CPU 耗时与收敛曲线 JSON \\
   14 & \texttt{/api/train} & POST & \texttt{admin / researcher} & 登记双引擎轻量化训练作业指标并记录收敛曲线用于回放 \\
   15 & \texttt{/api/checkpoints} & GET & 全部角色 & 查询权重版本清单、参数量与离线评测指标 \\
-  16 & \texttt{/api/checkpoints/\{id\}/publish} & POST & \texttt{admin} & 按引擎维度唯一激活发布指定权重版本并留存审计记录 \\
+  16 & \texttt{/api/checkpoints/\allowbreak{}\{ckpt\_id\}/\allowbreak{}publish} & POST & \texttt{admin} & 按引擎维度唯一激活发布指定权重版本并留存审计记录 \\
   17 & \texttt{/api/sandbox/run} & POST & \texttt{admin / researcher} & 在 \texttt{python -I} 隔离子进程沙箱中执行代码并超时受控判题 \\
-  18 & \texttt{/api/adversarial/test} & POST & \texttt{admin / researcher} & 并行注入隐蔽故障节点对比双引擎与原生基线的拦截能力 \\
+  18 & \texttt{/api/adversarial/test} & POST & \texttt{admin / researcher} & 同题对照注入隐蔽故障节点，比较双引擎与原生基线拦截状态 \\
   19 & \texttt{/api/audit} & GET & 全部角色 & 查询最近 40 条多维 Token 成本与安全操作审计记录 \\
 \end{longtable}}
 
 \subsection{数据库概念 E-R 模型与逻辑表设计}
 
-围绕“模型配置—专家角色—训练作业—权重版本—拓扑推理—成本审计”全生命周期，平台在 \texttt{backend/db.py} 中设计了 \textbf{6 张规范化 SQLite 关系数据表}（实体关系模型见图~\ref{fig:5_3}，逻辑表结构汇总见表~\ref{tab:5_2}）。系统启动时通过 \texttt{init\_db()} 自动完成建表，并幂等写入 3 组主流模型配置（\texttt{qwen-flash}、\texttt{qwen-plus}、\texttt{DeepSeek-V4.1-Flash}）、15 名跨 \texttt{code / math / qa} 领域专家角色种子（为兼容开源评测代码原键名，数据库中 \texttt{math/qa} 域角色键名保留 \texttt{Knowlegable Expert}，前端与正文统一规范称作 \texttt{Knowledgeable Expert}）、2 条代表性训练作业记录、3 个权重版本快照及 6 条全 5 域基准与对抗审计基准数据。
+围绕模型配置、专家角色、训练作业、权重版本、拓扑推理与成本审计六大业务全生命周期，平台在 \texttt{backend/\allowbreak{}db.py} 中设计了 \textbf{6 张规范化 SQLite 关系数据表}（实体关系模型见图~\ref{fig:5_3}，逻辑表结构汇总见表~\ref{tab:5_2}）。系统启动时通过 \texttt{init\_\allowbreak{}db()} 自动完成建表，并幂等写入 3 组主流模型配置（\texttt{qwen-flash}、\texttt{qwen-plus} 与 \texttt{DeepSeek-V4.1-Flash}）、15 名跨 \texttt{code / math / qa} 领域专家角色种子（为兼容原版 G-Designer 开源评测代码键名，数据库与平台运行界面中 \texttt{math/qa} 域保留历史键名 \texttt{Knowlegable Expert}，本文正文与学术图表统一规范写作 \texttt{Knowledgeable Expert}）、2 条代表性训练作业记录、3 个权重版本快照及 6 条全 5 域基准与对抗审计基准数据。
 
 \begin{figure}[htbp]
   \centering
+  \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-    ent/.style={rectangle, rounded corners=2pt, draw=black!80, line width=0.7pt, fill=black!3, text width=3.55cm, align=left, font=\zihao{-5}, inner sep=5pt},
+    ent/.style={rectangle, rounded corners=2pt, draw=black!80, line width=0.7pt, fill=black!3, text width=3.95cm, minimum height=3.15cm, align=flush left, font=\zihao{-5}\linespread{1.15}\selectfont, inner sep=5pt},
     rel/.style={->, >=Stealth, line width=0.65pt, draw=black!75, dashed}
   ]
-    \node[ent] (e1) at (0, 3.1) {\textbf{\texttt{llm\_model\_config}}\\\rule{3.4cm}{0.3pt}\\PK: \texttt{id}\\UK: \texttt{name}\\provider, base\_url\\temp, max\_tokens\\enable\_thinking};
-    \node[ent] (e2) at (4.5, 3.1) {\textbf{\texttt{expert\_role\_pool}}\\\rule{3.4cm}{0.3pt}\\PK: \texttt{id}\\UK: \texttt{(domain, role\_name)}\\description\\embedding\_dim (384)\\is\_anchor};
-    \node[ent] (e3) at (9.0, 3.1) {\textbf{\texttt{train\_job}}\\\rule{3.4cm}{0.3pt}\\PK: \texttt{id}\\job\_name, engine\\domain, train\_samples\\cpu\_seconds, final\_loss\\curve\_json};
+    \node[ent] (e1) at (0, 5.10) {\textbf{\texttt{llm\_model\_config}}\\\rule{\linewidth}{0.4pt}\\PK: \texttt{id}\\UK: \texttt{name}\\provider, base\_url\\temperature, max\_tokens\\enable\_thinking, is\_active};
+    \node[ent] (e2) at (5.55, 5.10) {\textbf{\texttt{expert\_role\_pool}}\\\rule{\linewidth}{0.4pt}\\PK: \texttt{id}\\UK: \texttt{(domain, role\_name)}\\description\\embedding\_dim (384)\\embedding\_norm, is\_anchor};
+    \node[ent] (e3) at (11.10, 5.10) {\textbf{\texttt{train\_job}}\\\rule{\linewidth}{0.4pt}\\PK: \texttt{id}\\job\_name, engine, domain\\train\_samples, status\\cpu\_seconds, final\_loss\\curve\_json};
 
-    \node[ent] (e4) at (0, 0) {\textbf{\texttt{topo\_inference\_log}}\\\rule{3.4cm}{0.3pt}\\PK: \texttt{id}\\engine, domain\\num\_nodes, num\_edges\\skipped, duplicates\\latency\_ms, dag/trace\_json};
-    \node[ent] (e5) at (4.5, 0) {\textbf{\texttt{cost\_audit\_record}}\\\rule{3.4cm}{0.3pt}\\PK: \texttt{id}\\operator\_role, action\\engine, domain\\prompt/comp\_tokens\\api\_calls, faulty\_flag};
-    \node[ent] (e6) at (9.0, 0) {\textbf{\texttt{model\_checkpoint}}\\\rule{3.4cm}{0.3pt}\\PK: \texttt{id}\\UK: \texttt{version\_tag}\\engine, domain\\param\_count, is\_published\\metrics\_json};
+    \node[ent] (e4) at (0, 0) {\textbf{\texttt{topo\_inference\_log}}\\\rule{\linewidth}{0.4pt}\\PK: \texttt{id}\\engine, domain, query\_text\\num\_nodes, num\_edges\\skipped, duplicate\_roles\\latency\_ms, dag/trace\_json};
+    \node[ent] (e5) at (5.55, 0) {\textbf{\texttt{cost\_audit\_record}}\\\rule{\linewidth}{0.4pt}\\PK: \texttt{id}\\operator\_role, action\\engine, domain\\prompt/comp\_tokens\\api\_calls, faulty\_flag};
+    \node[ent] (e6) at (11.10, 0) {\textbf{\texttt{model\_checkpoint}}\\\rule{\linewidth}{0.4pt}\\PK: \texttt{id}\\UK: \texttt{version\_tag}\\engine, domain\\param\_count, is\_published\\is\_frozen, metrics\_json};
 
-    \draw[rel] (e1.south) -- node[left, font=\tiny] {配置约束} (e4.north);
-    \draw[rel] (e2.south west) -- node[above, sloped, font=\tiny] {按域招募} (e4.north east);
-    \draw[rel] (e2.south) -- node[right, font=\tiny] {热扩充审计} (e5.north);
-    \draw[rel] (e3.south) -- node[right, font=\tiny] {产出/对应} (e6.north);
-    \draw[rel] (e4.east) -- node[above, font=\tiny] {推理记账} (e5.west);
-    \draw[rel] (e6.west) -- node[above, font=\tiny] {发布审计} (e5.east);
-  \end{tikzpicture}
+    \draw[rel] (e1.south) -- node[left, font=\zihao{6}, xshift=-2pt] {配置约束} (e4.north);
+    \draw[rel] ([xshift=-0.85cm]e2.south) -- node[above, sloped, font=\zihao{6}] {按域招募} ([xshift=0.85cm]e4.north);
+    \draw[rel] (e2.south) -- node[right, font=\zihao{6}, xshift=2pt] {热扩充审计} (e5.north);
+    \draw[rel] (e3.south) -- node[right, font=\zihao{6}, xshift=2pt] {产出/对应} (e6.north);
+    \draw[rel] (e4.east) -- node[above, font=\zihao{6}] {推理记账} (e5.west);
+    \draw[rel] (e6.west) -- node[above, font=\zihao{6}] {发布审计} (e5.east);
+  \end{tikzpicture}}
   \caption[TopoOpt-MAS 核心数据库实体关系（E-R）图]{TopoOpt-MAS 核心数据库实体关系（E-R）图}
   \label{fig:5_3}
 \end{figure}
@@ -227,37 +232,37 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
 为兼顾“无 API 毫秒级交互演示”与“真实大语言模型端到端协作验证”两类工程场景，\texttt{backend/engines.py} 的 \texttt{run\_topology\_inference()} 实现了清晰解耦的\textbf{双模式执行架构}：
 
 \begin{enumerate}
-  \item \textbf{拓扑规划与分层坐标计算（\texttt{fast\_topology} 模式）}：依据输入查询文本长度与算法/数学关键词密度计算复杂度评分（\texttt{\_complexity\_score} $\in [0, 1]$）并结合 SHA-256 确定性哈希构造典型拓扑结构：SparoDAG 引擎从固定 5 人池中按复杂度激活 2--3 名骨干专家并保留领域锚点，将其余孤立专家显式标记为 \texttt{status="skipped"}；OrthoDAG 引擎动态伸缩 2--4 名严格无重复的正交专家（\texttt{duplicate\_roles = 0}）；原生 ARG-Designer 基线则构造含 2 处同质克隆的 4 节点对照图。随后调用拓扑排序分层函数 \texttt{\_assign\_dag\_layers()}，依据每个活跃节点的前驱最大层号递推计算 \texttt{layer} 索引（休眠节点置于外侧独立层），确保 React Flow 画布渲染零连边交叉。
-  \item \textbf{实时大模型分层协同执行与自动判题（\texttt{live\_llm} 模式）}：当请求参数开启 \texttt{live\_llm = true} 且环境凭据检测 \texttt{has\_live\_api()} 就绪时，引擎严格按 \texttt{(layer, node\_id)} 拓扑序逐节点调用 OpenAI 兼容接口（显式设置 \texttt{enable\_thinking = False}），将当前节点所有空间前驱的真实回复拼接为上游上下文，逐层累计真实 \texttt{prompt\_tokens}、\texttt{completion\_tokens} 与单节点耗时（ms）；全部活跃节点完成后由 \texttt{Final Synthesizer} 聚合输出最终答案。若当前为代码域，自动通过正则提取 \texttt{```python ... ```} 代码块并送入真实 \texttt{run\_in\_sandbox()} 沙箱执行单元测试校验；若为选择、数学或问答域，则调用 \texttt{\_grade\_text\_answer()} 提取 \texttt{Final Answer} 并与标准答案比对产出 \texttt{verdict} 判题结论。若外部 API 异常，则自动降级回 \texttt{fast\_topology} 模式并记录 \texttt{llm\_error} 字段，避免前端白屏。
+  \item \textbf{拓扑规划与分层坐标计算（\texttt{fast\_\allowbreak{}topology} 模式）}：依据输入查询文本长度与算法/数学关键词密度计算复杂度评分（\texttt{\_complexity\_\allowbreak{}score} $\in [0, 1]$），并结合 SHA-256 确定性哈希构造典型拓扑结构：SparoDAG 引擎从固定 5 人池中按复杂度激活 2--3 名骨干专家并保留领域锚点，将其余孤立专家显式标记为 \texttt{status="skipped"}；OrthoDAG 引擎动态伸缩 2--4 名严格无重复的正交专家（\texttt{duplicate\_\allowbreak{}roles = 0}）；原生 ARG-Designer 基线则构造含 2 处同质克隆的 4 节点对照图。随后调用拓扑排序分层函数 \texttt{\_assign\_\allowbreak{}dag\_\allowbreak{}layers()}，依据每个活跃节点的前驱最大层号递推计算 \texttt{layer} 索引（休眠节点置于外侧独立层），确保前端 React Flow 画布呈现清晰的从左至右分层拓扑结构（避免逆向回边与布局拥挤）；该模式下系统亦依据活跃节点与有向边规模输出确定性预算估算值，供无 API 环境快速评估通信开销。
+  \item \textbf{实时大模型分层协同执行与自动判题（\texttt{live\_\allowbreak{}llm} 模式）}：当请求参数开启 \texttt{live\_\allowbreak{}llm = true} 且环境凭据检测函数 \texttt{has\_\allowbreak{}live\_\allowbreak{}api()} 就绪时，引擎严格按 \texttt{(layer, node\_id)} 拓扑序逐节点调用 OpenAI 兼容接口（显式关闭深度思考模式 \texttt{enable\_\allowbreak{}thinking = False}），将当前节点所有空间前驱的真实回复拼接为上游上下文，逐层累计接口返回的真实 \texttt{prompt\_\allowbreak{}tokens}、\texttt{completion\_\allowbreak{}tokens} 与单节点耗时（ms）；全部活跃节点完成后由 \texttt{Final Synthesizer} 聚合输出最终答案。若当前为代码域，自动通过正则提取 \texttt{```python ... ```} 代码块并送入真实 \texttt{run\_\allowbreak{}in\_\allowbreak{}sandbox()} 沙箱执行单元测试校验；若为选择、数学或问答域，则调用 \texttt{\_grade\_\allowbreak{}text\_\allowbreak{}answer()} 提取 \texttt{Final Answer} 并与标准答案比对产出 \texttt{verdict} 判题结论。若外部 API 出现超时或异常，系统自动降级回 \texttt{fast\_\allowbreak{}topology} 模式并记录 \texttt{llm\_\allowbreak{}error} 字段，避免前端页面渲染异常或无响应。
 \end{enumerate}
 
-[TODO: 说明——当前平台后端 \texttt{engines.py} 采用上述“快速启发式拓扑规划 + \texttt{live\_llm} 真实分层执行”双模式架构；若答辩前计划进一步在后端直接热加载第三、四章训练产出的 PyTorch \texttt{.pt} 权重执行在线张量推理，需同步更新本节表述。]
+\textbf{双模式工程边界与在线权重热加载扩展设计。}需要客观说明的是，当前原型平台后端 \texttt{engines.py} 采用上述“快速启发式拓扑规划（\texttt{fast\_\allowbreak{}topology}）+ 真实大模型分层协作（\texttt{live\_\allowbreak{}llm}）”双模式解耦实现，旨在剥离轻量级 Web 服务进程对 PyTorch 张量运行时及 GPU 环境的耦合依赖，确保普通单机即可满足毫秒级拓扑规划交互、零额外依赖部署与秒级端到端自动化回归测试；第三章与第四章训练产出的神经网络拓扑生成器检查点（\texttt{.pt} 权重文件）当前在平台中依托 \texttt{model\_\allowbreak{}checkpoint} 数据表完成版本冻结、按引擎唯一激活发布与离线评测指标治理，尚未在 Web 后端直接执行在线张量推理。从软件可扩展性看，\texttt{run\_\allowbreak{}topology\_\allowbreak{}inference()} 已将“拓扑规划阶段输出标准化 \texttt{dag\_\allowbreak{}json}（涵盖节点角色、分层索引 \texttt{layer}、锚点与休眠标记）”与下游“\texttt{live\_\allowbreak{}llm} 分层协同执行、隔离沙箱校验、前端画布渲染与成本审计”清晰解耦。后续工程演进仅需在拓扑规划层接入轻量级 PyTorch 权重热加载适配器——读取 \texttt{model\_\allowbreak{}checkpoint} 中当前引擎处于线上生效态（\texttt{is\_\allowbreak{}published = 1}）的 \texttt{.pt} 权重文件，并结合本地 \texttt{all-MiniLM-L6-v2} 实时编码查询与 \texttt{expert\_\allowbreak{}role\_\allowbreak{}pool} 角色向量——即可在不改动现有 19 个 RESTful 接口契约、三级 RBAC 鉴权层与前端交互界面的前提下平滑升级为在线神经拓扑推理服务。
 
-前端工作台基于 React 18 与 \texttt{@xyflow/react} 将上述 \texttt{dag\_json} 与 \texttt{trace\_json} 实时可视化（图~\ref{fig:5_4} 与图~\ref{fig:5_5}），支持浅色工程模式与暗黑极客模式一键切换，同屏呈现 6 大基准抽题栏、交互式分层 DAG 画布、原生基线克隆对比卡片、自动判题徽章及逐层专家耗时瀑布流。
+前端工作台基于 React 18 与 \texttt{@xyflow/react} 将上述 \texttt{dag\_\allowbreak{}json} 与 \texttt{trace\_\allowbreak{}json} 实时可视化（图~\ref{fig:5_4} 与图~\ref{fig:5_5}），支持浅色与深色双主题一键切换，集成 6 大基准抽题栏、交互式分层 DAG 画布、原生基线克隆对比卡片、标准答案自动判题徽章及逐层专家耗时瀑布流等功能视图。
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.76\textheight,keepaspectratio]{fig_platform_workbench.png}
-  \caption[TopoOpt-MAS 双引擎实时拓扑工作台（浅色工程模式）]{TopoOpt-MAS 双引擎实时拓扑工作台（浅色工程模式：6 大真实题库抽取、React Flow 交互式 DAG 画布与标准答案自动判题）}
+  \caption[TopoOpt-MAS 双引擎实时拓扑工作台（浅色模式）]{TopoOpt-MAS 双引擎实时拓扑工作台（浅色模式：6 大真实题库抽取、React Flow 交互式 DAG 画布与标准答案自动判题）}
   \label{fig:5_4}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.76\textheight,keepaspectratio]{fig_platform_workbench_dark.png}
-  \caption[TopoOpt-MAS 双引擎实时拓扑工作台（暗黑极客模式）]{TopoOpt-MAS 双引擎实时拓扑工作台（暗黑极客模式：逐层专家 Trace 耗时瀑布流与 Token 实时审计）}
+  \caption[TopoOpt-MAS 双引擎实时拓扑工作台（深色模式）]{TopoOpt-MAS 双引擎实时拓扑工作台（深色模式：逐层专家 Trace 耗时瀑布流与 Token 实时审计）}
   \label{fig:5_5}
 \end{figure}
 
 \subsection{离线训练指标回放与权重版本治理模块}
 
-鉴于模型训练过程（如第三章 40 题在线 LLM 交互式 CE-GRPO 与第四章 30 题离线偏好对齐）通常由独立实验流水线执行，平台将训练作业管理与权重版本治理设计为\textbf{离线指标登记回放与线上版本状态机}：研发人员通过 \texttt{POST /api/train} 提交训练作业登记请求后，后端依据所选引擎持久化对应的离线基准耗时、终态损失及多轮收敛曲线（如 OrthoDAG 40 轮纯 CPU 15.36 秒的 \texttt{sft\_loss} 与 \texttt{dpo\_margin} 曲线，或 SparoDAG 10 步的 \texttt{dagma\_h} 与 \texttt{avg\_edges} 曲线）至 \texttt{train\_job} 与审计表，供前端 ECharts 实时渲染对照。权重版本发布接口 \texttt{POST /api/checkpoints/\{ckpt\_id\}/publish} 严格限定仅 \texttt{admin} 可调用，通过原子事务先将同引擎（\texttt{WHERE engine=?}）已有版本的 \texttt{is\_published} 置零再激活目标版本，确保每个算法引擎在任意时刻仅存在唯一线上发布版本并支持一键回滚。
+鉴于模型训练过程（如第三章 40 题在线 LLM 交互式 CE-GRPO 与第四章 30 题离线偏好对齐）通常由独立实验流水线执行，平台将训练作业管理与权重版本治理设计为\textbf{离线指标登记回放与线上版本状态机}：研发人员通过 \texttt{POST /api/train} 提交训练作业登记请求后，后端依据所选引擎持久化对应的离线基准耗时、终态损失及代表性多轮收敛轨迹采样点（如第四章 OrthoDAG 40 轮纯 CPU 15.36 秒的 \texttt{sft\_\allowbreak{}loss} 与 \texttt{dpo\_\allowbreak{}margin} 采样点，或第三章 SparoDAG 10 步的 \texttt{dagma\_\allowbreak{}h} 与 \texttt{avg\_\allowbreak{}edges} 采样点）至 \texttt{train\_\allowbreak{}job} 与审计表，供前端 ECharts 实时渲染对照。权重版本发布接口 \texttt{POST /api/\allowbreak{}checkpoints/\allowbreak{}\{ckpt\_id\}/\allowbreak{}publish} 严格限定仅 \texttt{admin} 可调用，通过原子事务先将同引擎（\texttt{WHERE engine=?}）已有版本的 \texttt{is\_\allowbreak{}published} 置零再激活目标版本，确保每个算法引擎在任意时刻仅存在唯一线上发布版本并支持一键回滚。
 
 \subsection{隔离子进程代码安全沙箱、隐蔽对抗压测与成本审计模块}
 
-在代码评测安全边界上，\texttt{backend/sandbox.py} 的 \texttt{run\_in\_sandbox()} 函数实现了三步受控执行流程：（1）调用 \texttt{extract\_internal\_tests()} 同步扫描 \texttt{tests\_text} 中的 HumanEval 风格 \texttt{>>>} 文档测试（自动改写为 \texttt{assert (expr) == (expected)}）与 MBPP+ 风格 \texttt{assert} 语句；（2）将待测代码、提取断言及通过哨兵标记 \texttt{print('\_\_SANDBOX\_PASS\_\_')} 拼接写入独立临时 \texttt{.py} 文件；（3）调用 \texttt{subprocess.run([sys.executable, "-I", tmp\_path], capture\_output=True, text=True, timeout=timeout\_sec)} 在 Python 隔离模式子进程中运行——当且仅当退出码为 0 且标准输出包含哨兵标记时判定通过；若触发死循环或超时挂起，捕获 \texttt{subprocess.TimeoutExpired} 立即终止子进程并返回 \texttt{timed\_out = True}，并在 \texttt{finally} 块中强制清除临时脚本，确保主服务零阻塞与磁盘零垃圾残留。
+在代码评测安全边界上，\texttt{backend/\allowbreak{}sandbox.py} 的 \texttt{run\_\allowbreak{}in\_\allowbreak{}sandbox()} 函数实现了三步受控执行流程：（1）调用 \texttt{extract\_\allowbreak{}internal\_\allowbreak{}tests()} 同步扫描 \texttt{tests\_\allowbreak{}text} 中的 HumanEval 风格 \texttt{>>>} 文档测试（自动改写为等价 \texttt{assert} 断言）与 MBPP+ 风格 \texttt{assert} 语句；（2）将待测代码、提取断言及通过哨兵标记 \texttt{print(\allowbreak{}'\_\_SANDBOX\_\allowbreak{}PASS\_\_')} 拼接写入独立临时 \texttt{.py} 脚本；（3）调用 \texttt{subprocess.\allowbreak{}run()}，以 Python 隔离标志 \texttt{-I} 启动独立子进程并配合 \texttt{capture\_\allowbreak{}output=True}、\texttt{text=True} 与硬超时 \texttt{timeout\_\allowbreak{}sec} 执行该临时脚本——当且仅当退出码为 0 且标准输出包含哨兵标记时判定通过；若触发死循环或超时挂起，则捕获 \texttt{subprocess.\allowbreak{}TimeoutExpired} 立即终止子进程并返回 \texttt{timed\_\allowbreak{}out = True}，同时在 \texttt{finally} 块中强制清除临时脚本，确保主服务零阻塞与磁盘零临时文件残留。
 
-在安全压测与审计方面，\texttt{POST /api/adversarial/test} 在同一查询下并行调用 SparoDAG、OrthoDAG 与原生基线并向非锚点活跃节点注入单点隐蔽故障（\texttt{faulty\_agents = 1}），对比三者的污染拦截状态并自动记入审计表；\texttt{GET /api/audit} 按时间倒序返回最近 40 条操作日志，与 \texttt{/api/overview} 汇总的累计 Prompt/Completion Token 与 API 调用总量联动构成完整的成本治理看板。
+在安全压测与审计方面，\texttt{POST /api/\allowbreak{}adversarial/\allowbreak{}test} 针对同一查询同步对照调用 SparoDAG、OrthoDAG 与原生基线，并向非锚点活跃节点注入单点隐蔽故障（\texttt{faulty\_\allowbreak{}agents = 1}），对比三者的污染拦截状态并自动记入审计表；\texttt{GET /api/audit} 按时间倒序返回最近 40 条操作日志，与 \texttt{/api/overview} 汇总的累计 Prompt/Completion Token 与 API 调用总量联动构成完整的成本治理看板。
 
 \section{系统功能测试与性能基准验证}
 
@@ -277,7 +282,7 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
     TC-01 & \texttt{test\_\allowbreak{}health\_\allowbreak{}and\_\allowbreak{}overview} & 健康检查 \texttt{/api/health} 与总览 \texttt{/api/overview} & 返回 200，含 $\ge 3$ 模型、$\ge 15$ 角色与 $\ge 5$ 基准 & \textbf{通过} \\
     TC-02 & \texttt{test\_\allowbreak{}rbac\_\allowbreak{}enforcement} & \texttt{viewer} 建角色、\texttt{researcher} 建模型越权测试 & 越权操作均被 RBAC 依赖拦截，返回 HTTP 403 & \textbf{通过} \\
     TC-03 & \texttt{test\_\allowbreak{}dual\_\allowbreak{}engine\_\allowbreak{}inference\_\allowbreak{}and\_\allowbreak{}baseline\_\allowbreak{}compare} & 双引擎 \texttt{/api/infer} 并排对比原生基线 & 双引擎 \texttt{duplicate\_\allowbreak{}roles=0}，基线检出重复角色 & \textbf{通过} \\
-    TC-04 & \texttt{test\_\allowbreak{}role\_\allowbreak{}hot\_\allowbreak{}expansion\_\allowbreak{}and\_\allowbreak{}cleanup} & \texttt{admin} 热新增 \texttt{Security Auditor} 角色并清理 & 角色实时入库可查并可干净删除 & \textbf{通过} \\
+    TC-04 & \texttt{test\_\allowbreak{}role\_\allowbreak{}hot\_\allowbreak{}expansion\_\allowbreak{}and\_\allowbreak{}cleanup} & \texttt{admin} 热新增 \texttt{Security Auditor} 角色并清理 & 角色实时入库可查并可正常删除清理 & \textbf{通过} \\
     TC-05 & \texttt{test\_\allowbreak{}train\_\allowbreak{}and\_\allowbreak{}checkpoint\_\allowbreak{}publish} & 登记 OrthoDAG 训练作业并由 \texttt{admin} 发布权重 & 持久化 15.36s 离线指标，按引擎唯一激活权重 & \textbf{通过} \\
     TC-06 & \texttt{test\_\allowbreak{}sandbox\_\allowbreak{}pass\_\allowbreak{}and\_\allowbreak{}infinite\_\allowbreak{}loop\_\allowbreak{}kill} & 正常 \texttt{>>>} + \texttt{assert} 通过；\texttt{while True} 强杀 & 正常用例 \texttt{is\_\allowbreak{}solved=True}（提取 2 条测试）；死循环 0.6s 强杀 \texttt{timed\_\allowbreak{}out=True} & \textbf{通过} \\
     TC-07 & \texttt{test\_\allowbreak{}adversarial\_\allowbreak{}injection} & 数学域单节点隐蔽注入（\texttt{faulty\_\allowbreak{}agents=1}） & 双优化引擎标记拦截成功，原生基线未拦截 & \textbf{通过} \\
@@ -304,7 +309,7 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
     OrthoDAG 纯 CPU 离线训练 & 30 题偏好池，40 轮（25 SFT + 15 DPO） & \textbf{15.36 s}（零 GPU 依赖） & 达标 \\
     \midrule
     \multicolumn{4}{l}{\textit{（B）TopoOpt-MAS 平台端到端接口与代码沙箱安全隔离实测}} \\
-    本地 6 基准题库内存加载 & 913 道真题（含 5 主测 + GPQA-Diamond） & 缓存命中检索延迟 \textbf{$<$ 1 ms} & 达标 \\
+    本地 6 基准题库内存加载 & 913 道真题（4 项核心基准 + AIME 25/26 与 GPQA-Diamond） & 缓存命中检索延迟 \textbf{$<$ 1 ms} & 达标 \\
     沙箱死循环强杀与主服务隔离 & \texttt{while True: pass}，硬超时 0.6 s，\texttt{python -I} & \textbf{100\% 超时强杀}，临时文件自动清理，主服务零阻塞 & 达标 \\
     全量端到端 API 回归套件 & \texttt{pytest} 7 组全链路用例（含 RBAC 与沙箱） & \textbf{7 / 7 全通过}，总耗时 \textbf{1.06 s} & 达标 \\
     \bottomrule
@@ -313,4 +318,4 @@ TopoOpt-MAS 采用高内聚、低耦合的四层 B/S 软件架构（图~\ref{fig
 
 \section{本章小结}
 
-本章面向电子信息专业硕士的工程系统落地要求，设计并实现了四层 B/S 架构的多智能体通信拓扑自动优化与评测管理平台 TopoOpt-MAS。表现层以 React 18、Tailwind CSS v4、\texttt{@xyflow/react} 与 ECharts 为主栈（并保留无构建环境的静态回退），服务与存储层基于 FastAPI 与 SQLite 落地 6 张规范化数据表及 19 个受三级 RBAC 约束的 RESTful 接口。系统完整集成了本地 6 大真实基准 913 道真题高速加载、快速规划与 \texttt{live\_llm} 实时分层协作双模式工作台、离线训练指标回放与按引擎唯一激活权重治理、\texttt{python -I} 隔离子进程代码安全沙箱、隐蔽对抗注入压测及多维 Token 成本审计。最终的 7 组端到端自动化测试（1.06 s 全通）与底层引擎毫秒级性能基准共同验证了平台的工程可用性与安全边界。
+本章面向电子信息专业硕士的工程系统落地要求，设计并实现了四层 B/S 架构的多智能体通信拓扑自动优化与评测管理平台 TopoOpt-MAS。表现层以 React 18、Tailwind CSS v4、\texttt{@xyflow/react} 与 ECharts 为主栈（并保留无构建环境的静态回退），服务与存储层基于 FastAPI 与 SQLite 落地 6 张规范化数据表及 19 个受三级 RBAC 约束的 RESTful 接口。系统完整集成了本地 6 大真实基准 913 道真题高速加载、快速规划与 \texttt{live\_llm} 实时分层协作双模式工作台、离线训练指标回放与按引擎唯一激活权重治理、\texttt{python -I} 隔离子进程代码安全沙箱、隐蔽对抗注入压测及多维 Token 成本审计。最终的 7 组端到端自动化测试（1.06 s 全部通过）与底层引擎毫秒级性能基准共同验证了平台的工程可用性与安全边界。

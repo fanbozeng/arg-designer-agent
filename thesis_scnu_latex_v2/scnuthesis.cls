@@ -166,10 +166,11 @@
 \setlength{\cftfignumwidth}{3.8em}
 \setlength{\cftfigindent}{0em}
 \renewcommand{\cftfigfont}{\zihao{-4}\songti}
+\tocloftpagestyle{frontplain}
 
 % ---- 定理与命题环境 ----
 \newtheoremstyle{scnuprop}
-  {8pt}{8pt}{\songti}{2\ccwd}{\heiti\bfseries}{：}{0.2em}{}
+  {8pt}{8pt}{\normalfont}{2\ccwd}{\heiti\bfseries}{：}{0.2em}{}
 \theoremstyle{scnuprop}
 \newtheorem{proposition}{命题}[chapter]
 \newtheorem{remarknote}{性质说明}[chapter]
@@ -267,6 +268,12 @@
   \renewcommand{\footrulewidth}{0pt}
   \fancyfoot[C]{\zihao{5}\songti 第~\thepage~页}
 }
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+  \fancyfoot[C]{\zihao{5}\songti 第~\thepage~页}
+}
 
 % 2. 正文与参考文献样式：奇偶交替页眉 + 0.4pt 页眉下线 + 0.4pt 页脚上线 + 居中“第 1 页”
 \fancypagestyle{mainbody}{
@@ -322,11 +329,12 @@
 % 封面 1：中文封面
 % ==============================================================================
 \newcommand{\scnu@coverrow}[2]{%
-  \makebox[7.2em][s]{\zihao{4}\heiti\bfseries #1}：\hspace{0.5em}%
+  {\zihao{4}\heiti\bfseries\makebox[7\ccwd][s]{\xeCJKsetup{CJKglue=\hskip 0pt plus 1filll}#1}：}\hspace{0.5em}%
   \underline{\makebox[6.8cm][c]{\zihao{4}\songti #2}}\\[1.1em]%
 }
 
 \newcommand{\makecovercn}{%
+  \hypersetup{pageanchor=false}%
   \begin{titlepage}
     \thispagestyle{empty}
     \noindent
@@ -370,6 +378,7 @@
     \end{center}
   \end{titlepage}
   \cleardoublepageempty
+  \hypersetup{pageanchor=true}%
 }
 
 % ==============================================================================
@@ -381,6 +390,7 @@
 }
 
 \newcommand{\makecoveren}{%
+  \hypersetup{pageanchor=false}%
   \begin{titlepage}
     \thispagestyle{empty}
     \begin{center}
@@ -416,6 +426,7 @@
     \end{center}
   \end{titlepage}
   \cleardoublepageempty
+  \hypersetup{pageanchor=true}%
 }
 
 % ==============================================================================
@@ -423,6 +434,7 @@
 % ==============================================================================
 \newcommand{\makedefensecert}[1]{%
   \ifscnu@blind\else
+  \hypersetup{pageanchor=false}%
   \begin{titlepage}
     \thispagestyle{empty}
     \noindent
@@ -470,6 +482,7 @@
     }
   \end{titlepage}
   \cleardoublepageempty
+  \hypersetup{pageanchor=true}%
   \fi
 }
 
@@ -480,24 +493,26 @@
   \cleardoublepagefront
   \pagestyle{frontplain}
   \thispagestyle{frontplain}
+  \pdfbookmark[0]{摘\ 要}{cnabstract}
   \begin{center}
     \vspace*{4pt}
     {\zihao{3}\heiti\bfseries 摘\quad 要}
     \vspace{14pt}
   \end{center}
-  \zihao{-4}\songti
+  \zihao{-4}\normalfont
 }{%
   \par
 }
 \newcommand{\cnkeywords}[1]{%
   \vspace{10pt}
-  \noindent{\zihao{-4}\heiti\bfseries 关键词：}{\zihao{-4}\songti #1}\par
+  \noindent{\zihao{-4}\heiti\bfseries 关键词：}{\zihao{-4}\normalfont #1}\par
 }
 
 \newenvironment{enabstract}{%
   \cleardoublepagefront
   \pagestyle{frontplain}
   \thispagestyle{frontplain}
+  \pdfbookmark[0]{ABSTRACT}{enabstract}
   \begin{center}
     \vspace*{4pt}
     {\zihao{3}\bfseries ABSTRACT}
@@ -573,8 +588,10 @@
   \vspace{0.35cm}
   \hspace*{2\ccwd}本人完全意识到本声明的法律结果由本人承担。\par
   \vspace{0.9cm}
-  \hfill 论文作者签名：\underline{\makebox[3.2cm][c]{}}\hspace{1.2cm}\\[0.7em]
-  \hfill 日期：\hspace{1.5cm}年\hspace{1.0cm}月\hspace{1.0cm}日\hspace{1.2cm}\par
+  \begin{flushright}
+    论文作者签名：\underline{\makebox[3.2cm][c]{}}\hspace{1.2cm}\\[0.7em]
+    日期：\hspace{1.5cm}年\hspace{1.0cm}月\hspace{1.0cm}日\hspace{1.2cm}
+  \end{flushright}
   }
 
   \vspace{2.0cm}
@@ -589,7 +606,7 @@
   \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll@{}}
     论文作者签名：\underline{\makebox[3.0cm][c]{}} & 导师签名：\underline{\makebox[3.0cm][c]{}} \\[0.8em]
     日期：\hspace{1.2cm}年\hspace{0.8cm}月\hspace{0.8cm}日 & 日期：\hspace{1.2cm}年\hspace{0.8cm}月\hspace{0.8cm}日 \\
-  \end{tabular*}
+  \end{tabular*}\par
   }
   \fi
 }
