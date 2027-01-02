@@ -83,7 +83,7 @@
 \maketitle
 
 \begin{abstract}
-LLM-based multi-agent systems (MAS) improve complex reasoning and code synthesis via specialized collaboration, and conditional autoregressive graph generation enables dynamic team sizing and directed wiring. Yet existing autoregressive generators face three bottlenecks: 1D recurrent encodings discard prefix DAG structure and coverage gaps; quadratic edge terms overwhelm linear node/stop gradients on shared encoders during preference alignment; and unconstrained decoding induces homogeneous role cloning and negative transfer on stronger backbones. We propose \odag{} (Orthogonal Role Autoregressive Decoding), an autoregressive DAG topology framework driven by orthogonal information gain, co-designing: (1) TopoCov, fusing frontier-aware bidirectional directed graph attention with differentiable Tikhonov--Cholesky orthogonal subspace projection and $O(1)$-parameter semantic dot-product role scoring; (2) LexPref-Pool and Bal-GraphDPO, a zero-extra-query lexicographic dual-track preference pool and gradient-balanced offline alignment method trained on CPU alone without proxy reward models; and (3) OrthoMask, a without-replacement mask derived from the zero-coverage-gain property of homogeneous clones. Across five benchmarks (996 held-out items) and 16 baselines, \odag{} wins every domain (79.09\% EM / 81.82\% F1 macro; +3.44~pp EM over matched ARG-Designer, paired Bootstrap $p<0.0001$) at the lowest MAS cost (1.33M tokens; 17.9\%--68.4\% savings) with 0/996 duplicate roles. Zero-shot evaluations further confirm gains on stronger backbones (qwen-plus: +6.45~pp; DeepSeek-V4.1-Flash: +3.26~pp, $-$32.1\% tokens) and AIME~2025/2026 (+10.00~pp).
+LLM-based multi-agent systems (MAS) improve complex reasoning and code synthesis via specialized collaboration, and conditional autoregressive graph generation enables dynamic team sizing and directed wiring. Yet existing autoregressive generators face three bottlenecks: 1D recurrent encodings discard prefix DAG structure and coverage gaps; quadratic edge terms overwhelm linear node/stop gradients on shared encoders during preference alignment; and unconstrained decoding induces homogeneous role cloning and negative transfer on stronger backbones. We propose \odag{} (Orthogonal Role Autoregressive Decoding), an autoregressive DAG topology framework driven by orthogonal information gain, co-designing: (1) TopoCov, fusing frontier-aware bidirectional directed graph attention with differentiable Tikhonov--Cholesky orthogonal subspace projection and $O(1)$-parameter semantic dot-product role scoring; (2) LexPref-Pool and Bal-GraphDPO, a zero-extra-query lexicographic dual-track preference pool and gradient-balanced offline alignment method trained on CPU alone without proxy reward models; and (3) OrthoMask, a without-replacement mask derived from the zero-coverage-gain property of homogeneous clones. Across five benchmarks (996 held-out items) and 15 baselines, \odag{} wins every domain (79.09\% EM / 81.82\% F1 macro; +3.44~pp EM over matched ARG-Designer, paired Bootstrap $p<0.0001$) at the lowest MAS cost (1.33M tokens; 17.9\%--68.4\% savings) with 0/996 duplicate roles. Zero-shot evaluations further confirm gains on stronger backbones (qwen-plus: +6.45~pp; DeepSeek-V4.1-Flash: +3.26~pp, $-$32.1\% tokens) and AIME~2025/2026 (+10.00~pp).
 \end{abstract}
 
 
@@ -110,7 +110,7 @@ Intuitively, assembling an expert team requires inspecting both how existing mem
   \item \textbf{Failure Diagnosis}: We identify and quantify homogeneous role-cloning collapse (causing strong-backbone negative transfer) and quadratic node--edge gradient drowning in offline DAG preference optimization.
   \item \textbf{TopoCov and OrthoMask}: We combine frontier-aware bidirectional directed graph attention (BiDAG-Attn) with differentiable Tikhonov--Cholesky orthogonal subspace projection (OrthoProj), prove zero coverage gain for duplicate roles, and derive without-replacement masking (OrthoMask) alongside $O(1)$-parameter dot-product role scoring.
   \item \textbf{LexPref-Pool and Bal-GraphDPO}: Within the exact 30-query cold-start budget, we construct a lexicographic dual-track preference pool and optimize balanced node--edge log-likelihoods ($\alpha=0.5$) via conservative DPOP-cDPO on CPU alone without proxy reward models.
-  \item \textbf{Systematic Verification}: Across 5 domains (996 held-out items), 16 baselines, 20 controlled ablations, fairness controls, dual strong-backbone and AIME~25/26 OOD transfers, covert adversarial attacks, iso-token saturation, and 4-quadrant outcome analysis, \odag{} sets a new accuracy--cost Pareto frontier.
+  \item \textbf{Systematic Verification}: Across 5 domains (996 held-out items), 15 baselines, 20 controlled ablations, fairness controls, dual strong-backbone and AIME~25/26 OOD transfers, covert adversarial attacks, iso-token saturation, and 4-quadrant outcome analysis, \odag{} sets a new accuracy--cost Pareto frontier.
 \end{itemize}
 
 
@@ -145,11 +145,8 @@ At step $i\ge 2$, TopoCov projects recruited role embeddings $\mathbf{E}_{<i}=[\
 Each prefix node $v\in\mathcal{V}_{<i}$ receives four discrete structural coordinates: in-degree $\mathrm{deg}^-(v)$, out-degree $\mathrm{deg}^+(v)$, topological depth $\mathrm{depth}(v)$, and an \emph{unconsumed frontier indicator} $f_v=\mathbb{I}[\mathrm{deg}^+(v)=0]$:
 \begin{equation}
 \begin{aligned}
-\mathbf{h}_v^{(0)} = \mathrm{LN}\bigl(
- &\mathbf{x}_v+\mathbf{e}_{\mathrm{in}}(\deg^-(v))
- +\mathbf{e}_{\mathrm{out}}(\deg^+(v))\\
- &+\mathbf{e}_{\mathrm{dep}}(\mathrm{depth}(v))
- +f_v\mathbf{w}_{\mathrm{front}}\bigr).
+&\mathbf{h}_v^{(0)} = \mathrm{LN}\bigl(\mathbf{x}_v+\mathbf{e}_{\mathrm{in}}(\deg^-(v))+f_v\mathbf{w}_{\mathrm{front}} \\
+&\qquad\quad +\mathbf{e}_{\mathrm{out}}(\deg^+(v))+\mathbf{e}_{\mathrm{dep}}(\mathrm{depth}(v))\bigr).
 \end{aligned}
 \end{equation}
 For $\mathrm{dir}\in\{\mathrm{fwd},\mathrm{rev}\}$, scaled dot-product attention aggregates upstream premises over $\mathcal{N}^{\mathrm{fwd}}(v)=\mathcal{N}^-(v)$ and downstream context over $\mathcal{N}^{\mathrm{rev}}(v)=\mathcal{N}^+(v)$:
@@ -163,7 +160,7 @@ a_{vu}^{\mathrm{dir}}
           (\mathbf{Q}_{\mathrm{dir}}\mathbf{h}_v^{(0)})}{\sqrt{d_s}}.
 \end{aligned}
 \end{equation}
-Updating $\mathbf{h}_v=\mathbf{h}_v^{(0)}+\mathrm{FFN}(\mathrm{LN}(\mathbf{h}_v^{(0)}+\mathbf{m}_v^{\mathrm{fwd}}+\mathbf{m}_v^{\mathrm{rev}}))$ yields global readout $\mathbf{h}_{\mathrm{dag}}^{(i)}=\frac{1}{i-1}\sum_v\mathbf{h}_v$ and frontier readout $\mathbf{h}_{\mathrm{front}}^{(i)}=\frac{\sum_v f_v\mathbf{h}_v}{\max(1,\sum_v f_v)}$.
+Updating $\mathbf{h}_v=\mathbf{h}_v^{(0)}+\mathrm{FFN}(\mathrm{LN}(\mathbf{h}_v^{(0)}+\mathbf{m}_v^{\mathrm{fwd}}+\mathbf{m}_v^{\mathrm{rev}}))$ yields global readout $\mathbf{h}_{\mathrm{dag}}^{(i)}=(i-1)^{-1}\sum_v\mathbf{h}_v$ and frontier readout $\mathbf{h}_{\mathrm{front}}^{(i)}=(\sum_v f_v\mathbf{h}_v)/\max(1,\sum_v f_v)$.
 
 \paragraph{\textbf{Tikhonov--Cholesky Orthogonal Coverage (OrthoProj).}}
 Viewing recruited roles as basis vectors spanning $\mathrm{span}(\mathbf{X}_{<i})$, we project $\mathbf{z}_0$ orthogonally onto the team subspace with damping $\eta=10^{-3}$:
@@ -187,25 +184,23 @@ As $\eta\to 0^+$, let $\mathcal{S}_{<i}=\mathrm{span}(\{\mathbf{x}_1,\dots,\math
 We fuse both branches via a small-initialized residual MLP ($\mathcal{N}(0,0.01^2)$) anchored to the mean role embedding and gate with $\mathbf{t}$:
 \begin{equation}
 \begin{aligned}
-\mathbf{h}_{\mathrm{struct}}^{(i)}
- &= \frac{1}{i-1}\sum_{u=1}^{i-1}\mathbf{e}_{r_u} \\
- &\; + \mathrm{MLP}_{\mathrm{out}}\!\big([\mathbf{h}_{\mathrm{dag}}^{(i)};\mathbf{h}_{\mathrm{front}}^{(i)};
- \mathbf{r}_{\mathrm{uncov}}^{(i)};1\!-\!\gamma_{\mathrm{cov}}^{(i)}]\big),
+&\mathbf{h}_{\mathrm{struct}}^{(i)} = \tfrac{1}{i-1}\!\sum_{u=1}^{i-1}\mathbf{e}_{r_u} \\
+&\quad + \mathrm{MLP}_{\mathrm{out}}\!\big([\mathbf{h}_{\mathrm{dag}}^{(i)};\mathbf{h}_{\mathrm{front}}^{(i)};
+\mathbf{r}_{\mathrm{uncov}}^{(i)};1\!-\!\gamma_{\mathrm{cov}}^{(i)}]\big),
 \end{aligned}
 \end{equation}
-$g_i=\sigma(\langle\mathbf{h}_{\mathrm{struct}}^{(i)},\mathbf{t}\rangle/d)$, and $\tilde{\mathbf{h}}_i=(1-g_i)\mathbf{h}_{\mathrm{struct}}^{(i)}+g_i\mathbf{t}$. $\mathrm{GRU}_{\mathrm{node}}$ maps $\tilde{\mathbf{h}}_i$ and prior adjacency to $\mathbf{o}_i^{\mathrm{node}}$ and role query $\mathbf{q}_i^{\mathrm{node}}=\mathrm{MLP}_{\mathrm{out,node}}(\mathbf{o}_i^{\mathrm{node}})\in\mathbb{R}^d$. Shared projection $\mathbf{M}_{\mathcal{R}}=\mathrm{MLP}_{\mathrm{role}}(\mathbf{E}_{\mathcal{R}\cup\{\texttt{START},\texttt{STOP}\}})$ scores candidates via dot product:
+$g_i=\sigma(\langle\mathbf{h}_{\mathrm{struct}}^{(i)},\mathbf{t}\rangle/d)$, and $\tilde{\mathbf{h}}_i=(1-g_i)\mathbf{h}_{\mathrm{struct}}^{(i)}+g_i\mathbf{t}$. $\mathrm{GRU}_{\mathrm{node}}$ maps $\tilde{\mathbf{h}}_i$ and prior adjacency to $\mathbf{o}_i^{\mathrm{node}}$ and role query $\mathbf{q}_i^{\mathrm{node}}=\mathrm{MLP}_{\mathrm{out,node}}(\mathbf{o}_i^{\mathrm{node}})\in\mathbb{R}^d$. Over $\bar{\mathcal{R}}=\mathcal{R}\cup\{\texttt{STOP}\}$, shared projection $\mathbf{M}_{\mathcal{R}}=\mathrm{MLP}_{\mathrm{role}}(\mathbf{E}_{\bar{\mathcal{R}}\cup\{\texttt{START}\}})$ scores candidates via dot product:
 \begin{equation}
 \begin{aligned}
-P_\theta(r_i=r\mid G_{<i},Q)
- &= \mathrm{softmax}_{r\in\mathcal{R}\cup\{\texttt{STOP}\}} \\
- &\quad \big(\langle\mathbf{q}_i^{\mathrm{node}},\mathbf{m}_r\rangle\big).
+&P_\theta(r_i=r\mid G_{<i},Q) \\
+&\qquad = \mathrm{softmax}_{r\in\bar{\mathcal{R}}}\big(\langle\mathbf{q}_i^{\mathrm{node}},\mathbf{m}_r\rangle\big).
 \end{aligned}
 \end{equation}
 With no fixed $|\mathcal{R}|$-way head, parameters remain strictly $O(1)$ in $|\mathcal{R}|$. When $r_i\neq\texttt{STOP}$, $\mathrm{GRU}_{\mathrm{edge}}$ initialized from $\mathrm{MLP}_{\mathrm{n2e}}(\mathbf{o}_i^{\mathrm{node}})$ steps backward over $j=i-1,\dots,1$ to predict $P_\theta(e_{j\to i}\mid\cdot)$, enforcing strict acyclicity.
 
 \begin{table*}[!t]
 \centering
-\caption{Main performance comparison across five benchmarks (996 held-out items; 17 methods). \textbf{Mul.}, \textbf{Ada.}, and \textbf{Dyn.} indicate multi-agent collaboration, task-adaptive topology generation, and dynamic team sizing (\cmark/\pmark/\xmark: full/partial/none). \textbf{Bold} denotes best and \underline{underline} denotes runner-up per column; small subscripts denote gains/drops vs.\ same-$T$ Vanilla ($T=1.0$). \textbf{Tok.} reports 5-domain mean inference tokens (full per-domain tokens in Figure~\ref{fig:pareto} and Appendix, Table~S3).}
+\caption{Main performance comparison across five benchmarks (996 held-out items; 16 methods). \textbf{Mul.}, \textbf{Ada.}, and \textbf{Dyn.} indicate multi-agent collaboration, task-adaptive topology generation, and dynamic team sizing (\cmark/\pmark/\xmark: full/partial/none). \textbf{Bold} denotes best and \underline{underline} denotes runner-up per column; small subscripts denote gains/drops vs.\ Vanilla ($T=0.0$). \textbf{Tok.} reports 5-domain mean inference tokens (full per-domain tokens in Figure~\ref{fig:pareto} and Appendix, Table~S3).}
 \label{tab:main}
 {\fontsize{7.8}{9.2}\selectfont
 \setlength{\tabcolsep}{2.2pt}
@@ -216,30 +211,29 @@ With no fixed $|\mathcal{R}|$-way head, parameters remain strictly $O(1)$ in $|\
 \midrule
 \multicolumn{13}{c}{\textit{Single-Agent Methods}} \\
 \midrule
-Vanilla ($T=0$, det.) & \xmark & \xmark & \xmark & 82.26 & 64.38 & 77.10 & \underline{72.19} & 56.88 & 73.18 & 70.56 & 73.82 & 0.15M \\
-Vanilla ($T=1.0$, same-$T$) & \xmark & \xmark & \xmark & 84.68 & 66.25 & 78.04 & 71.01 & 56.88 & 72.85 & 71.37 & 74.56 & 0.14M \\
-SC@5 (blind CoT) & \xmark & \xmark & \xmark & 78.23\dn{6.5} & 68.75\up{2.5} & 79.44\up{1.4} & 67.46\dn{3.6} & 59.38\up{2.5} & 76.16 & 70.65\dn{0.7} & 74.01 & 0.89M \\
+Vanilla ($T=0.0$) & \xmark & \xmark & \xmark & 82.26 & 64.38 & 77.10 & \underline{72.19} & 56.88 & 73.18 & 70.56 & 73.82 & 0.15M \\
+SC@5 (blind CoT) & \xmark & \xmark & \xmark & 78.23\dn{4.0} & 68.75\up{4.4} & 79.44\up{2.3} & 67.46\dn{4.7} & 59.38\up{2.5} & 76.16 & 70.65\up{0.1} & 74.01 & 0.89M \\
 \midrule
 \multicolumn{13}{c}{\textit{Static Multi-Agent Topologies}} \\
 \midrule
-Star & \cmark & \xmark & \xmark & 83.87\dn{0.8} & 63.12\dn{3.1} & 77.57\dn{0.5} & 65.09\dn{5.9} & 60.62\up{3.7} & 75.99 & 70.05\dn{1.3} & 73.13 & 2.42M \\
-Chain & \cmark & \xmark & \xmark & 82.26\dn{2.4} & 75.00\up{8.8} & \underline{89.25}\up{11.2} & 64.79\dn{6.2} & 59.38\up{2.5} & 75.25 & 74.14\up{2.8} & 77.31 & 2.64M \\
-LLM-Debate & \cmark & \xmark & \xmark & 84.68\eqd{0.0} & \underline{76.25}\up{10.0} & \underline{89.25}\up{11.2} & 60.36\dn{10.7} & 61.25\up{4.4} & 76.81 & 74.36\up{3.0} & 77.47 & 3.47M \\
-Random & \cmark & \xmark & \xmark & 81.45\dn{3.2} & \underline{76.25}\up{10.0} & 88.32\up{10.3} & 68.34\dn{2.7} & 60.62\up{3.7} & 76.46 & 75.00\up{3.6} & 78.16 & 3.18M \\
+Star & \cmark & \xmark & \xmark & 83.87\up{1.6} & 63.12\dn{1.3} & 77.57\up{0.5} & 65.09\dn{7.1} & 60.62\up{3.7} & 75.99 & 70.05\dn{0.5} & 73.13 & 2.42M \\
+Chain & \cmark & \xmark & \xmark & 82.26\eqd{0.0} & 75.00\up{10.6} & \underline{89.25}\up{12.2} & 64.79\dn{7.4} & 59.38\up{2.5} & 75.25 & 74.14\up{3.6} & 77.31 & 2.64M \\
+LLM-Debate & \cmark & \xmark & \xmark & 84.68\up{2.4} & \underline{76.25}\up{11.9} & \underline{89.25}\up{12.2} & 60.36\dn{11.8} & 61.25\up{4.4} & 76.81 & 74.36\up{3.8} & 77.47 & 3.47M \\
+Random & \cmark & \xmark & \xmark & 81.45\dn{0.8} & \underline{76.25}\up{11.9} & 88.32\up{11.2} & 68.34\dn{3.8} & 60.62\up{3.7} & 76.46 & 75.00\up{4.4} & 78.16 & 3.18M \\
 \midrule
 \multicolumn{13}{c}{\textit{Adaptive Multi-Agent Frameworks}} \\
 \midrule
-DyLAN (COLM'24) & \cmark & \pmark & \pmark & 76.61\dn{8.1} & 65.62\dn{0.6} & 76.64\dn{1.4} & 68.93\dn{2.1} & 58.75\up{1.9} & 75.34 & 69.31\dn{2.1} & 72.63 & 2.05M \\
-GPTSwarm (ICML'24) & \cmark & \pmark & \xmark & 82.26\dn{2.4} & 73.12\up{6.9} & 88.79\up{10.8} & 64.20\dn{6.8} & 58.13\up{1.3} & 74.13 & 73.30\up{1.9} & 76.50 & 4.21M \\
-AgentPrune (ICLR'25) & \cmark & \pmark & \xmark & 81.45\dn{3.2} & 74.38\up{8.1} & 88.79\up{10.8} & 63.91\dn{7.1} & 57.50\up{0.6} & 72.81 & 73.21\up{1.8} & 76.27 & 3.34M \\
-AgentDropout (ACL'25) & \cmark & \pmark & \pmark & \underline{85.48}\up{0.8} & \underline{76.25}\up{10.0} & 88.32\up{10.3} & 64.20\dn{6.8} & 58.13\up{1.3} & 74.70 & 74.48\up{3.1} & 77.79 & 2.87M \\
-G-Designer (ICML'25) & \cmark & \cmark & \xmark & 83.87\dn{0.8} & 75.00\up{8.8} & 88.32\up{10.3} & 65.98\dn{5.0} & 61.25\up{4.4} & 76.12 & 74.88\up{3.5} & 77.86 & 3.76M \\
-ARG-Designer ($K=3$) & \cmark & \cmark & \cmark & 81.45\dn{3.2} & 72.50\up{6.3} & \underline{89.25}\up{11.2} & 70.71\dn{0.3} & 56.25\dn{0.6} & 71.47 & 74.03\up{2.7} & 77.08 & 2.25M \\
-ARG-Designer ($K=2$) & \cmark & \cmark & \cmark & 84.68\eqd{0.0} & 74.38\up{8.1} & 86.92\up{8.9} & 71.01\eqd{0.0} & 61.25\up{4.4} & 75.19 & 75.65\up{4.3} & 78.44 & \underline{1.62M} \\
-GTD (ACL'26) & \cmark & \cmark & \xmark & 83.06\dn{1.6} & 75.62\up{9.4} & \underline{89.25}\up{11.2} & 69.53\dn{1.5} & 60.62\up{3.7} & 76.20 & 75.62\up{4.3} & 78.73 & 2.45M \\
-TopoDIM (ACL'26F) & \cmark & \cmark & \xmark & \underline{85.48}\up{0.8} & \underline{76.25}\up{10.0} & 87.85\up{9.8} & 69.53\dn{1.5} & \underline{61.88}\up{5.0} & \underline{76.84} & \underline{76.20}\up{4.8} & \underline{79.19} & 2.20M \\
+DyLAN (COLM'24) & \cmark & \pmark & \pmark & 76.61\dn{5.7} & 65.62\up{1.2} & 76.64\dn{0.5} & 68.93\dn{3.3} & 58.75\up{1.9} & 75.34 & 69.31\dn{1.2} & 72.63 & 2.05M \\
+GPTSwarm (ICML'24) & \cmark & \pmark & \xmark & 82.26\eqd{0.0} & 73.12\up{8.7} & 88.79\up{11.7} & 64.20\dn{8.0} & 58.13\up{1.2} & 74.13 & 73.30\up{2.7} & 76.50 & 4.21M \\
+AgentPrune (ICLR'25) & \cmark & \pmark & \xmark & 81.45\dn{0.8} & 74.38\up{10.0} & 88.79\up{11.7} & 63.91\dn{8.3} & 57.50\up{0.6} & 72.81 & 73.21\up{2.6} & 76.27 & 3.34M \\
+AgentDropout (ACL'25) & \cmark & \pmark & \pmark & \underline{85.48}\up{3.2} & \underline{76.25}\up{11.9} & 88.32\up{11.2} & 64.20\dn{8.0} & 58.13\up{1.2} & 74.70 & 74.48\up{3.9} & 77.79 & 2.87M \\
+G-Designer (ICML'25) & \cmark & \cmark & \xmark & 83.87\up{1.6} & 75.00\up{10.6} & 88.32\up{11.2} & 65.98\dn{6.2} & 61.25\up{4.4} & 76.12 & 74.88\up{4.3} & 77.86 & 3.76M \\
+ARG-Designer ($K=3$) & \cmark & \cmark & \cmark & 81.45\dn{0.8} & 72.50\up{8.1} & \underline{89.25}\up{12.2} & 70.71\dn{1.5} & 56.25\dn{0.6} & 71.47 & 74.03\up{3.5} & 77.08 & 2.25M \\
+ARG-Designer ($K=2$) & \cmark & \cmark & \cmark & 84.68\up{2.4} & 74.38\up{10.0} & 86.92\up{9.8} & 71.01\dn{1.2} & 61.25\up{4.4} & 75.19 & 75.65\up{5.1} & 78.44 & \underline{1.62M} \\
+GTD (ACL'26) & \cmark & \cmark & \xmark & 83.06\up{0.8} & 75.62\up{11.2} & \underline{89.25}\up{12.2} & 69.53\dn{2.7} & 60.62\up{3.7} & 76.20 & 75.62\up{5.1} & 78.73 & 2.45M \\
+TopoDIM (ACL'26F) & \cmark & \cmark & \xmark & \underline{85.48}\up{3.2} & \underline{76.25}\up{11.9} & 87.85\up{10.8} & 69.53\dn{2.7} & \underline{61.88}\up{5.0} & \underline{76.84} & \underline{76.20}\up{5.6} & \underline{79.19} & 2.20M \\
 \midrule
-\rowcolor{oursbg}\textbf{\odag{} (Ours)} & \cmark & \cmark & \cmark & \textbf{87.10}\up{2.4} & \textbf{76.88}\up{10.6} & \textbf{90.19}\up{12.2} & \textbf{76.92}\up{5.9} & \textbf{64.38}\up{7.5} & \textbf{78.03} & \textbf{79.09}\up{7.7} & \textbf{81.82} & \textbf{1.33M} \\
+\rowcolor{oursbg}\textbf{\odag{} (Ours)} & \cmark & \cmark & \cmark & \textbf{87.10}\up{4.8} & \textbf{76.88}\up{12.5} & \textbf{90.19}\up{13.1} & \textbf{76.92}\up{4.7} & \textbf{64.38}\up{7.5} & \textbf{78.03} & \textbf{79.09}\up{8.5} & \textbf{81.82} & \textbf{1.33M} \\
 \bottomrule
 \end{tabular*}
 }
@@ -275,17 +269,14 @@ Locking the exact 30 cold-start training queries as baselines (zero external que
 Stage~1 runs balanced SFT ($\alpha=0.5$, 25 epochs) on $\{G_m^+\}$ and freezes $\pi_{\mathrm{ref}}$. Stage~2 runs conservative DPOP-cDPO~\cite{rafailov2023dpo,pal2024dpop,mitchell2023cdpo} (15 epochs) with drift guard ($\lambda_{\mathrm{pop}}=0.05$), label smoothing ($\epsilon=0.05$), and MLE anchor ($\alpha_{\mathrm{mle}}=0.10$):
 \begin{equation}
 \begin{aligned}
-\delta_\theta
- &= \beta\Bigl[\Delta\log\frac{\pi_\theta}{\pi_{\mathrm{ref}}}(G^+,G^-) \\
- &\; - \lambda_{\mathrm{pop}}\mathrm{ReLU}\big(\log\pi_{\mathrm{ref}}(G^+\!\mid\! Q) \\
- &\qquad\qquad\qquad -\log\pi_\theta(G^+\!\mid\! Q)\big)\Bigr],
+&\delta_\theta = \beta\Bigl[\Delta\log\tfrac{\pi_\theta}{\pi_{\mathrm{ref}}}(G^+,G^-) \\
+&\quad - \lambda_{\mathrm{pop}}\mathrm{ReLU}\!\big(\log\tfrac{\pi_{\mathrm{ref}}(G^+\mid Q)}{\pi_\theta(G^+\mid Q)}\big)\Bigr],
 \end{aligned}
 \end{equation}
 \begin{equation}
 \begin{aligned}
-\mathcal{L}_{\mathrm{DPO}}(\theta)
- &= \frac{1}{\sum w}\sum w\Bigl[-(1-\epsilon)\log\sigma(\delta_\theta) \\
- &\; -\epsilon\log\sigma(-\delta_\theta)
+&\mathcal{L}_{\mathrm{DPO}}(\theta) = \tfrac{1}{\sum w}\textstyle\sum w\Bigl[-(1-\epsilon)\log\sigma(\delta_\theta) \\
+&\quad -\epsilon\log\sigma(-\delta_\theta)
  -\alpha_{\mathrm{mle}}\log\pi_\theta(G^+\!\mid\! Q)\Bigr].
 \end{aligned}
 \end{equation}
@@ -293,13 +284,15 @@ Stage~1 runs balanced SFT ($\alpha=0.5$, 25 epochs) on $\{G_m^+\}$ and freezes $
 \subsection{Orthogonal Decoding (OrthoMask) and Complexity}
 
 Following Proposition~\ref{prop:ortho}, OrthoMask assigns $-\infty$ logits to the already selected roles $\mathcal{R}_{<i}=\{\phi(v)\mid v\in\mathcal{V}_{<i}\}$ before softmax:
-\begin{multline}
-\tilde{P}_\theta(r_i=r\mid G_{<i},Q)\\
- = \frac{\mathbb{I}[r\notin\mathcal{R}_{<i}]
+\begin{equation}
+\begin{aligned}
+&\tilde{P}_\theta(r_i=r\mid G_{<i},Q) \\
+&\quad = \frac{\mathbb{I}[r\notin\mathcal{R}_{<i}]
     \exp(\langle\mathbf{q}_i^{\mathrm{node}},\mathbf{m}_r\rangle)}
-    {\sum_{r'\in(\mathcal{R}\setminus\mathcal{R}_{<i})\cup\{\texttt{STOP}\}}
+    {\sum_{r'\in\bar{\mathcal{R}}\setminus\mathcal{R}_{<i}}
     \exp(\langle\mathbf{q}_i^{\mathrm{node}},\mathbf{m}_{r'}\rangle)}.
-\end{multline}
+\end{aligned}
+\end{equation}
 Per-step cost is $O((|\mathcal{E}_{<i}|+i)d_s+(i-1)^3)$, giving millisecond CPU latency with $O(1)$ parameters in $|\mathcal{R}|$ and zero online test search \textit{(Algorithm~1 and pseudocode in Appendix, Section~G)}.
 
 
@@ -336,11 +329,11 @@ Native ARG (LexPref SFT) & 87.10 & 74.26 & 83.18 & 74.38 & 60.62 & 76.59 & 75.91
 
 \subsection{Experimental Setup}
 
-We evaluate across five public benchmarks totaling 996 strictly held-out items: HumanEval+ (124) and MBPP+ (338; official EvalPlus~\cite{liu2023evalplus} Strict Plus Pass@1), MMLU-Pro~\cite{wang2024mmlupro} (160; 10-way Acc), AQuA-RAT~\cite{ling2017aqua} (214; 5-way Acc), and HotpotQA~\cite{yang2018hotpotqa} (160; EM \& Token F1), plus zero-shot competition math AIME~2025/2026 ($2\times 30=60$; transferred directly from AQuA-RAT). Under strict zero-leakage splitting, learnable methods train only on leading splits (\odag{} strictly 30 queries/domain; baselines 30--40) before freezing weights. We compare 16 baselines on identical splits and backbone (qwen-flash, \texttt{ENABLE\_THINKING=false}, $T=1.0$, \texttt{max\_tokens=1000}, \texttt{seed=42}; Nov--Dec 2026 API window), including Vanilla ($T=0/1.0$), SC@5~\cite{wei2022cot,wang2023selfconsistency}, static templates, DyLAN~\cite{liu2024dylan}, GPTSwarm, AgentPrune, AgentDropout, G-Designer, ARG-Designer ($K=3/2$), GTD, and TopoDIM. \odag{} shares one unified hyperparameter set across all 5 domains (\texttt{sft=25}, \texttt{dpo=15}, \texttt{lr=1e-4}, $\beta=0.15$, $\lambda_{\mathrm{pop}}=0.05$, $\epsilon=0.05$, $\alpha_{\mathrm{mle}}=0.10$, $\alpha=0.5$, $K=2$); tokens are logged by an independent global counter \textit{(Appendix, Sections~A--D)}.
+We evaluate across five public benchmarks totaling 996 strictly held-out items: HumanEval+ (124) and MBPP+ (338; official EvalPlus~\cite{liu2023evalplus} Strict Plus Pass@1), MMLU-Pro~\cite{wang2024mmlupro} (160; 10-way Acc), AQuA-RAT~\cite{ling2017aqua} (214; 5-way Acc), and HotpotQA~\cite{yang2018hotpotqa} (160; EM \& Token F1), plus zero-shot competition math AIME~2025/2026 ($2\times 30=60$; transferred directly from AQuA-RAT). Under strict zero-leakage splitting, learnable methods train only on leading splits (\odag{} strictly 30 queries/domain; baselines 30--40) before freezing weights. We compare 15 baselines on identical splits and backbone (qwen-flash, \texttt{ENABLE\_THINKING=false}, $T=1.0$ for MAS/SC, \texttt{max\_tokens=1000}, \texttt{seed=42}; Nov--Dec 2026 API window), including Vanilla ($T=0.0$), SC@5~\cite{wei2022cot,wang2023selfconsistency}, static templates, DyLAN~\cite{liu2024dylan}, GPTSwarm, AgentPrune, AgentDropout, G-Designer, ARG-Designer ($K=3/2$), GTD, and TopoDIM. \odag{} shares one unified hyperparameter set across all 5 domains (\texttt{sft=25}, \texttt{dpo=15}, \texttt{lr=1e-4}, $\beta=0.15$, $\lambda_{\mathrm{pop}}=0.05$, $\epsilon=0.05$, $\alpha_{\mathrm{mle}}=0.10$, $\alpha=0.5$, $K=2$); tokens are logged by an independent global counter \textit{(Appendix, Sections~A--D)}.
 
 \subsection{Main Results, Pareto Frontier, and Significance}
 
-Table~\ref{tab:main} and Figure~\ref{fig:pareto} show that \odag{} wins all five benchmarks, achieving \textbf{79.09\% EM / 81.82\% F1} (+7.72 pp EM over same-$T$ Vanilla) at the lowest MAS token cost of \textbf{1.33M} (17.9\%--68.4\% below learnable baselines). Against matched ARG-Designer ($K=2$), \odag{} gains +3.44 pp EM / +3.38 pp F1 while cutting tokens by 17.9\%; against GTD and TopoDIM, macro EM improves by +3.47 and +2.89 pp while saving 45.7\% and 39.5\% tokens. On the largest benchmark MBPP+ (338 items), \odag{} reaches 76.92\% (+5.92 pp over ARG-Designer, +7.39 pp over GTD/TopoDIM); even aligning code domains to $K=3$, mean cost is 1.40M, still lowest among all MAS. Across 10,000 paired Bootstrap resamples vs.\ matched ARG-Designer, gains hold on MBPP+ ($p=0.0012$), AQuA-RAT ($p=0.0382$), pooled 996 items (+3.87~pp F1, 95\% CI $[+2.03\%,+5.73\%]$, $p<0.0001$), and 5-domain macro (+3.38~pp F1, $p=0.0002$; \textit{Appendix, Table~S7}).
+Table~\ref{tab:main} and Figure~\ref{fig:pareto} show that \odag{} wins all five benchmarks, achieving \textbf{79.09\% EM / 81.82\% F1} (+8.53 pp EM over Vanilla $T=0.0$) at the lowest MAS token cost of \textbf{1.33M} (17.9\%--68.4\% below learnable baselines). Against matched ARG-Designer ($K=2$), \odag{} gains +3.44 pp EM / +3.38 pp F1 while cutting tokens by 17.9\%; against GTD and TopoDIM, macro EM improves by +3.47 and +2.89 pp while saving 45.7\% and 39.5\% tokens. On the largest benchmark MBPP+ (338 items), \odag{} reaches 76.92\% (+5.92 pp over ARG-Designer, +7.39 pp over GTD/TopoDIM); even aligning code domains to $K=3$, mean cost is 1.40M, still lowest among all MAS. Across 10,000 paired Bootstrap resamples vs.\ matched ARG-Designer, gains hold on MBPP+ ($p=0.0012$), AQuA-RAT ($p=0.0382$), pooled 996 items (+3.87~pp F1, 95\% CI $[+2.03\%,+5.73\%]$, $p<0.0001$), and 5-domain macro (+3.38~pp F1, $p=0.0002$; \textit{Appendix, Table~S7}).
 
 \subsection{Controlled Ablations and Fairness Controls}
 

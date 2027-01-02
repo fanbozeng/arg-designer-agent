@@ -318,9 +318,9 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \paragraph{（2）对比基线体系}
 
-在统一底座与测试切分下对比覆盖五代演进脉络的 \textbf{16 组代表性基线}：
+在统一底座与测试切分下对比覆盖五代演进脉络的 \textbf{15 组代表性基线}：
 \begin{itemize}
-  \item \textbf{单智能体与采样基线}：Vanilla（单次前向推理，$\tau=0$ 与同温 $\tau=1.0$）、SC@5\cite{wang2023sc}（5 次独立思维链采样盲测多数投票）；
+  \item \textbf{单智能体与采样基线}：Vanilla（单次前向推理，$\tau=0.0$）、SC@5\cite{wang2023sc}（5 次独立思维链采样盲测多数投票）；
   \item \textbf{静态手工协作拓扑}：Star、Chain、Random、LLM-Debate\cite{du2024debate}；
   \item \textbf{动态路由与固定规模图结构学习}：DyLAN\cite{liu2024dylan}（COLM'24）、GPTSwarm\cite{zhuge2024gptswarm}（ICML'24）、AgentPrune\cite{zhang2025agentprune}（ICLR'25）、AgentDropout\cite{wang2025agentdropout}（ACL'25）、G-Designer\cite{zhang2025gdesigner}（ICML'25）；
   \item \textbf{近期前沿拓扑生成基线}：直接同源原生自回归基线 ARG-Designer\cite{li2026argdesigner}（AAAI'26 Oral，同时汇报标准 $T=3$ 轮协议与统一 $T=2$ 轮对齐协议）、引导式离散图扩散 GTD\cite{jiang2026gtd}（ACL'26）与异构关系图网络 TopoDIM\cite{sun2026topodim}（ACL'26 Findings）。
@@ -334,7 +334,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \paragraph{（1）5 域 996 题主实验对比}
 
-表~\ref{tab:4_2} 给出了 ORAD 与 16 组对比基线（含 $\tau=0$ 与同温 $\tau=1.0$ 双口径 Vanilla）在 5 个基准上的完整性能与 5 域平均推理 Token 开销。ORAD 在\textbf{全部 5 个基准上均取得单域最优成绩}，5 域宏平均达到 \textbf{79.09\% EM / 81.82\% F1}（较确定性 Vanilla $\tau=0$ 净胜 $+8.53\%$ EM / $+8.00\%$ F1，较同温 Vanilla $\tau=1.0$ 净胜 $+7.72\%$ EM / $+7.26\%$ F1），同时将 5 域平均实测推理开销压降至多智能体基线最低的 \textbf{1.33M Token}。
+表~\ref{tab:4_2} 给出了 ORAD 与 15 组对比基线在 5 个基准上的完整性能与 5 域平均推理 Token 开销。ORAD 在\textbf{全部 5 个基准上均取得单域最优成绩}，5 域宏平均达到 \textbf{79.09\% EM / 81.82\% F1}（较确定性 Vanilla $\tau=0.0$ 净胜 $+8.53\%$ EM / $+8.00\%$ F1），同时将 5 域平均实测推理开销压降至多智能体基线最低的 \textbf{1.33M Token}。
 
 \begin{table}[htbp]
   \centering
@@ -347,8 +347,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \toprule
     \textbf{方法类别} & \textbf{方法} & \textbf{HumanEval+ (124)} & \textbf{MMLU-Pro (160)} & \textbf{AQuA-RAT (214)} & \textbf{MBPP+ (338)} & \textbf{HotpotQA EM / F1 (160)} & \textbf{5 域宏平均 (EM / F1)} & \textbf{5 域均 Token} \\
     \midrule
-    单模型 ($\tau=0$) & Vanilla（确定性解码） & 82.26\% & 64.38\% & 77.10\% & 72.19\% & 56.88\% / 73.18\% & 70.56\% / 73.82\% & 0.15M \\
-    单模型 ($\tau=1.0$) & Vanilla（同温盲测） & 84.68\% & 66.25\% & 78.04\% & 71.01\% & 56.88\% / 72.85\% & 71.37\% / 74.56\% & 0.14M \\
+    单模型 ($\tau=0.0$) & Vanilla（确定性解码） & 82.26\% & 64.38\% & 77.10\% & 72.19\% & 56.88\% / 73.18\% & 70.56\% / 73.82\% & 0.15M \\
     单模型采样 & SC@5（盲测口径） & 78.23\% & 68.75\% & 79.44\% & 67.46\% & 59.38\% / 76.16\% & 70.65\% / 74.01\% & 0.89M \\
     静态拓扑 & Star & 83.87\% & 63.12\% & 77.57\% & 65.09\% & 60.62\% / 75.99\% & 70.05\% / 73.13\% & 2.42M \\
     静态拓扑 & Chain & 82.26\% & 75.00\% & 89.25\% & 64.79\% & 59.38\% / 75.25\% & 74.14\% / 77.31\% & 2.64M \\
