@@ -572,7 +572,7 @@
   \par
 }
 \newcommand{\enkeywords}[1]{%
-  \vspace{10pt}
+  \vspace{6pt}
   \noindent{\zihao{-4}\bfseries Keywords: }{\zihao{-4}\rmfamily #1}\par
 }
 
