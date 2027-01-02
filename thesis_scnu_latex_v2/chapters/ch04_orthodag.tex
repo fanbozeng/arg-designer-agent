@@ -727,7 +727,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \midrule
     MBPP+ & \texttt{Mbpp/130} (\texttt{max\_occurrences}) & 5$\times$ Bug Fixer（4/5 重复） & Programming Expert $\rightarrow$ \{Bug Fixer, Algorithm Designer, Project Manager\} & 消除 5 倍同质克隆，4 正交角色协同通过 35$\times$ 边界测试 \\
     HumanEval+ & \texttt{HumanEval/120} (\texttt{maximum}) & Algorithm Designer $\rightarrow$ Programming Expert $\rightarrow$ Algorithm Designer（缺测试员） & Programming Expert $\rightarrow$ \{Project Manager $\rightarrow$ Algorithm Designer, Test Analyst\} & 自动引入 Test Analyst 捕获边界条件异常 \\
-    AQuA-RAT & \texttt{aqua\_236}（组合计数，总价 $>$ \$4） & 3$\times$ Critic, Knowledgeable Expert, Mathematician（误答 D=66） & Critic $\rightarrow$ Mathematician $\rightarrow$ Programmer $\rightarrow$ Economist（4 节点零重复，答对 C=46） & 消除 3 倍批判克隆，符号推导、程序验算与金额核算协同一次算准 \\
+    AQuA-RAT & \texttt{aqua\_236}（组合计数，总价 $>$ \$4） & 3$\times$ Critic, Knowledgeable Expert, Mathematician（误答 D=66） & Critic $\rightarrow$ Programmer $\rightarrow$ Mathematician $\rightarrow$ Economist（4 节点零重复，答对 C=46） & 消除 3 倍批判克隆，边界审查、程序验算、符号推导与金额核算协同一次算准 \\
     MMLU-Pro & \texttt{mmlu\_pro\_52}（幂级数收敛） & 4$\times$ Critic（3/4 同质重复） & Critic $\rightarrow$ Historian（2 节点，人数 -50\%） & 以极简异构双人组替代 4 人同质回音室 \\
     HotpotQA & \texttt{hotpotqa\_105}（多跳外交驻地问答） & 3$\times$ Critic, Knowledgeable Expert, Mathematician（过度质疑拒答） & Mathematician $\rightarrow$ Economist（2 节点，人数 -60\%） & 消除 3 倍批判克隆引发的拒答，精准抽取目标实体 \\
     \bottomrule
@@ -747,7 +747,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \paragraph{（3）全量 996 题四象限结果转移与难度体制分层分析}
 
-表~\ref{tab:4_15} 与图~\ref{fig:4_12} 汇报了全量 996 题上 ORAD 相对同温 Vanilla（$\tau=1.0$）及原生 ARG-Designer 的四象限转移矩阵。在全量 996 题上，ORAD 相对同温 Vanilla 救回 \textbf{104 题}而仅误伤 26 题（救回/误伤比 \textbf{4.00$\times$}，MMLU-Pro 达 18.00$\times$、AQuA-RAT 达 14.00$\times$），相对原生 ARG-Designer 净胜 \textbf{+52 题}（3.17$\times$）；在简单体制（$n=709$）上保真度达 \textbf{96.33\%}（原生 ARG-Designer 92.24\%），在高难体制（$n=287$）上错题救回率达 \textbf{36.24\%}（领先原生基线 $+8.01\%$）。
+表~\ref{tab:4_15} 与图~\ref{fig:4_12} 汇报了全量 996 题上 ORAD 相对同温 Vanilla（$\tau=1.0$）及 $T=2$ 对齐原生 ARG-Designer 的四象限转移矩阵。在全量 996 题上，ORAD 相对同温 Vanilla 救回 \textbf{104 题}而仅误伤 26 题（救回/误伤比 \textbf{4.00$\times$}，MMLU-Pro 达 18.00$\times$、AQuA-RAT 达 14.00$\times$），相对原生 ARG-Designer 净胜 \textbf{+39 题}（救回 69 题、误伤 30 题，救回/误伤比 \textbf{2.30$\times$}）；在简单体制（$n=709$）上保真度达 \textbf{96.33\%}（原生 ARG-Designer 93.37\%，领先 $+2.96\%$），在高难体制（$n=287$）上错题救回率达 \textbf{36.24\%}（原生 ARG-Designer 29.97\%，领先 $+6.27\%$）。
 
 \begin{table}[htbp]
   \centering
@@ -766,7 +766,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     MMLU-Pro (160) \textit{(vs. Vanilla)} & 105 & 36 & \textbf{18} & \textbf{1} & \textbf{+17} & 33.33\% / \textbf{0.94\%} & \textbf{18.00$\times$} \\
     HotpotQA EM (160) \textit{(vs. Vanilla)} & 85 & 51 & \textbf{18} & 6 & +12 & 26.09\% / 6.59\% & \textbf{3.00$\times$} \\
     \textbf{全量 996 题合并 \textit{(vs. Vanilla)}} & \textbf{683} & 183 & \textbf{104} & \textbf{26} & \textbf{+78} & \textbf{36.24\% / 3.67\%} & \textbf{4.00$\times$} \\
-    \textbf{全量 996 题合并 \textit{(vs. 原生 ARG-Designer)}} & \textbf{711} & 185 & \textbf{76} & \textbf{24} & \textbf{+52} & \textbf{29.12\% / 3.27\%} & \textbf{3.17$\times$} \\
+    \textbf{全量 996 题合并 \textit{(vs. 原生 ARG-Designer)}} & \textbf{718} & 179 & \textbf{69} & \textbf{30} & \textbf{+39} & \textbf{27.82\% / 4.01\%} & \textbf{2.30$\times$} \\
     \bottomrule
   \end{tabular}}
 \end{table}

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from PIL import Image
 
 sys.path.insert(0, "/Users/caobenhui/Documents/01工作/项目学习/魔改idea/GDesigner/scripts")
 from topconf_icon_kit import TopConfCanvas, INK, MUTED
@@ -199,11 +200,11 @@ def build(lang: str = "zh"):
         query_lines=[
             [("Mbpp/256 · count_Primes_nums(n)", "#BE123C", True)],
             [("Write a python function to count the number of prime", "#334155", False)],
-            [("numbers strictly less than a given integer n.  (80× Tests)", "#334155", False)],
+            [("numbers strictly less than a given integer n.  (35× Tests)", "#334155", False)],
         ],
         off_avatars=[("test", "Test", False), ("alg", "Alg\n#1", True), ("alg", "Alg\n#2", True),
                      ("alg", "Alg\n#3", True), ("alg", "Alg\n#4", True)],
-        off_badge="✗ 80× Fail · 4× Alg Clones" if en else "✗ 80× 失败 · 4× Alg 克隆",
+        off_badge="✗ 35× Fail · 4× Alg Clones" if en else "✗ 35× 失败 · 4× Alg 克隆",
         our_root=("prog", "Prog*\nSieve" if en else "Prog*\n筛法实现"),
         our_branches=[
             ("pm", "Project Mgr · Spec" if en else "Project Mgr · 结构边界", "#EFF6FF"),
@@ -233,10 +234,10 @@ def build(lang: str = "zh"):
         off_avatars=[("critic", "Critic\n#1", True), ("critic", "Critic\n#2", True), ("critic", "Critic\n#3", True),
                      ("know", "Know", False), ("math", "Math", False)],
         off_badge="✗ Wrong D=66 · 3× Critic" if en else "✗ 错选 D=66 · 3× Critic",
-        our_root=("math", "Math\nCases" if en else "Math\n分类枚举"),
+        our_root=("critic_calm", "Critic\nBound" if en else "Critic\n边界审计"),
         our_branches=[
-            ("critic_calm", "Critic · Bound (> $4)" if en else "Critic · 边界 (> $4)", "#FFF1F2"),
             ("prog", "Programmer · Check" if en else "Programmer · 数值验算", "#EFF6FF"),
+            ("math", "Math · Casework" if en else "Math · 分类枚举", "#FFF1F2"),
             ("econ", "Economist · Sum" if en else "Economist · 金额核对", "#ECFDF5"),
         ],
         our_group_label="Zero-Dup Cross Verify",
@@ -253,16 +254,16 @@ def build(lang: str = "zh"):
             [
                 [("Mbpp/130 · max_occurrences(nums)", "#0E7490", True)],
                 [("Find the item with maximum frequency in a given list.", "#334155", False)],
-                [("Evaluated under EvalPlus 80× edge-case stress tests (ties/empty).", MUTED, False)],
+                [("Evaluated under EvalPlus 35× edge-case stress tests (ties/empty).", MUTED, False)],
             ] if en else [
                 [("Mbpp/130 · max_occurrences(nums)", "#0E7490", True)],
                 [("Find the item with maximum frequency in a given list.", "#334155", False)],
-                [("需通过 EvalPlus 80× 极端边界压力单测（空值/并列频次）。", MUTED, False)],
+                [("需通过 EvalPlus 35× 极端边界压力单测（空值/并列频次）。", MUTED, False)],
             ]
         ),
         off_avatars=[("bug", "Bug\n#1", True), ("bug", "Bug\n#2", True), ("bug", "Bug\n#3", True),
                      ("bug", "Bug\n#4", True), ("bug", "Bug\n#5", True)],
-        off_badge="✗ 80× Fail · 5× Bug Clones" if en else "✗ 80× 失败 · 5× Bug 全克隆",
+        off_badge="✗ 35× Fail · 5× Bug Clones" if en else "✗ 35× 失败 · 5× Bug 全克隆",
         our_root=("prog", "Prog*\nCore" if en else "Prog*\n核心实现"),
         our_branches=[
             ("bug", "Bug Fixer · Edge" if en else "Bug Fixer · 异常修复", "#EEF2FF"),
@@ -270,8 +271,8 @@ def build(lang: str = "zh"):
             ("pm", "Project Mgr · Spec" if en else "Project Mgr · 规范把关", "#F0FDFA"),
         ],
         our_group_label="4-Role Orthogonal DAG",
-        our_sol="80× ✓",
-        our_badge="✓ 80× Pass · 4 Nodes (-20%) · 0 Dup" if en else "✓ 80× 通过 · 4 节点 (-20%) · 零重复",
+        our_sol="35× ✓",
+        our_badge="✓ 35× Pass · 4 Nodes (-20%) · 0 Dup" if en else "✓ 35× 通过 · 4 节点 (-20%) · 零重复",
     )
 
     # Subtle bottom note
@@ -283,18 +284,25 @@ def build(lang: str = "zh"):
     )
 
     if en:
+        acl_dir = Path("/Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/paper_acl2027/figures")
         ijcai_dir = Path("/Users/caobenhui/Documents/01工作/项目学习/魔改idea/arg-designer-agent/paper_ijcai27_en/figures")
-        svg_p = OUT_DIR / "fig10_case_orthodag_topconf_en.svg"
-        pptx_p = OUT_DIR / "fig10_case_orthodag_topconf_en.pptx"
-        png_p = ijcai_dir / "fig10_case_orthodag_topconf.png"
+        svg_p = OUT_DIR / "fig10_case_orad_topconf_en.svg"
+        pptx_p = OUT_DIR / "fig10_case_orad_topconf_en.pptx"
+        png_p = ijcai_dir / "fig10_case_orad_topconf.png"
         cv.save(svg_p, pptx_p, png_p)
-        print(f"Built Work 2 EN TopConf figure: {png_p}")
+        with Image.open(png_p) as im:
+            im.save(png_p, dpi=(300, 300))
+            im.save(acl_dir / "fig10_case_orad_topconf.png", dpi=(300, 300))
+            im.save(OUT_DIR / "fig10_case_orad_topconf_en.png", dpi=(300, 300))
+        print(f"Built Work 2 EN TopConf figure (300 DPI): {png_p} & {acl_dir / 'fig10_case_orad_topconf.png'}")
     else:
         svg_p = OUT_DIR / "fig10_case_orthodag_topconf.svg"
         pptx_p = OUT_DIR / "fig10_case_orthodag_topconf_editable.pptx"
         png_p = OUT_DIR / "fig10_case_orthodag_topconf.png"
         cv.save(svg_p, pptx_p, png_p)
-        print(f"Built Work 2 ZH TopConf figure: {png_p}")
+        with Image.open(png_p) as im:
+            im.save(png_p, dpi=(300, 300))
+        print(f"Built Work 2 ZH TopConf figure (300 DPI): {png_p}")
 
 
 if __name__ == "__main__":

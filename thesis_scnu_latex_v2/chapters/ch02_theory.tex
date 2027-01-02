@@ -9,9 +9,9 @@
 \subsection{大语言模型智能体基本组成与推理流程}
 \label{sec:2_1_1_single_agent}
 
-常规大语言模型多采用“单次提示—单次输出”的被动响应模式，面对多步逻辑推演、边界校验或需要外部环境反馈的复杂任务时，容易受制于静态参数记忆与单次生成的注意力分散。基于大语言模型的自主智能体（LLM-based Agent）则以大语言模型为推理核心，结合角色约束、状态记忆与外部工具接口，使其能够围绕任务目标完成规划、执行并根据观察结果迭代修正\cite{xi2025agentsurvey,yao2023react}。
+常规大语言模型多采用“单次提示到单次输出”的被动响应模式，面对多步逻辑推演、边界校验或需要外部环境反馈的复杂任务时，容易受制于静态参数记忆与单次生成的注意力分散。基于大语言模型的自主智能体（LLM-based Agent）则以大语言模型为推理核心，结合角色约束、状态记忆与外部工具接口，使其能够围绕任务目标完成规划、执行并根据观察结果迭代修正\cite{xi2025agentsurvey,yao2023react}。
 
-结合后续拓扑建模与平台开发需求，本文将单个大语言模型智能体形式化为四元组 $v_i = \{\mathrm{Base}_i, \mathrm{Role}_i, \mathrm{State}_i, \mathrm{Plugins}_i\}$（见图~\ref{fig:2_1_agent_mas}(a)）。其中，$\mathrm{Base}_i$ 为参数冻结的生成式大语言模型底座，在统一解码参数（采样温度 $\tau$、最大输出长度等）下负责语义理解与推理生成；$\mathrm{Role}_i$ 通过系统提示词（System Prompt）限定智能体的专业视角、审查职责与输出格式（如编程专家、数学家、批判审查员等），将同构底座分化为异质协作单元，特定领域中承担核心求解职责的角色构成领域锚点集合 $\mathcal{V}_{\text{anchor}}$；$\mathrm{State}_i$ 由轮内短期上下文与跨轮历史状态组成，既接收任务查询与上游消息，也保留节点上一轮生成的自身记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$ 以支持多轮修正；$\mathrm{Plugins}_i$ 表示推理策略与外部工具插件，单体内部可采用思维链（CoT）\cite{wei2022cot}、自洽多数投票（SC@$K$）\cite{wang2023sc}及“推理—行动—观察”交互模式（ReAct）\cite{yao2023react}，代码生成任务还可挂载隔离子进程执行器（如 \texttt{PyExecutor} 沙箱）运行公开单元测试，将报错信息传回下一轮调试或在单测通过后直接早停。
+结合后续拓扑建模与平台开发需求，本文将单个大语言模型智能体形式化为四元组 $v_i = \{\mathrm{Base}_i, \mathrm{Role}_i, \mathrm{State}_i, \mathrm{Plugins}_i\}$（见图~\ref{fig:2_1_agent_mas}(a)）。其中，$\mathrm{Base}_i$ 为参数冻结的生成式大语言模型底座，在统一解码参数（采样温度 $\tau$、最大输出长度等）下负责语义理解与推理生成；$\mathrm{Role}_i$ 通过系统提示词（System Prompt）限定智能体的专业视角、审查职责与输出格式（如编程专家、数学家、批判审查员等），将同构底座分化为异质协作单元，特定领域中承担核心求解职责的角色构成领域锚点集合 $\mathcal{V}_{\text{anchor}}$；$\mathrm{State}_i$ 由轮内短期上下文与跨轮历史状态组成，既接收任务查询与上游消息，也保留节点上一轮生成的自身记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$ 以支持多轮修正；$\mathrm{Plugins}_i$ 表示推理策略与外部工具插件，单体内部可采用思维链（CoT）\cite{wei2022cot}、自洽多数投票（SC@$K$）\cite{wang2023sc}及“推理、行动与观察”交互模式（ReAct）\cite{yao2023react}，代码生成任务还可挂载隔离子进程执行器（如 \texttt{PyExecutor} 沙箱）运行公开单元测试，将报错信息传回下一轮调试或在单测通过后直接早停。
 
 \begin{figure}[htbp]
   \centering
@@ -98,7 +98,7 @@
 \subsection{多智能体协同范式、时空上下文装配与通信代价}
 \label{sec:2_1_2_mas_collab}
 
-面对高复杂度算法合成与多跳跨学科推演，单一智能体的独立求解易陷入初始逻辑偏差。拓展单模型能力边界主要有两条路径：一是输出级独立集成（如 SC@$K$ 独立采样后执行多数投票\cite{wang2023sc}），各采样轨迹互不交互，在同质错误分布下边际收益随采样次数增加迅速趋于饱和；二是通过多智能体协同，在中间推理阶段引入异质角色分工与有向信息传递，实现“拆解—核验—修正”的群体增益。按拓扑形态划分，经典交互范式涵盖链式流水线（Chain）、中心星型（Star）、树状层级（Tree）、全连接（Complete）以及多轮全员辩论（LLM-Debate）\cite{du2024debate}等。
+面对高复杂度算法合成与多跳跨学科推演，单一智能体的独立求解易陷入初始逻辑偏差。拓展单模型能力边界主要有两条路径：一是输出级独立集成（如 SC@$K$ 独立采样后执行多数投票\cite{wang2023sc}），各采样轨迹互不交互，在同质错误分布下边际收益随采样次数增加迅速趋于饱和；二是通过多智能体协同，在中间推理阶段引入异质角色分工与有向信息传递，实现“拆解、核验与修正”的群体增益。按拓扑形态划分，经典交互范式涵盖链式流水线（Chain）、中心星型（Star）、树状层级（Tree）、全连接（Complete）以及多轮全员辩论（LLM-Debate）\cite{du2024debate}等。
 
 为杜绝同轮交互中的循环依赖并支持分层并发调度，多智能体协同推理通常沿有向无环图（DAG）的拓扑分层序展开（见图~\ref{fig:2_1_agent_mas}(b)）。在总交互轮数 $T$ 的第 $t \in \{1, \dots, T\}$ 轮中，每个活跃节点 $v_i$ 接收原始查询 $Q$、本轮空间前驱节点的推理输出集合 $\mathcal{M}_{\mathrm{spa}}^{(t)}(v_i) = \{m_j^{(t)} \mid (v_j, v_i) \in \mathcal{E}_{s,t}\}$ 以及自身上一轮历史记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$，经由提示词上下文装配函数生成当轮响应：
 
@@ -196,7 +196,7 @@ G = (\mathcal{V}, \mathcal{E}, \phi), \qquad \mathcal{V} = \{v_1, \dots, v_n\}, 
 
 \subsection{图卷积、动态图注意力（GATv2）与特征线性调制（FiLM）}
 
-图神经网络通过在节点邻域内迭代聚合特征来捕获非欧几里得拓扑结构。经典的图卷积网络（Graph Convolutional Network, GCN）\cite{kipf2017gcn}按照对称归一化邻接矩阵执行各向同性聚合，其邻域权重仅取决于节点度而难以随节点语义变化。标准图注意力网络（GAT）虽引入了可学习的节点对注意力系数，但 Brody 等人指出其线性变换与注意力向量连续相乘导致注意力排序对查询节点无关（即静态注意力缺陷）。动态图注意力网络 GATv2\cite{brody2022gatv2}通过将 $\mathrm{LeakyReLU}$ 非线性激活前移至线性变换之后，使任意节点对 $(v_i, v_j)$ 的注意力权重能够随目标节点与邻居节点特征联合动态调整：
+图神经网络通过在节点邻域内迭代聚合特征来捕获非欧几里得拓扑结构，相关理论与方法体系已在多篇综述中得到系统梳理\cite{xu2020gcnsurvey,wu2022gnnsurvey}。经典的图卷积网络（Graph Convolutional Network, GCN）\cite{kipf2017gcn}按照对称归一化邻接矩阵执行各向同性聚合，其邻域权重仅取决于节点度而难以随节点语义变化。标准图注意力网络（GAT）虽引入了可学习的节点对注意力系数，但 Brody 等人指出其线性变换与注意力向量连续相乘导致注意力排序对查询节点无关（即静态注意力缺陷）。动态图注意力网络 GATv2\cite{brody2022gatv2}通过将 $\mathrm{LeakyReLU}$ 非线性激活前移至线性变换之后，使任意节点对 $(v_i, v_j)$ 的注意力权重能够随目标节点与邻居节点特征联合动态调整：
 
 \begin{equation}
 \label{eq:2_2}
@@ -297,7 +297,7 @@ FastAPI 基于 Python 类型注解、Starlette 异步网关接口（ASGI）与 P
 
 在数据存储层，平台选用零配置嵌入式关系数据库 \textbf{SQLite} 存储模型配置、专家角色池、训练作业、权重版本、推理快照与成本审计六类业务实体，在保证 ACID 事务一致性与单文件便携部署的同时，通过结构化 JSON 字段灵活承载变长 DAG 拓扑与逐轮专家发言轨迹。
 
-在代码生成评测安全层，直接调用宿主解释器的 \texttt{exec()} 或 \texttt{eval()} 运行大语言模型生成的不可信 Python 代码存在极高安全与可用性风险——一旦生成代码包含无限循环（如 \texttt{while True: pass}）、递归栈溢出或非法环境变量探测，将直接导致整个 Web 后端事件循环阻塞或崩溃。为此，平台采用\textbf{操作系统级隔离子进程沙箱}技术：将待测代码与自动提取的文档测试（\texttt{>>>}）及断言（\texttt{assert}）写入隔离临时脚本，调用 \texttt{subprocess.run([sys.\allowbreak{}executable, "-I", tmp\_\allowbreak{}path], timeout=timeout\_\allowbreak{}sec)} 在 Python 隔离模式（\texttt{-I} 标志自动禁止加载当前工作目录模块、用户站点包及 \texttt{PYTHONPATH} 环境变量注入）的独立子进程中执行；一旦触发 \texttt{subprocess.\allowbreak{}TimeoutExpired} 异常立即由内核级信号强杀子进程，并在 \texttt{finally} 清理块中销毁临时文件，确保主 Web 服务零阻塞与执行环境无污染。
+在代码生成评测安全层，直接调用宿主解释器的 \texttt{exec()} 或 \texttt{eval()} 运行大语言模型生成的不可信 Python 代码存在极高安全与可用性风险：一旦生成代码包含无限循环（如 \texttt{while True: pass}）、递归栈溢出或非法环境变量探测，将直接导致整个 Web 后端事件循环阻塞或崩溃。为此，平台采用\textbf{操作系统级隔离子进程沙箱}技术：将待测代码与自动提取的文档测试（\texttt{>>>}）及断言（\texttt{assert}）写入隔离临时脚本，调用 \texttt{subprocess.run([sys.\allowbreak{}executable, "-I", tmp\_\allowbreak{}path], timeout=timeout\_\allowbreak{}sec)} 在 Python 隔离模式（\texttt{-I} 标志自动禁止加载当前工作目录模块、用户站点包及 \texttt{PYTHONPATH} 环境变量注入）的独立子进程中执行；一旦触发 \texttt{subprocess.\allowbreak{}TimeoutExpired} 异常立即由内核级信号强杀子进程，并在 \texttt{finally} 清理块中销毁临时文件，确保主 Web 服务零阻塞与执行环境无污染。
 
 \section{底座大语言模型与语义嵌入模型选型依据}
 \label{sec:2_6_model_selection}

@@ -81,9 +81,9 @@ def main() -> None:
             "MBPP+ 338\nEasy (n=240)",
             "MBPP+ 338\nHard (n=98)",
         ]
-        arg_vals = [92.2, 28.2, 91.2, 21.4]
+        arg_vals = [93.4, 30.0, 91.2, 21.4]
         ours_vals = [96.3, 36.2, 96.2, 29.6]
-        deltas = ["+4.1%", "+8.0%", "+5.0%", "+8.2%"]
+        deltas = ["+3.0%", "+6.3%", "+5.0%", "+8.2%"]
         x2 = np.arange(len(groups))
         w2 = 0.35
         r1 = ax2.bar(x2 - w2 / 2, arg_vals, width=w2, color=C_NAVY, edgecolor="white", lw=0.8,

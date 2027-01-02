@@ -474,7 +474,7 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
     \textbf{扫描超参数} & \textbf{取值} & \textbf{Base Pass@1} & \textbf{Strict Plus Pass@1} & \textbf{Eval 平均边数} & \textbf{Eval 总 Token} & \textbf{Eval API} & \textbf{Train Token} \\
     \midrule
     \textbf{成本权重} $\lambda_c$ & 0.00 & 88.55\% & 81.94\% $\pm$ 2.10\% & 2.01 & 783.7k $\pm$ 317.2k & 1,020 $\pm$ 371 \textit{(失稳)} & — \\
-    \textit{(5-Seed: 42,43,44,3407,114514)} & 0.02 & 89.84\% & 82.42\% $\pm$ 2.82\% & 0.92 & \textbf{635.1k $\pm$ 16.0k} & 859 $\pm$ 22 & — \\
+    \textit{(5 组独立随机种子)} & 0.02 & 89.84\% & 82.42\% $\pm$ 2.82\% & 0.92 & \textbf{635.1k $\pm$ 16.0k} & 859 $\pm$ 22 & — \\
     \textit{(固定 $K=4, T=3$)} & \textbf{0.05 \textit{(默认)}} & \textbf{90.65\%} & \textbf{85.16\% $\pm$ 2.18\%} & \textbf{0.92} & 648.7k $\pm$ 24.5k & 851 $\pm$ 24 & — \\
      & 0.10 & 89.52\% & 82.90\% $\pm$ 2.38\% & 0.92 & 647.2k $\pm$ 25.2k & \textbf{850 $\pm$ 18} & — \\
     \textbf{组采样数} $K$ & 1 \textit{(REINFORCE)} & 91.13\% & 84.68\% & 3.99 & 1,285.9k & — & \textbf{160.1k} \\

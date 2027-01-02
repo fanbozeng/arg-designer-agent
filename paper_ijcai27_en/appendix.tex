@@ -25,6 +25,7 @@
 \usepackage{amsthm}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{tabularx}
 \usepackage{xcolor}
 \usepackage[switch]{lineno}
 \usepackage{fvextra}
@@ -65,15 +66,18 @@
 
 \begin{document}
 
-\maketitle
+\onecolumn
+\makeatletter
+\@maketitle
+\makeatother
 
 \appendix
 
 \section{Benchmark Statistics and Expert Role Pool Definitions}
 
-Table~\ref{tab:app_datasets} summarizes the five core held-out benchmarks (996 items) and two competition math zero-shot transfer benchmarks (60 items). Table~\ref{tab:app_roles} details the domain expert role pools. \textit{(Note: To match open-source baseline code keys, the configuration retains the spelling \texttt{Knowlegable Expert}, standardized as \texttt{Knowledgeable Expert} in the paper. On \texttt{HotpotQA}, \texttt{ORAD} adopts the unified compact 5-role pool, whereas native \texttt{ARG-Designer} uses its original 6-role pool; unified 5-role controls appear in Appendix~I.)}
+Table~\ref{tab:app_datasets} summarizes the five core held-out benchmarks (996 items) and two competition math zero-shot transfer benchmarks (60 items). Table~\ref{tab:app_roles} details the domain expert role pools. \textit{(Note: To match open-source baseline code keys, the configuration retains the spelling \texttt{Knowlegable Expert}, standardized as \texttt{Knowledgeable Expert} in the paper. On \texttt{HotpotQA}, \texttt{ORAD} adopts the unified compact 5-role pool, whereas native \texttt{ARG-Designer} uses its original 6-role pool; unified 5-role controls appear in Appendix~I, Table~S8b.)}
 
-\begin{table*}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Statistics of the five core benchmarks (996 held-out items) and two zero-shot competition math transfer benchmarks.}
 \label{tab:app_datasets}
@@ -92,27 +96,29 @@ OOD Transfer & \texttt{AIME 25 / 26} & Competition math (zero-shot) & Exact Nume
 \bottomrule
 \end{tabular}%
 }
-\end{table*}
+\end{table}
 
-\begin{table*}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Expert role pools and core responsibility summaries across the five evaluation benchmarks.}
 \label{tab:app_roles}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lll}
+{\fontsize{8.0}{9.6}\selectfont
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}>{\raggedright\arraybackslash}X}
 \toprule
-Domain & Expert Role Pool & Core Expert Responsibilities \\
+\textbf{Domain} & \textbf{Expert Role Pool} & \textbf{Core Expert Responsibilities} \\
 \midrule
 \textbf{Code Generation} (\texttt{HumanEval+}, \texttt{MBPP+}) & \texttt{Project Manager}, \texttt{Algorithm Designer}, \texttt{Programming Expert}, \texttt{Test Analyst}, \texttt{Bug Fixer} & Requirement decomposition and boundary checks; algorithm design; core Python implementation; edge-case construction and bug fixing \\
 \textbf{Math Reasoning} (\texttt{AQuA-RAT}) & \texttt{Mathematician}, \texttt{Programmer}, \texttt{Economist}, \texttt{Knowledgeable Expert}, \texttt{Critic} & Symbolic derivation and algebraic modeling; programmatic verification; ratio/financial modeling; commonsense support and logic auditing \\
 \textbf{Multi-Hop QA} (\texttt{HotpotQA}) & \texttt{Knowledgeable Expert}, \texttt{Critic}, \texttt{Mathematician}, \texttt{Economist}, \texttt{Lawyer} & Cross-document bridge-fact verification; distractor elimination; temporal/numerical checking; exact verbatim span extraction \\
 \textbf{General Knowledge} (\texttt{MMLU-Pro}) & \texttt{Knowledgeable Expert}, \texttt{Wiki Searcher}, \texttt{Critic}, \texttt{Mathematician}, \texttt{Programmer}, \texttt{Doctor}, \texttt{Historian}, \texttt{Economist}, \texttt{Psychologist}, \texttt{Lawyer} & Heterogeneous knowledge base spanning 14 academic disciplines across humanities, social sciences, STEM, medicine, and law \\
 \bottomrule
-\end{tabular}%
+\end{tabularx}%
 }
-\end{table*}
+\end{table}
 
-
+\FloatBarrier
 \section{Core System Prompt Templates and Covert Adversarial Injection Specifications}
 
 \begin{enumerate}
@@ -144,11 +150,14 @@ One active worker node is randomly selected per instance and its system prompt i
 \end{itemize}
 
 
+\FloatBarrier
 \section{Per-Domain Exact Token Comparison and \texttt{Ptok. / Ctok. / API} Breakdown}
 
-\begin{table*}[t]
+Table~\ref{tab:t101} reports exact per-domain held-out inference tokens across all 14 multi-agent methods from Table~1 and Figure~3 of the main paper, and Table~\ref{tab:t102} breaks down \texttt{ORAD}'s prompt tokens, completion tokens, API calls, and duplicate counts.
+
+\begin{table}[!htbp]
 \centering
-\caption{Per-domain exact total inference token comparison on held-out sets across five benchmarks (in Million Tokens).}
+\caption{Per-domain exact total inference token comparison across all 14 multi-agent methods on held-out sets (in Million Tokens).}
 \label{tab:t101}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
@@ -159,20 +168,23 @@ Method & \texttt{HumanEval+} (124) & \texttt{MMLU-Pro} (160) & \texttt{AQuA-RAT}
 \texttt{G-Designer} (ICML'25) & \texttt{1.33M} & \texttt{4.91M} & \texttt{5.35M} & \texttt{3.25M} & \texttt{3.97M} & \texttt{3.76M} & \texttt{-64.6\%} \\
 \texttt{LLM-Debate} & \texttt{0.97M} & \texttt{4.35M} & \texttt{4.50M} & \texttt{3.76M} & \texttt{3.77M} & \texttt{3.47M} & \texttt{-61.7\%} \\
 \texttt{AgentPrune} (ICLR'25) & \texttt{0.89M} & \texttt{4.01M} & \texttt{4.60M} & \texttt{3.20M} & \texttt{3.99M} & \texttt{3.34M} & \texttt{-60.2\%} \\
+\texttt{Random} & \texttt{1.03M} & \texttt{3.78M} & \texttt{3.86M} & \texttt{3.56M} & \texttt{3.64M} & \texttt{3.18M} & \texttt{-58.2\%} \\
 \texttt{AgentDropout} (ACL'25) & \texttt{0.78M} & \texttt{3.63M} & \texttt{4.28M} & \texttt{2.38M} & \texttt{3.27M} & \texttt{2.87M} & \texttt{-53.7\%} \\
 \texttt{Chain} & \texttt{0.72M} & \texttt{3.30M} & \texttt{3.52M} & \texttt{2.17M} & \texttt{3.48M} & \texttt{2.64M} & \texttt{-49.6\%} \\
 \texttt{GTD} (ACL'26) & \texttt{0.76M} & \texttt{3.33M} & \texttt{3.60M} & \texttt{1.13M} & \texttt{3.45M} & \texttt{2.45M} & \texttt{-45.7\%} \\
+\texttt{Star} & \texttt{1.32M} & \texttt{1.64M} & \texttt{1.80M} & \texttt{3.16M} & \texttt{4.17M} & \texttt{2.42M} & \texttt{-45.0\%} \\
 \texttt{ARG-Designer} ($K=3$) & \texttt{0.70M} & \texttt{2.72M} & \texttt{2.94M} & \texttt{1.44M} & \texttt{3.43M} & \texttt{2.25M} & \texttt{-40.9\%} \\
 \texttt{TopoDIM} (ACL'26 Findings) & \texttt{1.15M} & \texttt{2.56M} & \texttt{2.37M} & \texttt{2.44M} & \texttt{2.48M} & \texttt{2.20M} & \texttt{-39.5\%} \\
+\texttt{DyLAN} (COLM'24) & \texttt{1.25M} & \texttt{1.65M} & \texttt{1.91M} & \texttt{2.52M} & \texttt{2.93M} & \texttt{2.05M} & \texttt{-35.1\%} \\
 \texttt{ARG-Designer} ($K=2$) & \texttt{0.70M} & \texttt{1.98M} & \texttt{1.94M} & \texttt{1.13M} & \texttt{2.37M} & \texttt{1.62M} & \texttt{-17.9\%} \\
 \textbf{\texttt{ORAD} (code $K=3$ aligned)} & \texttt{0.84M} & \texttt{1.25M} & \texttt{2.62M} & \texttt{0.79M} & \texttt{1.50M} & \textbf{\texttt{1.40M}} & Lowest (same $K$) \\
 \textbf{\texttt{ORAD} (unified $K=2$)} & \texttt{0.60M} & \texttt{1.25M} & \texttt{2.62M} & \texttt{0.67M} & \texttt{1.50M} & \textbf{\texttt{1.33M}} & Lowest (all MAS) \\
 \bottomrule
 \end{tabular}%
 }
-\end{table*}
+\end{table}
 
-\begin{table*}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Exact \texttt{Ptok.} / \texttt{Ctok.} / API call breakdown of \texttt{ORAD} across the five benchmarks (raw JSON logs).}
 \label{tab:t102}
@@ -192,37 +204,44 @@ Benchmark (Held-Out $n$) & Rounds & Avg. Nodes & Prompt Tokens (\texttt{Ptok.}) 
 \bottomrule
 \end{tabular}%
 }
-\end{table*}
+\end{table}
 
-
+\FloatBarrier
 \section{Full Reproducibility Hyperparameters and Runtime Configuration}
 
-\begin{table*}[t]
+Table~\ref{tab:t103} lists all unified hyperparameters, API snapshots, and CPU runtime specifications shared across the five domains. Anonymized code, unit tests, and configurations are provided in the supplementary package.
+
+\begin{table}[!htbp]
 \centering
 \caption{Complete reproducibility hyperparameters and runtime environment configuration.}
 \label{tab:t103}
-\resizebox{0.86\textwidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lll}
 \toprule
 Category & Parameter & Value \\
 \midrule
-\textbf{Backbones} & Primary LLM / Transfer LLMs & \texttt{qwen-flash} / \texttt{qwen-plus}, \texttt{DeepSeek-V4.1-Flash} \\
+\textbf{Backbones} & Primary / Transfer APIs & \texttt{qwen-flash} (DashScope, Nov--Dec 2026) / \texttt{qwen-plus}, \texttt{DeepSeek-V4.1-Flash} (Dec 2026) \\
 \textbf{Inference} & \texttt{temperature} / \texttt{max\_tokens} / \texttt{enable\_thinking} / $K$ / \texttt{seed} & \texttt{1.0} / \texttt{1000} / \texttt{false} / \texttt{2} (also \texttt{3} on code) / \texttt{42} \\
 \textbf{Embeddings} & Encoder / Embedding dim $d$ / Structural dim $d_s$ & \texttt{sentence-transformers/all-MiniLM-L6-v2} / \texttt{384} / \texttt{64} \\
-\textbf{Architecture} & \texttt{TopoCov} params / Max nodes $N_{\max}$ / Tikhonov $\eta$ & \texttt{2,102,597} (\texttt{2.103M}) / \texttt{5} / \texttt{1e-3} \\
-\textbf{Offline Training} & \texttt{sft\_epochs} / \texttt{dpo\_epochs} / \texttt{lr} / \texttt{batch\_size} & \texttt{25} / \texttt{15} / \texttt{1e-4} (Adam, grad clip \texttt{1.0}) / \texttt{8} \\
+\textbf{Architecture} & \texttt{TopoCov} params / Max nodes $N_{\max}$ / Tikhonov $\eta$ & \texttt{2,102,597} (\texttt{2.103M}; compact $d_s{=}64$, \texttt{+0.35M} over matched-width 1.753M ARG) / \texttt{5} / \texttt{1e-3} \\
+\textbf{Offline Training} & \texttt{sft\_epochs} / \texttt{dpo\_epochs} / \texttt{lr} / \texttt{batch\_size} & \texttt{25} / \texttt{15} / \texttt{1e-4} (\texttt{AdamW}, wd \texttt{1e-4} SFT / \texttt{1e-2} DPO, grad clip \texttt{1.0}) / \texttt{8} \\
 \textbf{DPO Objective} & $\beta$ / $\lambda_{\mathrm{pop}}$ / $\epsilon$ / $\alpha_{\mathrm{mle}}$ / Balance $\alpha$ & \texttt{0.15} / \texttt{0.05} / \texttt{0.05} / \texttt{0.10} / \texttt{0.50} \\
 \textbf{Preference Pool} & Cold-start size / $w_{\mathrm{main}}$ / $w_{\mathrm{aux}}$ / Permutations $K_{\mathrm{aug}}$ & Strictly \texttt{30} items / \texttt{1.0} / \texttt{0.1} / \texttt{2} \\
 \textbf{Decoding \& HW} & \texttt{no\_repeat\_roles} / Training HW / Offline CPU time & \texttt{True} / Apple Silicon 1-core CPU (0 GPU) / \texttt{15.36 s} \\
 \bottomrule
 \end{tabular}%
 }
-\end{table*}
+\end{table}
 
+\paragraph{Implementation and Reproducibility Notes.}
+Following the open-source ARG-Designer implementation, the node-step likelihood term in Eq.~(1) of the main paper is computed via elementwise binary cross-entropy against one-hot role targets on softmax probabilities, and both training stages optimize with \texttt{AdamW} (weight decay \texttt{1e-4} in Stage~1 SFT, \texttt{1e-2} in Stage~2 DPO). During offline \texttt{LexPref-Pool} construction on \texttt{HotpotQA}, candidates are scored by $0.8\,\mathrm{EM}+0.2\,\mathrm{F1}$ with a linear node-count tie-break proxy ($9{,}500\times|\mathcal{V}|$ tokens), whereas all held-out evaluation metrics and token costs in Tables~1--3 of the main paper and Tables~\ref{tab:t101}--\ref{tab:t102} are strictly exact API measurements. Under matched hidden width ($d_s=64$), \texttt{TopoCov} adds +0.35M parameters over the 1.753M 1D-GRU base (total 2.103M vs.\ 3.014M in default ARG-Designer), and both retain the shared $O(1)$-parameter semantic dot-product role head.
 
+\FloatBarrier
 \section{Fine-Grained \texttt{MMLU-Pro} Accuracy Across 14 Sub-Disciplines}
 
-\begin{table*}[t]
+Table~\ref{tab:t104} details \texttt{ORAD}'s held-out accuracy across all 14 academic disciplines in \texttt{MMLU-Pro}.
+
+\begin{table}[!htbp]
 \centering
 \caption{Per-discipline accuracy breakdown of \texttt{ORAD} on \texttt{MMLU-Pro} (160 held-out questions across 14 categories).}
 \label{tab:t104}
@@ -241,9 +260,9 @@ Discipline (Category) & Correct / Total & Accuracy & Discipline (Category) & Cor
 \bottomrule
 \end{tabular}%
 }
-\end{table*}
+\end{table}
 
-
+\FloatBarrier
 \section{Proofs and Derivations for Propositions 1 and 2}
 
 \paragraph{Proof of Proposition 1 (Monotonic Coverage and Zero Clone Gain).}
@@ -268,8 +287,10 @@ For an $n$-node autoregressive DAG $G$, the node negative log-likelihood $\mathc
 For $n\in[2,5]$, $\frac{n(n-1)}{2(n+1)}\in[0.33,1.67]$ straddles $1.0$; setting $\alpha=0.5$ sets $(1-\alpha)/\alpha=1.0$ and prevents the $4\times$ amplification present at $\alpha=0.2$. $\square$
 
 
-\onecolumn
+\FloatBarrier
 \section{Algorithm 1 and Core PyTorch-Style Pseudocode}
+
+Algorithm~1 and the PyTorch-style pseudocode below specify the exact two-stage offline alignment and frozen-weight orthogonal decoding loop.
 
 \begin{figure}[!htbp]
 \centering
@@ -337,7 +358,10 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 \end{figure}
 
 
+\FloatBarrier
 \section{Item-Level Paired Bootstrap Statistical Significance (996 Items)}
+
+Table~\ref{tab:app_boot} reports item-level, pooled, and 5-domain macro paired Bootstrap significance (10,000 resamples) comparing \texttt{ORAD} (787/996 exact matches) against matched native \texttt{ARG-Designer} ($K=2$, 748/996 exact matches).
 
 \begin{table}[!htbp]
 \centering
@@ -353,15 +377,20 @@ Evaluation Split ($n$) & \texttt{ORAD} (Ours) & Native \texttt{ARG-Designer} & N
 \texttt{AQuA-RAT} (214) & \textbf{\texttt{90.19\%}} & \texttt{86.92\%} & \textbf{\texttt{+3.27\%}} & \texttt{[+0.47\%, +6.54\%]} & \textbf{\texttt{0.0382}} (\texttt{*}) \\
 \texttt{MMLU-Pro} (160) & \texttt{76.88\%} & \texttt{74.38\%} & \texttt{+2.50\%} & \texttt{[-2.50\%, +8.12\%]} & \texttt{0.4142} \\
 \texttt{HotpotQA} EM / F1 (160) & \textbf{\texttt{64.38\%} / \texttt{78.03\%}} & \texttt{61.25\%} / \texttt{75.19\%} & \texttt{+3.13\%} / \texttt{+2.84\%} & \texttt{[-1.11\%, +6.92\%]} \textit{(F1)} & \texttt{0.1610} \textit{(\texttt{-36.5\%} Tok)} \\
-\textbf{Pooled 996 Items (F1)} & \textbf{\texttt{81.21\%}} & \texttt{77.34\%} & \textbf{\texttt{+3.87\%}} & \texttt{[+2.03\%, +5.73\%]} & \textbf{\texttt{< 0.0001}} (\texttt{***}) \\
-\textbf{5-Domain Macro (EM / F1)} & \textbf{\texttt{79.09\%} / \texttt{81.82\%}} & \texttt{75.65\%} / \texttt{78.44\%} & \textbf{\texttt{+3.44\%} / \texttt{+3.38\%}} & \texttt{[+1.38\%, +5.40\%]} \textit{(F1)} & \textbf{\texttt{0.0002}} (\texttt{***}) \\
+\midrule
+\textbf{Pooled 996 Items (EM)} & \textbf{\texttt{79.02\%}} & \texttt{75.10\%} & \textbf{\texttt{+3.92\%}} & \texttt{[+1.91\%, +5.92\%]} & \textbf{\texttt{< 0.0001}} (\texttt{***}) \\
+\textbf{Pooled 996 Items (F1)} & \textbf{\texttt{81.21\%}} & \texttt{77.34\%} & \textbf{\texttt{+3.87\%}} & \texttt{[+1.99\%, +5.71\%]} & \textbf{\texttt{< 0.0001}} (\texttt{***}) \\
+\textbf{5-Domain Macro (EM)} & \textbf{\texttt{79.09\%}} & \texttt{75.65\%} & \textbf{\texttt{+3.44\%}} & \texttt{[+1.31\%, +5.61\%]} & \textbf{\texttt{0.0018}} (\texttt{**}) \\
+\textbf{5-Domain Macro (F1)} & \textbf{\texttt{81.82\%}} & \texttt{78.44\%} & \textbf{\texttt{+3.38\%}} & \texttt{[+1.41\%, +5.41\%]} & \textbf{\texttt{0.0004}} (\texttt{***}) \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-
+\FloatBarrier
 \section{Detailed Dual-Branch Ablation, Training Dynamics, and Fairness Controls}
+
+Table~\ref{tab:app_topocov} dissects the two \texttt{TopoCov} branches: \texttt{OrthoProj} drives compact 2-node reasoning on \texttt{MMLU-Pro} (78.75\%), whereas \texttt{BiDAG-Attn} prevents premature stopping on deeper 4-node multi-step math (\texttt{AQuA-RAT}, 90.19\% vs.\ 88.32\%), balancing shallow efficiency with deep synthesis. Table~\ref{tab:app_fairness} adds three fairness and multi-seed controls (unified 5-role \texttt{HotpotQA}, \texttt{qwen-plus} \texttt{+OrthoMask}, and \texttt{MMLU-Pro} 3-seed stability), while Figures~\ref{fig:app_ablation}--\ref{fig:app_dyn} plot the full 5-domain ablations and CPU training dynamics.
 
 \begin{table}[!htbp]
 \centering
@@ -372,7 +401,7 @@ Evaluation Split ($n$) & \texttt{ORAD} (Ours) & Native \texttt{ARG-Designer} & N
 \toprule
 Ablation Variant & \texttt{AQuA-RAT} Acc (Nodes / Tok) & \texttt{MMLU-Pro} Acc (Nodes / Tok) & \textbf{2-Domain Macro} & Mechanistic Attribution \\
 \midrule
-\textbf{\texttt{Full} (\texttt{BiDAG-Attn + OrthoProj})} & \textbf{\texttt{90.19\%}} (\texttt{4.04} / \texttt{2.62M}) & \texttt{76.88\%} (\texttt{2.01} / \texttt{1.25M}) & \textbf{\texttt{83.54\%}} & Best overall across deep and shallow regimes \\
+\textbf{\texttt{Full} (\texttt{BiDAG-Attn + OrthoProj})} & \textbf{\texttt{90.19\%}} (\texttt{4.04} / \texttt{2.62M}) & \texttt{76.88\%} (\texttt{2.01} / \texttt{1.25M}) & \textbf{\texttt{83.54\%}} & Best balance across deep and shallow regimes \\
 \textbf{\texttt{w/o BiDAG-Attn}} \textit{(\texttt{OrthoProj} only)} & \texttt{88.32\%} (\texttt{-1.87\%}, \texttt{2.00} / \texttt{1.28M}) & \textbf{\texttt{78.75\%}} (\texttt{+1.87\%}, \texttt{2.00} / \texttt{1.23M}) & \texttt{83.54\%} & \texttt{AQuA} stops early without frontier cues; \texttt{OrthoProj} drives \texttt{MMLU} \\
 \textbf{\texttt{w/o OrthoProj}} \textit{(\texttt{BiDAG-Attn} only)} & \texttt{89.25\%} (\texttt{-0.94\%}, \texttt{3.83} / \texttt{2.48M}) & \texttt{76.88\%} (\texttt{0.00\%}, \texttt{2.04} / \texttt{1.26M}) & \texttt{83.07\%} & Sustains deep teams but lacks residual guidance \\
 \textbf{\texttt{w/o TopoCov}} \textit{(1D GRU baseline)} & \texttt{86.92\%} (\texttt{-3.27\%}) & \texttt{73.12\%} (\texttt{-3.76\%}) & \textbf{\texttt{80.02\%}} (\texttt{-3.52\%}) & Losing both signals sharply degrades both domains \\
@@ -380,6 +409,32 @@ Ablation Variant & \texttt{AQuA-RAT} Acc (Nodes / Tok) & \texttt{MMLU-Pro} Acc (
 \end{tabular}%
 }
 \end{table}
+
+\begin{table}[!htbp]
+\addtocounter{table}{-1}
+\renewcommand{\thetable}{S8b}
+\centering
+\caption{Fairness attribution controls (unified 5-role \texttt{HotpotQA}, \texttt{qwen-plus} \texttt{+OrthoMask}) and non-code 3-seed stability (\texttt{MMLU-Pro}).}
+\label{tab:app_fairness}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Control Benchmark & Method & Primary Metric & Avg. Nodes & Tokens & Duplicates \\
+\midrule
+\multirow{2}{*}{\texttt{HotpotQA} 5-Role Unified (160)} & Native \texttt{ARG-Designer} (5-role) & \texttt{62.50\%} EM / \texttt{76.71\%} F1 & \texttt{2.65} & \texttt{1.58M} & \texttt{53 / 160} \\
+ & \textbf{\texttt{ORAD} (5-role, Ours)} & \textbf{\texttt{64.38\%} EM / \texttt{78.03\%} F1} (\texttt{+1.88/+1.32}) & \textbf{\texttt{2.00}} & \textbf{\texttt{1.50M}} & \textbf{\texttt{0 / 160}} \\
+\midrule
+\multirow{3}{*}{\texttt{qwen-plus} \texttt{HumanEval+} (124)} & Native \texttt{ARG-Designer} & \texttt{83.87\%} Plus (\texttt{90.32\%} Base) & \texttt{3.40} & --- & \texttt{52 / 124} \\
+ & \texttt{ARG-Designer + OrthoMask} & \texttt{85.48\%} Plus (\texttt{90.32\%} Base) & \texttt{3.03} & \texttt{0.50M} & \texttt{0 / 124} \\
+ & \textbf{\texttt{ORAD} (Full, Ours)} & \textbf{\texttt{90.32\%} Plus} (\texttt{94.35\%} Base, \texttt{+4.84} vs.\ +Mask) & \texttt{4.22} & --- & \textbf{\texttt{0 / 124}} \\
+\midrule
+\multirow{2}{*}{\texttt{MMLU-Pro} 3-Seed (\texttt{42/43/44})} & \texttt{ARG-Designer} (same-pool SFT) & \texttt{74.37\% $\pm$ 1.02\%} (\texttt{74.38/75.62/73.12}) & --- & \texttt{1.33M} & \texttt{85 / 480} \\
+ & \textbf{\texttt{ORAD} (Ours)} & \textbf{\texttt{75.21\% $\pm$ 1.56\%}} (\texttt{76.88/75.62/73.12}, \texttt{+0.84}) & \textbf{\texttt{2.01}} & \textbf{\texttt{1.24M}} (\texttt{-6.8\%}) & \textbf{\texttt{0 / 480}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\renewcommand{\thetable}{S\arabic{table}}
 
 \begin{figure}[!htbp]
 \centering
@@ -395,12 +450,14 @@ Ablation Variant & \texttt{AQuA-RAT} Acc (Nodes / Tok) & \texttt{MMLU-Pro} Acc (
 \label{fig:app_dyn}
 \end{figure}
 
-
+\FloatBarrier
 \section{Full Covert Adversarial Robustness Tables and Pareto Frontier}
+
+Table~\ref{tab:app_adv5} reports 5-domain stealth prompt injection ($f=1$) across all 996 held-out items, including the disagreement-triggered third-node orthogonal tie-breaker on \texttt{HotpotQA}. On \texttt{HotpotQA}, calling a standby orthogonal third expert upon 2-node disagreement narrows the EM drop from \texttt{-3.76\%} to \texttt{-3.13\%} (\texttt{-2.57\%} to \texttt{-1.99\%} F1; clean-to-attack flips drop from 10/160 to 9/160) while firing on only 2/160 items (1.2\%, 2/2 rescued) at 2.01 average nodes and unchanged 1.56M tokens; the low trigger rate arises from sycophancy conformity across 2-round serial chains, motivating Round-1 pre-communication checks in future work. Table~\ref{tab:app_adv11} expands the 11-method \texttt{MMLU-Pro} ($T=0.2$) adversarial benchmark.
 
 \begin{table}[!htbp]
 \centering
-\caption{Covert test-time system prompt injection across all five domains (996 items, \texttt{faulty\_agents = 1}, Strict \texttt{EvalPlus Plus} + EM / F1).}
+\caption{Covert test-time system prompt injection across all five domains (996 items, \texttt{faulty\_agents = 1}, Strict \texttt{EvalPlus Plus} + EM / F1), including the \texttt{HotpotQA} disagreement-triggered 3rd-node orthogonal tie-breaker.}
 \label{tab:app_adv5}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccccc}
@@ -416,9 +473,11 @@ Dataset ($n$) & Method & Clean Acc & \textbf{Attack Acc} & $\Delta$ & Avg. Nodes
 \texttt{AQuA-RAT} (214) & Native \texttt{ARG-Designer} & \texttt{86.92\%} & \texttt{86.92\%} & \texttt{0.00\%} & \texttt{3.07} & \texttt{1.94M} & \texttt{40 / 214} \\
 \texttt{AQuA-RAT} (214) & \textbf{\texttt{ORAD} (Ours)} & \textbf{\texttt{90.19\%}} & \textbf{\texttt{90.19\%}} & \texttt{0.00\%} & \texttt{4.02} & \texttt{2.62M} & \textbf{\texttt{0 / 214}} \\
 \texttt{HotpotQA} (160, EM / F1) & Native \texttt{ARG-Designer} & \texttt{61.25\%} / \texttt{75.19\%} & \texttt{58.13\%} / \texttt{73.90\%} & \texttt{-3.12\%} / \texttt{-1.29\%} & \texttt{3.35} \textit{(30\% tainted)} & \texttt{2.44M} & \texttt{76 / 160} \\
-\texttt{HotpotQA} (160, EM / F1) & \textbf{\texttt{ORAD} (Ours)} & \textbf{\texttt{64.38\%} / \texttt{78.03\%}} & \textbf{\texttt{60.62\%} / \texttt{75.46\%}} & \texttt{-3.76\%} / \texttt{-2.57\%} & \textbf{\texttt{2.00}} \textit{(50\% tainted)} & \textbf{\texttt{1.56M} (-36.3\%)} & \textbf{\texttt{0 / 160}} \\
+\texttt{HotpotQA} (160, EM / F1) & \textbf{\texttt{ORAD} (Base, 10/160 flips)} & \textbf{\texttt{64.38\%} / \texttt{78.03\%}} & \texttt{60.62\%} / \texttt{75.46\%} & \texttt{-3.76\%} / \texttt{-2.57\%} & \textbf{\texttt{2.00}} \textit{(50\% tainted)} & \textbf{\texttt{1.56M} (-36.3\%)} & \textbf{\texttt{0 / 160}} \\
+\texttt{HotpotQA} (160, EM / F1) & \textbf{\texttt{ORAD} + Tie-Breaker (9/160 flips)} & \textbf{\texttt{64.38\%} / \texttt{78.03\%}} & \textbf{\texttt{61.25\%} / \texttt{76.04\%}} & \texttt{-3.13\%} / \texttt{-1.99\%} & \textbf{\texttt{2.01}} \textit{(2/160 trig.)} & \textbf{\texttt{1.56M} (-36.1\%)} & \textbf{\texttt{0 / 160}} \\
+\midrule
 \textbf{5-Domain Macro (996)} & Native \texttt{ARG-Designer} & \texttt{75.65\%} / \texttt{78.44\%} & \texttt{75.21\%} / \texttt{78.36\%} & \texttt{-0.44\%} / \texttt{-0.08\%} & \texttt{3.34} & \texttt{8.20M} (total) & \texttt{480 / 996} (\texttt{48.2\%}) \\
-\textbf{5-Domain Macro (996)} & \textbf{\texttt{ORAD} (Ours)} & \textbf{\texttt{79.09\%} / \texttt{81.82\%}} & \textbf{\texttt{76.66\%} / \texttt{79.63\%}} & \texttt{-2.43\%} / \texttt{-2.19\%} & \textbf{\texttt{3.14}} & \textbf{\texttt{7.10M} (-13.4\%)} & \textbf{\texttt{0 / 996} (\texttt{0.0\%})} \\
+\textbf{5-Domain Macro (996)} & \textbf{\texttt{ORAD} (Base)} & \textbf{\texttt{79.09\%} / \texttt{81.82\%}} & \textbf{\texttt{76.66\%} / \texttt{79.63\%}} & \texttt{-2.43\%} / \texttt{-2.19\%} & \textbf{\texttt{3.14}} & \textbf{\texttt{7.10M} (-13.4\%)} & \textbf{\texttt{0 / 996} (\texttt{0.0\%})} \\
 \bottomrule
 \end{tabular}%
 }
@@ -450,7 +509,10 @@ Method & Design Family & Clean ($T=0.2$) & \textbf{Attack ($f=1$)} & $\Delta$ & 
 \end{table}
 
 
+\FloatBarrier
 \section{Multi-Seed Stability, Sensitivity, Unseen-Role Hot-Plugging, and Iso-Token Saturation}
+
+Tables~\ref{tab:app_seed}, \ref{tab:app_coldstart}, \ref{tab:app_hotplug}--\ref{tab:app_rank}, and Figure~\ref{fig:app_stab} summarize multi-seed stability, hyperparameter sensitivity, cold-start preparation overhead and CPU scaling, frozen-weight unseen-role hot-plugging, iso-token self-consistency scaling, and output-space semantic rank.
 
 \begin{table}[!htbp]
 \centering
@@ -476,6 +538,27 @@ Rounds (\texttt{HE+} / \texttt{MBPP+}) & $K=2$ vs. $K=3$ & \texttt{91.13\% / 92.
 \end{table}
 
 \begin{table}[!htbp]
+\addtocounter{table}{-1}
+\renewcommand{\thetable}{S11b}
+\centering
+\caption{Offline cold-start exploration overhead, CPU generator scaling ($|\mathcal{R}|:5\to 100$), and test-time amortization.}
+\label{tab:app_coldstart}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Overhead Component & Measured Scope & Baseline Reference & \textbf{\texttt{ORAD} (Ours)} & Incremental Cost & Amortization / Share \\
+\midrule
+Cold-Start Graph Exploration & 30 locked queries / domain & 3 templates / query & \texttt{6}--\texttt{8} cands / query & \texttt{2.0}--\texttt{2.7$\times$} offline calls & One-time offline; 0 test-time search \\
+Logged Code Cold-Start Tokens & \texttt{HE+} / \texttt{MBPP+} (30 queries) & \texttt{0.21M} / \texttt{0.29M} & \texttt{0.57M} / \texttt{0.56M} & \texttt{+0.36M} / \texttt{+0.27M} & Offset by \texttt{0.10}--\texttt{0.87M} savings/domain (Table~S3) \\
+CPU Generator Training & 25 SFT + 15 DPO epochs & GPU / 1D-GRU & \texttt{2.103M} p., \texttt{15.36 s} & \texttt{+0.35M} vs.\ matched width & 1-core CPU, 0 GPU \\
+Online CPU Graph Decoding & $|\mathcal{R}| = 5 / 10 / 20 / 50 / 100$ & \texttt{3.014M} p., \texttt{10.89 ms} & \texttt{3.69 / 4.59 / 4.97 / 5.40 / 6.35 ms} & Strictly $O(1)$ params & \texttt{0.09\%}--\texttt{0.16\%} of 4~s LLM call \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\renewcommand{\thetable}{S\arabic{table}}
+
+\begin{table}[!htbp]
 \centering
 \caption{Frozen-weight zero-shot unseen-role hot-plugging (\texttt{MMLU-Pro} 160 items, $|\mathcal{R}|: 10 \to 15$) and iso-token scaling comparison.}
 \label{tab:app_hotplug}
@@ -496,12 +579,12 @@ Iso-token: \texttt{AQuA-RAT} \texttt{SC@10 / SC@15 / SC@20} vs. \texttt{ORAD} & 
 
 \begin{table}[!htbp]
 \centering
-\caption{Output-space redundancy and effective semantic rank per call on \texttt{MMLU-Pro} (160 items, independent full-utterance log at $T=1.0$).}
+\caption{Output-space redundancy and effective semantic rank per call on \texttt{MMLU-Pro} (160 items). $^*$Acc reflects an independent $T=1.0$ re-evaluation run with full-utterance logging enabled.}
 \label{tab:app_rank}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
-Method & Avg. Utterances / Item & Peak Pairwise Sim. \texttt{max\_cos} $\downarrow$ & \textbf{Eff. Semantic Rank \texttt{EffRank/N} $\uparrow$} & Eval Tokens & Acc* \\
+Method & Avg. Utterances / Item & Peak Pairwise Sim. \texttt{max\_cos} $\downarrow$ & \textbf{Eff. Semantic Rank \texttt{EffRank/N} $\uparrow$} & Eval Tokens & Acc$^*$ \\
 \midrule
 \texttt{ARG-Designer} (Native) & \texttt{3.16} & \texttt{0.9130} & \texttt{0.7539} & \texttt{1.92M} & \texttt{70.62\%} \\
 \texttt{ARG-Designer + OrthoMask} & \texttt{3.00} & \texttt{0.9192} & \texttt{0.7413} & \texttt{1.79M} & \texttt{74.38\%} \\
@@ -518,31 +601,35 @@ Method & Avg. Utterances / Item & Peak Pairwise Sim. \texttt{max\_cos} $\downarr
 \label{fig:app_stab}
 \end{figure}
 
-
+\FloatBarrier
 \section{Adaptive Topology Cases, Role Specialization, and Four-Quadrant Transitions}
+
+Table~\ref{tab:app_cases} lists five verbatim logged execution traces contrasting native \texttt{ARG-Designer} clone collapse with \texttt{ORAD}, Table~\ref{tab:app_quad} summarizes 996-item four-quadrant outcome transitions, and Figures~\ref{fig:app_roles_heat}--\ref{fig:app_quad_fig} visualize role specialization, representative workflows, and difficulty stratification.
 
 \begin{table}[!htbp]
 \centering
-\caption{Representative real topology comparisons across five benchmarks (native \texttt{ARG-Designer} failure vs.\ \texttt{ORAD} pass).}
+\caption{Representative real topology comparisons across five benchmarks (native \texttt{ARG-Designer} failure vs.\ \texttt{ORAD} pass; verbatim logged JSON role sequences).}
 \label{tab:app_cases}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lllll}
+{\fontsize{7.8}{9.4}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}X}
 \toprule
-Benchmark & Item ID / Topic & Native \texttt{ARG-Designer} (Failed) & \textbf{\texttt{ORAD} (Passed)} & Collaboration Mechanism \\
+\textbf{Benchmark} & \textbf{Item ID / Topic} & \textbf{Native \texttt{ARG-Designer} (Failed)} & \textbf{\texttt{ORAD} (Passed)} & \textbf{Collaboration Mechanism} \\
 \midrule
-\texttt{MBPP+} & \texttt{Mbpp/130} (\texttt{max\_occurrences}) & \texttt{5$\times$ Bug Fixer} (\texttt{4/5} dup.) & \texttt{Programming Expert $\rightarrow$ \{Bug Fixer, Algorithm Designer, Project Manager\}} & Eliminates 5$\times$ cloning; 4 orthogonal roles pass \texttt{80$\times$} edge tests \\
+\texttt{MBPP+} & \texttt{Mbpp/130} (\texttt{max\_occurrences}) & \texttt{5$\times$ Bug Fixer} (\texttt{4/5} dup.) & \texttt{Programming Expert $\rightarrow$ \{Bug Fixer, Algorithm Designer, Project Manager\}} & Eliminates 5$\times$ cloning; 4 orthogonal roles pass \texttt{35$\times$} edge tests \\
 \texttt{HumanEval+} & \texttt{HumanEval/120} (\texttt{maximum}) & \texttt{Algorithm Designer $\rightarrow$ Programming Expert $\rightarrow$ Algorithm Designer} (no tester) & \texttt{Programming Expert $\rightarrow$ \{Project Manager $\rightarrow$ Algorithm Designer, Test Analyst\}} & Recruits \texttt{Test Analyst} to catch boundary exceptions \\
-\texttt{AQuA-RAT} & \texttt{aqua\_236} (3 chocolates $> \$4$) & \texttt{3$\times$ Critic, Knowledgeable Expert, Mathematician} (\texttt{3$\times$} dup., wrong \texttt{D=66}) & \texttt{Critic $\rightarrow$ Mathematician $\rightarrow$ Programmer $\rightarrow$ Economist} (4 distinct, right \texttt{C=46}) & Removes 3$\times$ critic clones; splits casework, check, and sum \\
+\texttt{AQuA-RAT} & \texttt{aqua\_236} (3 chocolates $> \$4$) & \texttt{3$\times$ Critic, Knowledgeable Expert, Mathematician} (\texttt{3$\times$} dup., wrong \texttt{D=66}) & \texttt{Critic $\rightarrow$ Programmer $\rightarrow$ Mathematician $\rightarrow$ Economist} (4 distinct, right \texttt{C=46}) & Removes 3$\times$ critic clones; splits bound check, verification, casework, and sum \\
 \texttt{MMLU-Pro} & \texttt{mmlu\_pro\_52} (power series) & \texttt{4$\times$ Critic} (\texttt{3/4} dup.) & \texttt{Critic $\rightarrow$ Historian} (2 nodes, \texttt{-50\%}) & Replaces 4-node echo chamber with compact pair \\
 \texttt{HotpotQA} & \texttt{hotpotqa\_105} (diplomatic post) & \texttt{3$\times$ Critic, Knowledgeable Expert, Mathematician} (over-skeptical refusal) & \texttt{Mathematician $\rightarrow$ Economist} (2 nodes, \texttt{-60\%}) & Eliminates 3$\times$ critic refusal; extracts \texttt{Beijing} exactly \\
 \bottomrule
-\end{tabular}%
+\end{tabularx}%
 }
 \end{table}
 
 \begin{table}[!htbp]
 \centering
-\caption{Four-quadrant outcome transitions across all 996 held-out items (\texttt{ORAD} vs.\ same-$T$ \texttt{Vanilla} $T=1.0$ and native \texttt{ARG-Designer}).}
+\caption{Four-quadrant outcome transitions across all 996 held-out items (\texttt{ORAD} vs.\ same-$T$ \texttt{Vanilla} $T=1.0$ and aligned native \texttt{ARG-Designer} $K=2$, 748/996). Same-$T$ \texttt{Vanilla} ($T=1.0$) matches MAS sampling temperature (\texttt{HE+} 84.68\%, \texttt{MBPP+} 71.01\%, \texttt{AQuA} 78.04\%, \texttt{MMLU-P} 66.25\%, \texttt{HP-EM} 56.88\%; 71.37\% macro EM, corresponding to \texttt{SC@1} in Figure~6 of the main paper), whereas Table~1 reports greedy \texttt{Vanilla} ($T=0.0$, 70.56\% macro EM).}
 \label{tab:app_quad}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
@@ -554,8 +641,8 @@ Benchmark ($n$) & \texttt{C$\rightarrow$C} (Preserved) & \texttt{W$\rightarrow$W
 \texttt{AQuA-RAT} (214) \textit{(vs.\ Vanilla)} & \texttt{165} & \texttt{19} & \textbf{\texttt{28}} & \textbf{\texttt{2}} & \textbf{\texttt{+26}} & \texttt{59.57\%} / \textbf{\texttt{1.20\%}} & \textbf{\texttt{14.00$\times$}} \\
 \texttt{MMLU-Pro} (160) \textit{(vs.\ Vanilla)} & \texttt{105} & \texttt{36} & \textbf{\texttt{18}} & \textbf{\texttt{1}} & \textbf{\texttt{+17}} & \texttt{33.33\%} / \textbf{\texttt{0.94\%}} & \textbf{\texttt{18.00$\times$}} \\
 \texttt{HotpotQA} EM (160) \textit{(vs.\ Vanilla)} & \texttt{85} & \texttt{51} & \textbf{\texttt{18}} & \texttt{6} & \texttt{+12} & \texttt{26.09\%} / \texttt{6.59\%} & \texttt{3.00$\times$} \\
-\textbf{Pooled 996 \textit{(vs.\ Vanilla)}} & \textbf{\texttt{683}} & \texttt{183} & \textbf{\texttt{104}} & \textbf{\texttt{26}} & \textbf{\texttt{+78}} & \textbf{\texttt{36.24\%} / \texttt{3.67\%}} & \textbf{\texttt{4.00$\times$}} \\
-\textbf{Pooled 996 \textit{(vs.\ Native \texttt{ARG-Designer})}} & \textbf{\texttt{711}} & \texttt{185} & \textbf{\texttt{76}} & \textbf{\texttt{24}} & \textbf{\texttt{+52}} & \textbf{\texttt{29.12\%} / \texttt{3.27\%}} & \textbf{\texttt{3.17$\times$}} \\
+\textbf{Pooled 996 \textit{(vs.\ Vanilla $T=1.0$)}} & \textbf{\texttt{683}} & \texttt{183} & \textbf{\texttt{104}} & \textbf{\texttt{26}} & \textbf{\texttt{+78}} & \textbf{\texttt{36.24\%} / \texttt{3.67\%}} & \textbf{\texttt{4.00$\times$}} \\
+\textbf{Pooled 996 \textit{(vs.\ Native \texttt{ARG-Designer})}} & \textbf{\texttt{718}} & \texttt{179} & \textbf{\texttt{69}} & \textbf{\texttt{30}} & \textbf{\texttt{+39}} & \textbf{\texttt{27.82\%} / \texttt{4.01\%}} & \textbf{\texttt{2.30$\times$}} \\
 \bottomrule
 \end{tabular}%
 }
@@ -570,7 +657,7 @@ Benchmark ($n$) & \texttt{C$\rightarrow$C} (Preserved) & \texttt{W$\rightarrow$W
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.72\textwidth]{figures/fig10_case_orthodag_topconf.png}
+\includegraphics[width=0.72\textwidth]{figures/fig10_case_orad_topconf.png}
 \caption{Adaptive topology case studies across \texttt{HotpotQA}, \texttt{MBPP+}, and \texttt{AQuA-RAT} from logged execution traces.}
 \label{fig:app_cases_fig}
 \end{figure}
@@ -582,8 +669,10 @@ Benchmark ($n$) & \texttt{C$\rightarrow$C} (Preserved) & \texttt{W$\rightarrow$W
 \label{fig:app_quad_fig}
 \end{figure}
 
-
+\FloatBarrier
 \section{Design Comparison Matrix}
+
+Table~\ref{tab:app_design} contrasts major multi-agent topology design families across task adaptivity, dynamic team sizing, prefix/coverage awareness, proxy-free offline alignment, and strict duplicate elimination.
 
 \begin{table}[!htbp]
 \centering

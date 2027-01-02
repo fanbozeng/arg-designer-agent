@@ -19,11 +19,59 @@
   \PassOptionsToClass{oneside, openany}{ctexbook}
 \fi
 
-\LoadClass[zihao=-4, UTF8, a4paper]{ctexbook}
+\LoadClass[zihao=-4, UTF8, a4paper, fontset=none]{ctexbook}
 
-% ---- 基础字体与跨平台回退 ----
+% ---- 基础字体与跨平台回退（禁用 macOS 缺失 /ToUnicode 的 STHeiti / STFangsong） ----
 \RequirePackage{iftex}
 \RequirePackage{fontspec}
+\IfFontExistsTF{Songti SC}{
+  \setCJKmainfont[
+    BoldFont = {Songti SC Bold},
+    ItalicFont = {Kaiti SC}
+  ]{Songti SC}
+  \IfFontExistsTF{PingFangSC-Semibold}{
+    \setCJKsansfont[
+      UprightFont = {PingFangSC-Regular},
+      BoldFont = {PingFangSC-Semibold}
+    ]{PingFangSC-Regular}
+    \setCJKmonofont{PingFangSC-Regular}
+    \setCJKfamilyfont{zhhei}[
+      UprightFont = {PingFangSC-Semibold},
+      BoldFont = {PingFangSC-Semibold}
+    ]{PingFangSC-Semibold}
+  }{
+    \setCJKsansfont[
+      BoldFont = {PingFang SC Semibold}
+    ]{PingFang SC}
+    \setCJKmonofont{PingFang SC}
+    \setCJKfamilyfont{zhhei}[UprightFont = {PingFang SC Semibold}, BoldFont = {PingFang SC Semibold}]{PingFang SC}
+  }
+  \setCJKfamilyfont{zhsong}[BoldFont = {Songti SC Bold}]{Songti SC}
+  \setCJKfamilyfont{zhkai}[BoldFont = {Kaiti SC Bold}]{Kaiti SC}
+  \setCJKfamilyfont{zhfs}[BoldFont = {Songti SC Bold}]{Songti SC}
+}{
+  \IfFontExistsTF{SimSun}{
+    \setCJKmainfont[AutoFakeBold=2.5, ItalicFont=KaiTi]{SimSun}
+    \setCJKsansfont[AutoFakeBold=2.0]{SimHei}
+    \setCJKmonofont{FangSong}
+    \setCJKfamilyfont{zhsong}[AutoFakeBold=2.5]{SimSun}
+    \setCJKfamilyfont{zhhei}[AutoFakeBold=2.0]{SimHei}
+    \setCJKfamilyfont{zhkai}{KaiTi}
+    \setCJKfamilyfont{zhfs}{FangSong}
+  }{
+    \setCJKmainfont[BoldFont=FandolSong-Bold, ItalicFont=FandolKai-Regular]{FandolSong-Regular}
+    \setCJKsansfont[BoldFont=FandolHei-Bold]{FandolHei-Regular}
+    \setCJKmonofont{FandolSong-Regular}
+    \setCJKfamilyfont{zhsong}[BoldFont=FandolSong-Bold]{FandolSong-Regular}
+    \setCJKfamilyfont{zhhei}[BoldFont=FandolHei-Bold]{FandolHei-Regular}
+    \setCJKfamilyfont{zhkai}{FandolKai-Regular}
+    \setCJKfamilyfont{zhfs}{FandolSong-Regular}
+  }
+}
+\DeclareRobustCommand*{\songti}{\CJKfamily{zhsong}}
+\DeclareRobustCommand*{\heiti}{\CJKfamily{zhhei}}
+\DeclareRobustCommand*{\kaishu}{\CJKfamily{zhkai}}
+\DeclareRobustCommand*{\fangsong}{\CJKfamily{zhfs}}
 \IfFontExistsTF{Times New Roman}{
   \setmainfont{Times New Roman}
 }{
@@ -293,7 +341,7 @@
   \fancyfoot[C]{\zihao{5}\songti 第~\thepage~页}
 }
 
-% 双面空白页控制辅助命令
+% 双面空白页控制辅助命令（全书双面补位空白偶数页统一隐藏页眉与页码）
 \newcommand{\cleardoublepageempty}{%
   \clearpage
   \if@twoside
@@ -304,12 +352,13 @@
     \fi
   \fi
 }
+\renewcommand{\cleardoublepage}{\cleardoublepageempty}
 \newcommand{\cleardoublepagefront}{%
   \clearpage
   \if@twoside
     \ifodd\c@page\else
       \hbox{}%
-      \thispagestyle{frontplain}%
+      \thispagestyle{empty}%
       \newpage
     \fi
   \fi
@@ -319,7 +368,7 @@
   \if@twoside
     \ifodd\c@page\else
       \hbox{}%
-      \thispagestyle{backplain}%
+      \thispagestyle{empty}%
       \newpage
     \fi
   \fi
@@ -442,24 +491,24 @@
     \fboxrule=0.6pt
     \fbox{%
       \begin{minipage}[c][23.2cm][t]{\dimexpr\textwidth-1.2pt\relax}
-        \vspace{1.2cm}
+        \vspace{0.85cm}
         \begin{center}
           {\zihao{3}\heiti\bfseries 华南师范大学学位答辩合格证明}
         \end{center}
-        \vspace{0.7cm}
+        \vspace{0.5cm}
         \hspace*{1.2cm}%
         \begin{minipage}{\dimexpr\textwidth-2.4cm\relax}
-          {\zihao{4}\songti\linespread{1.65}\selectfont
+          {\zihao{4}\songti\linespread{1.6}\selectfont
           \hspace*{2\ccwd}学位申请人~\scnu@authorcn~向本硕士学位答辩委员会提交题为~\scnu@titlecn~的硕士学位论文，经答辩委员会表决，本学位论文答辩合格，特此证明。}
 
-          \vspace{1.0cm}
+          \vspace{0.75cm}
           \begin{center}
             {\zihao{-3}\heiti\bfseries 硕士学位论文答辩委员会成员名单}
           \end{center}
-          \vspace{0.5cm}
+          \vspace{0.4cm}
 
           \begin{center}
-            \renewcommand{\arraystretch}{1.55}
+            \renewcommand{\arraystretch}{1.45}
             {\zihao{-4}\songti
             \begin{tabular}{|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.0cm}|>{\centering\arraybackslash}p{4.0cm}|>{\centering\arraybackslash}p{2.0cm}|}
               \hline
@@ -469,10 +518,10 @@
             \end{tabular}}
           \end{center}
 
-          \vspace{1.3cm}
+          \vspace{0.85cm}
           {\zihao{4}\songti 指导老师（签名）：\underline{\makebox[4.2cm][c]{}}}
 
-          \vspace{1.4cm}
+          \vspace{0.85cm}
           \begin{flushright}
             {\zihao{4}\songti 华南师范大学~\scnu@schoolcn（公章）}\\[0.5em]
             {\zihao{4}\songti \scnu@defensedate\hspace{1.8cm}}
@@ -495,16 +544,16 @@
   \thispagestyle{frontplain}
   \pdfbookmark[0]{摘\ 要}{cnabstract}
   \begin{center}
-    \vspace*{4pt}
+    \vspace*{0pt}
     {\zihao{3}\heiti\bfseries 摘\quad 要}
-    \vspace{14pt}
+    \vspace{10pt}
   \end{center}
   \zihao{-4}\normalfont
 }{%
   \par
 }
 \newcommand{\cnkeywords}[1]{%
-  \vspace{10pt}
+  \vspace{6pt}
   \noindent{\zihao{-4}\heiti\bfseries 关键词：}{\zihao{-4}\normalfont #1}\par
 }
 
