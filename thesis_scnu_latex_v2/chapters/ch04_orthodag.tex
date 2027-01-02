@@ -14,7 +14,7 @@
   \label{fig:4_1}
 \end{figure}
 
-基于第二章介绍的有向图双向消息传递、Tikhonov--Cholesky 正则正交子空间投影及 DPOP-cDPO 离线偏好对齐理论，本章提出面向动态规模团队的正交信息增益自回归有向无环拓扑生成框架 \textbf{ORAD}（总体架构见图~\ref{fig:4_2}）。在表征端，前缀编码器 \textbf{TopoCov} 融合前沿感知双向有向图注意力（BiDAG-Attn）与可微正交子空间投影（OrthoProj），同步捕捉前缀拓扑前沿与未覆盖语义残差，并以语义点积打分头使参数量相对候选角色池规模 $|\mathcal{R}|$ 保持 $O(1)$ 恒定；在解码端，从几何上证明静态能力子空间内同质克隆的正交覆盖增益严格为零，由此导出无放回掩码 \textbf{OrthoMask}；在离线对齐端，不引入外部新题即构建字典序双轨偏好池 \textbf{LexPref-Pool}，采用节点--边梯度均衡偏好优化 \textbf{Bal-GraphDPO}（$\alpha_{\text{node}}=0.5$ 联合 DPOP-cDPO 护栏与等价拓扑序置换增强），在纯 CPU 离线阶段同步实现高精度、最低实测开销与严格零角色重复。
+基于第二章介绍的有向图双向消息传递、Tikhonov--Cholesky 正则正交子空间投影及 DPOP-cDPO 离线偏好对齐理论，本章提出面向动态规模团队的正交信息增益自回归有向无环拓扑生成框架 \textbf{ORAD}（总体架构见图~\ref{fig:4_2}）。在表征端，前缀编码器 \textbf{TopoCov} 融合前沿感知双向有向图注意力（BiDAG-Attn）与可微正交子空间投影（OrthoProj），同步捕捉前缀拓扑前沿与未覆盖语义残差，并以语义点积打分头使参数量相对候选角色池规模 $|\mathcal{R}|$ 保持 $O(1)$ 恒定；在解码端，从几何上证明静态能力子空间内同质克隆的正交覆盖增益严格为零，由此导出无放回掩码 \textbf{OrthoMask}；在离线对齐端，不引入外部新题即构建字典序双轨偏好池 \textbf{LexPref-Pool}，采用节点--边梯度均衡偏好优化 \textbf{Bal-GraphDPO}（$\alpha_{\text{node}}=0.5$ 联合 DPOP-cDPO 防偏移正则项与等价拓扑序置换增强），在纯 CPU 离线阶段同步实现高精度、最低实测开销与严格零角色重复。
 
 \section{问题形式化与约束目标}
 
@@ -55,7 +55,7 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 
 图~\ref{fig:4_2} 展示了 ORAD 的整体框架。输入查询 $Q$ 与候选角色池 $\mathcal{R}$ 先经冻结的轻量句向量编码器（\texttt{all-MiniLM-L6-v2}\cite{reimers2019sbert}）提取原始任务嵌入 $\mathbf{e}_Q \in \mathbb{R}^d$，再经可学习线性映射得到任务表征 $\mathbf{t}_Q \in \mathbb{R}^d$ 与角色表示矩阵 $\mathbf{M}_{\mathcal{R}} \in \mathbb{R}^{(|\mathcal{R}|+2) \times d}$，随后交由三个核心组件协同完成离线对齐与在线生成。
 
-第一组件为结构与正交覆盖前缀编码器 TopoCov（第 4.3.2 节）：在第 $i$ 步自回归决策时，并行运行前沿感知双向有向图注意力（BiDAG-Attn）与可微 Tikhonov--Cholesky 正交子空间投影（OrthoProj），同时获取前缀 DAG 的悬空前沿状态及未覆盖任务语义残差与覆盖率，经残差锚定融合与任务门控后驱动层级 \texttt{Node-GRU / Edge-GRU} 解码。第二组件为梯度均衡的代价感知图偏好优化 Bal-GraphDPO（第 4.3.3 节）：离线阶段依次执行正样本热启动与 DPOP-cDPO\cite{pal2024dpop,mitchell2023cdpo} 偏好对齐，结合节点--边均衡配比（$\alpha_{\text{node}}=0.5$）、字典序双轨加权、正样本防偏移护栏与等价拓扑序置换增强，在纯 CPU 上兼顾精度提升与通信压缩。第三组件为同题对比偏好池 LexPref-Pool 与正交无放回解码 OrthoMask（第 4.3.4 节）：严格锁定 30 道冷启动训练题，借助三路同题反事实探索构造高信噪比偏好对，并在推理期依据静态角色子空间同质克隆零覆盖增益性质施加无放回掩码，杜绝角色重复。
+第一组件为结构与正交覆盖前缀编码器 TopoCov（第~\ref{sec:4_3_2_topocov}~节）：在第 $i$ 步自回归决策时，并行运行前沿感知双向有向图注意力（BiDAG-Attn）与可微 Tikhonov--Cholesky 正交子空间投影（OrthoProj），同时获取前缀 DAG 的悬空前沿状态及未覆盖任务语义残差与覆盖率，经残差锚定融合与任务门控后驱动层级 \texttt{Node-GRU / Edge-GRU} 解码。第二组件为梯度均衡的代价感知图偏好优化 Bal-GraphDPO（第~\ref{sec:4_3_3_balgraphdpo}~节）：离线阶段依次执行正样本热启动与 DPOP-cDPO\cite{pal2024dpop,mitchell2023cdpo} 偏好对齐，结合节点--边均衡配比（$\alpha_{\text{node}}=0.5$）、字典序双轨加权、正样本防偏移正则项与等价拓扑序置换增强，在纯 CPU 上兼顾精度提升与通信压缩。第三组件为同题对比偏好池 LexPref-Pool 与正交无放回解码 OrthoMask（第~\ref{sec:4_3_4_lexpref_orthomask}~节）：严格锁定 30 道冷启动训练题，借助三路同题反事实探索构造高信噪比偏好对，并在推理期依据静态角色子空间同质克隆零覆盖增益性质施加无放回掩码，从结构上排除角色重复。
 
 \begin{figure}[htbp]
   \centering
@@ -65,6 +65,9 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 \end{figure}
 
 \subsection{结构与正交覆盖前缀编码器（TopoCov）与层级自回归解码}
+\label{sec:4_3_2_topocov}
+
+\textbf{设计直觉。} 传统自回归拓扑生成器将不断生长的前缀通信图压缩为单一的循环隐向量，既难以分辨哪些历史节点的输出仍处于“尚未被下游消费”的推理前沿，也无法定量判断当前已招募团队是否已覆盖任务所需的互补专长。由此引发的“前缀结构失明”与“能力覆盖失明”，直接导致后续选人重复及终止符 $\texttt{STOP}$ 停机失准。为此，TopoCov 将双向有向图前沿注意力（BiDAG-Attn）与可微正交子空间投影（OrthoProj）并行结合，使每一步自回归决策同时看见前缀拓扑依赖与剩余未覆盖的任务语义方向。
 
 在自回归构造通信图的第 $i$ 步（$i \ge 2$），生成器需同时掌握\textbf{前缀结构状态}与\textbf{能力覆盖缺口}。TopoCov 将已选角色嵌入矩阵 $\mathbf{E}_{<i} = [\mathbf{e}_{r_1}, \dots, \mathbf{e}_{r_{i-1}}]^\top \in \mathbb{R}^{(i-1) \times d}$ 与任务表征 $\mathbf{t}_Q \in \mathbb{R}^d$ 映射至紧凑结构隐空间 $\mathbb{R}^{d_s}$（$d_s = 64$），并设置两条互补支路并行编码：
 
@@ -123,7 +126,7 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 \textit{证明简述}：由子空间正交直和分解 $\mathcal{S}_{<i+1} = \mathcal{S}_{<i} \oplus \mathrm{span}(\mathbf{v}_i)$，当 $\mathbf{v}_i \neq \mathbf{0}$ 时新投影矩阵可写为 $\boldsymbol{\Pi}_{<i+1} = \boldsymbol{\Pi}_{<i} + \frac{\mathbf{v}_i\mathbf{v}_i^\top}{\|\mathbf{v}_i\|_2^2}$。将其代入 $\mathbf{r}_{\mathrm{uncov}}^{(i+1)} = (\mathbf{I}_{d_s}-\boldsymbol{\Pi}_{<i+1})\mathbf{z}_0 = \mathbf{r}_{\mathrm{uncov}}^{(i)} - \frac{\langle \mathbf{v}_i, \mathbf{z}_0\rangle}{\|\mathbf{v}_i\|_2^2}\mathbf{v}_i$，并利用 $\mathbf{v}_i \perp \mathcal{S}_{<i}$ 所导出的 $\langle \mathbf{v}_i, \mathbf{z}_0\rangle = \langle \mathbf{v}_i, \mathbf{r}_{\mathrm{uncov}}^{(i)}\rangle$ 与勾股定理即得（1）。当 $r_i \in \{r_1,\dots,r_{i-1}\}$ 时，$\mathbf{x}_i \in \mathcal{S}_{<i}$，故 $\mathbf{v}_i = \mathbf{0}$，直接导出（2）。$\square$
 \end{proposition}
 
-命题~\ref{prop:4_1} 阐明了 OrthoProj 与后文 OrthoMask 的内在一致性：在静态能力子空间上，同质角色克隆不提供新的语义覆盖维度，却必然付出线性通信成本。需要说明的是，在非零温度随机采样且存在确定性外部测试器（如代码单测）的场景中，重复招募同质角色仍可能退化为高成本的 Best-of-N 试错采样（见第 4.4.3 节表~\ref{tab:4_4} 分析）；但在缺乏外部确定性验证器的通用推理任务中，同质克隆缺乏异构视角互补，易放大冗余开销与回音室误判。
+命题~\ref{prop:4_1} 阐明了 OrthoProj 与后文 OrthoMask 的内在一致性：在静态能力子空间上，同质角色克隆不提供新的语义覆盖维度，却必然付出线性通信成本。需要说明的是，在非零温度随机采样且存在确定性外部测试器（如代码单测）的场景中，重复招募同质角色仍可能退化为高成本的 Best-of-N 试错采样（见第~\ref{sec:4_4_3_ablation}~节表~\ref{tab:4_4} 分析）；但在缺乏外部确定性验证器的通用推理任务中，同质克隆缺乏异构视角互补，易放大冗余开销与回音室误判。
 
 \paragraph{（3）残差锚定融合、任务门控与层级节点--边自回归解码}
 
@@ -156,6 +159,9 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 \end{itemize}
 
 \subsection{梯度均衡的代价感知图偏好优化（Bal-GraphDPO）}
+\label{sec:4_3_3_balgraphdpo}
+
+\textbf{设计直觉。} 仅对成功拓扑执行单向监督微调（SFT）无法告知模型哪些失败或冗余结构应当回避，但若直接套用标准序列 DPO 对自回归有向无环图做离线偏好优化，则会遭遇两重障碍：其一，图中 $O(n^2)$ 项前驱连边预测梯度会在共享前缀编码器上压制 $O(n)$ 项节点选择与终止符更新信号；其二，小样本冷启动下标准 DPO 易同时压低正负样本对数似然，诱发正样本概率漂移。为此，Bal-GraphDPO 引入节点--边均衡配比（$\alpha_{\text{node}}=0.5$）消除二次梯度垄断，并联合字典序双轨加权与 DPOP-cDPO 防偏移正则项，在纯 CPU 离线阶段稳健兼顾正确率与经济性。
 
 \paragraph{（1）节点--边二次梯度失衡机理与均衡设计}
 
@@ -204,6 +210,9 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 \end{enumerate}
 
 \subsection{同题对比偏好池（LexPref-Pool）与正交无放回解码（OrthoMask）}
+\label{sec:4_3_4_lexpref_orthomask}
+
+\textbf{设计直觉。} 离线偏好对齐的上限既取决于优化目标，也取决于偏好对的信噪比与推理期解码约束。传统 3 模板冷启动缓存覆盖的拓扑形态过于单一，难以为 Bal-GraphDPO 提供细粒度的角色纠错与精简对照；同时，即便编码器感知到能力饱和，无约束有放回采样仍会在高频角色上坍缩为同质克隆。为此，本节在不引入任何外部新题的前提下构建三路同题反事实偏好池 LexPref-Pool，并在推理期结合命题~\ref{prop:4_1} 施加硬无放回掩码 OrthoMask，在数据供给与解码支撑集两端协同消除同质冗余。
 
 \textbf{同题反事实拓扑探索（LexPref-Pool）。} 为严格保证与基线的训练题集公平性，偏好池构建在\textbf{零外部新题引入、严格锁定同一批 30 道冷启动训练题}的前提下，将传统 3 模板冷启动升级为三路无重复反事实拓扑探索，每题构造 6--8 张覆盖 2--4 节点的候选图：（1）\textbf{基础结构模板图}（链式、星型与全连接等）；（2）\textbf{语义锚定图}（按任务与角色嵌入余弦相似度构造 Top-2 与 Top-3 职责对口有向链）；（3）\textbf{同源多温探索图}（利用 Stage 1 预热策略在 $\tau \in \{0.8, 1.1, 1.4\}$ 下以无重复约束采样）。经目标底座实际执行记录 $(s(G), C(G))$ 后，主轨角色纠错偏好对较传统 3 模板缓存扩充约 3--4$\times$。探索严格限定于 30 道冷启动训练题，测试阶段权重完全冻结且零在线试错。
 
@@ -260,7 +269,7 @@ def orthoproj_step(z0, X_prev, eta=1e-3, eps_num=1e-8):
 def decode_next_role(q_node, M_role, selected_ids, step, n_min=2):
     """O(1) 语义内积打分 + OrthoMask 硬正交无放回解码"""
     logits = q_node @ M_role.T                                   # 参数量与 |R| 无关
-    logits[selected_ids] = -float("inf")                         # 彻底杜绝同质克隆
+    logits[selected_ids] = -float("inf")                         # 从结构上排除同质克隆
     if step <= n_min:
         logits[STOP_ID] = -float("inf")                          # 防止早停坍缩
     return torch.softmax(logits, dim=-1)
@@ -269,7 +278,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
                        beta_dpo=0.15, lam_pop=0.05, eps_smooth=0.05, alpha_mle=0.10):
     """均衡对数似然 (alpha_node=0.5 消解边项二次梯度主导) + DPOP-cDPO"""
     # 其中 logp = -0.5 * L_node - 0.5 * L_edge
-    dpop = lam_pop * torch.relu(ref_pos - logp_pos)              # 正样本防偏移护栏
+    dpop = lam_pop * torch.relu(ref_pos - logp_pos)              # 正样本防偏移正则项
     delta = beta_dpo * ((logp_pos - ref_pos) - (logp_neg - ref_neg) - dpop)
     loss = -(1 - eps_smooth) * F.logsigmoid(delta) - eps_smooth * F.logsigmoid(-delta) - alpha_mle * logp_pos
     return (w * loss).sum() / w.sum()
@@ -403,6 +412,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 \end{table}
 
 \subsection{控制变量消融与梯度均衡机制验证（RQ2）}
+\label{sec:4_4_3_ablation}
 
 本节在全部 5 基准 $\times$ 4 组件上完成了 \textbf{20 组严格控制变量消融}（表~\ref{tab:4_4} 与图~\ref{fig:4_4}）。
 
@@ -424,10 +434,12 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \texttt{w/o OrthoMask}（关闭无放回掩码） & \textbf{90.32\%}* (5.0n, 100\% 重复) & 75.44\% & 61.25\% / 77.16\% & 87.38\% \textit{(+30.5\% Tok)} & 72.50\% & 77.38\% / 80.56\% & -1.71\% / -1.26\% (+13.5\% Tok) \\
     \bottomrule
   \end{tabular}}
-  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：在带确定性 Python 单元测试执行器的小样本集 HumanEval+（124 题）上，\texttt{w/o OrthoMask} 因团队膨胀至满编 5.00 节点且 100\% 出现同质编程角色重复（多耗 +15\% Token），形成了类似高成本 Best-of-N 的重复试错效应；但在大样本 MBPP+（338 题）及全部 3 个非代码推理基准上均显著退化。\end{minipage}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：在带确定性 Python 单元测试执行器的小样本集 HumanEval+（124 题）上，\texttt{w/o OrthoMask} 因团队膨胀至全节点 5.00 且 100\% 出现同质编程角色重复（多耗 +15\% Token），形成了类似高成本 Best-of-N 的重复试错效应；但在大样本 MBPP+（338 题）及全部 3 个非代码推理基准上均显著退化。\end{minipage}
 \end{table}
 
-从表~\ref{tab:4_4} 与图~\ref{fig:4_4} 的 20 组消融结果可以看到各模块的明确作用。当移除结构与正交覆盖前缀编码（\texttt{w/o TopoCov}）退回 1D GRU 后，5 个基准一致下滑，宏平均降低 \textbf{-2.55\% EM / -2.16\% F1}（HotpotQA EM $-3.76\%$、MMLU-Pro $-3.76\%$、AQuA $-3.27\%$），表明显式感知前沿拓扑与未覆盖语义残差直接影响选人准确度与停机判断。在对齐端，保留 LexPref-Pool 而关闭 Stage 2 Bal-GraphDPO 退回单向 SFT（\texttt{w/o Bal-GraphDPO}）会使 5 域全线下降 \textbf{-2.44\% EM / -2.30\% F1}（HumanEval+ $-4.84\%$）；反之保留 Bal-GraphDPO 却将偏好池退回传统 3 模板（\texttt{w/o LexPref-Pool}）则大幅下跌 \textbf{-4.17\% EM / -3.96\% F1}（MBPP+ $-8.28\%$），说明离线偏好优化算法与高信噪比偏好池彼此依赖、缺一不可。最后，关闭正交无放回掩码（\texttt{w/o OrthoMask}）后，4 个基准显著退化（MMLU-Pro $-4.38\%$、HotpotQA EM $-3.13\%$、AQuA $-2.81\%$ 且开销增加 $+30.5\%$、MBPP+ $-1.48\%$），宏平均下降 \textbf{-1.71\% EM / -1.26\% F1}，5 域平均 Token 上涨 \textbf{+13.5\%}（1.33M $\rightarrow$ 1.51M），同时 79.5\% 的题目重新出现同质克隆。
+从表~\ref{tab:4_4} 与图~\ref{fig:4_4} 的 20 组消融结果可以看到各模块的明确作用。当移除结构与正交覆盖前缀编码（\texttt{w/o TopoCov}）退回 1D GRU 后，5 个基准一致下滑，宏平均降低 \textbf{-2.55\% EM / -2.16\% F1}（HotpotQA EM $-3.76\%$、MMLU-Pro $-3.76\%$、AQuA $-3.27\%$），表明显式感知前沿拓扑与未覆盖语义残差直接影响选人准确度与停机判断。
+
+在对齐端，保留 LexPref-Pool 而关闭 Stage 2 Bal-GraphDPO 退回单向 SFT（\texttt{w/o Bal-GraphDPO}）会使 5 域全线下降 \textbf{-2.44\% EM / -2.30\% F1}（HumanEval+ $-4.84\%$）；反之保留 Bal-GraphDPO 却将偏好池退回传统 3 模板（\texttt{w/o LexPref-Pool}）则大幅下跌 \textbf{-4.17\% EM / -3.96\% F1}（MBPP+ $-8.28\%$），说明离线偏好优化算法与高信噪比偏好池彼此依赖、缺一不可。最后，关闭正交无放回掩码（\texttt{w/o OrthoMask}）后，4 个基准显著退化（MMLU-Pro $-4.38\%$、HotpotQA EM $-3.13\%$、AQuA $-2.81\%$ 且开销增加 $+30.5\%$、MBPP+ $-1.48\%$），宏平均下降 \textbf{-1.71\% EM / -1.26\% F1}，5 域平均 Token 上涨 \textbf{+13.5\%}（1.33M $\rightarrow$ 1.51M），同时 79.5\% 的题目重新出现同质克隆。
 
 \begin{figure}[htbp]
   \centering
@@ -488,6 +500,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 \end{figure}
 
 \subsection{跨强底座模型、跨数据集与竞赛数学零样本迁移（RQ3）}
+\label{sec:4_4_4_transfer}
 
 在\textbf{零目标底座/零目标域重训}的严格设定下，表~\ref{tab:4_7} 与图~\ref{fig:4_6} 汇报了三类泛化迁移评测结果。
 
@@ -519,7 +532,9 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
   \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*（跨章 AIME 协议差异说明）：本章 AIME 2025/2026 评测执行更严苛的\textbf{跨域零样本迁移协议}——仅冻结在代数选择题 AQuA-RAT 上训练的权重，且输出长度上限设为 \texttt{max\_tokens = 4096}（长推导截断率显著高于第三章）；第三章表~\ref{tab:3_12} 则在同系列竞赛题 AIME 2024（30 题）上训练并放宽至 \texttt{max\_tokens = 10000}（ACGP 得 71.67\%）。因训练源分布与输出截断上限均不同，两章 AIME 绝对得分不可直接跨章横向比较，各自均应与同协议下的同源基线对照（本章领先同协议 ARG-Designer $+10.00\%$，节点减少 34.4\%）。\end{minipage}
 \end{table}
 
-表~\ref{tab:4_7} 与图~\ref{fig:4_6} 展示了两方面突出的零样本迁移表现。在双强推理底座上，ORAD 有效放大了正交协作收益并反转了负迁移：HumanEval+ 底座切换至 \texttt{qwen-plus} 后，原生 ARG-Designer 因在 52/124 题上重复招募同类角色陷入过度改写，Strict Plus 不升反降（84.68\% $\rightarrow$ 83.87\%），而 ORAD 在零重复约束下推升至 \textbf{90.32\%}（$+6.45\%$，多通过 8 题）；在 338 题 MBPP+ 切换至异构强底座 DeepSeek-V4.1-Flash（零重训）后，原生 ARG-Designer 仍在 235/338（69.5\%）题上出现角色克隆（Strict Plus 76.33\%，1.23M Token / 1,905 API），而 ORAD 保持 0/338 零重复，将 Strict Plus Pass@1 推至 \textbf{79.59\%}（\textbf{+3.26\%}，多通过 11 题；单测 Plus 为 80.18\%），并同步节省 \textbf{32.1\%} Token（0.84M）与 35.6\% API（1,226 次）。在跨数据集与双年竞赛数学迁移上，将 MBPP+ 权重直接用于 HumanEval+ 仅凭 2.99 节点与 0.48M Token 即取得 \textbf{86.29\%}，超过域内训练的原生基线（84.68\%）；将 AQuA-RAT 权重跨域零样本迁移至 AIME 2025/2026（\texttt{max\_tokens = 4096}），连续两年在削减 34.4\% 平均节点数的同时实现 \textbf{+10.00\%} 净增益（43.33\% vs. 33.33\%）。如表~\ref{tab:4_7} 附注所述，该绝对分值与第三章表~\ref{tab:3_12}（AIME 2024 同系列训练 + \texttt{max\_tokens = 10000}）的差异完全源于训练源与最大输出长度协议不同。
+表~\ref{tab:4_7} 与图~\ref{fig:4_6} 展示了两方面突出的零样本迁移表现。首先，在双异构强推理底座上，ORAD 有效放大了正交协作收益并反转了同质克隆诱发的负迁移：HumanEval+ 底座切换至 \texttt{qwen-plus} 后，原生 ARG-Designer 因在 52/124 题上重复招募同类角色陷入过度改写，Strict Plus 不升反降（84.68\% $\rightarrow$ 83.87\%），而 ORAD 在零重复约束下推升至 \textbf{90.32\%}（$+6.45\%$，多通过 8 题）；在 338 题 MBPP+ 切换至异构强底座 DeepSeek-V4.1-Flash（零重训）后，原生 ARG-Designer 仍在 235/338（69.5\%）题上出现角色克隆（Strict Plus 76.33\%，1.23M Token / 1,905 API），而 ORAD 保持 0/338 零重复，将 Strict Plus Pass@1 推至 \textbf{79.59\%}（\textbf{+3.26\%}，多通过 11 题；单测 Plus 为 80.18\%），并同步节省 \textbf{32.1\%} Token（0.84M）与 35.6\% API（1,226 次）。
+
+其次，在跨代码数据集与双年竞赛数学分布外迁移上，正交拓扑策略同样展现出稳健的零样本泛化能力。将 MBPP+ 权重直接迁移至 HumanEval+，ORAD 仅凭 2.99 节点与 0.48M Token 即取得 \textbf{86.29\%}，超过域内训练的原生基线（84.68\%）；将 AQuA-RAT 权重跨域零样本迁移至 AIME 2025/2026（\texttt{max\_tokens = 4096}），连续两年在削减 34.4\% 平均节点数的同时实现 \textbf{+10.00\%} 净增益（43.33\% vs. 33.33\%）。如表~\ref{tab:4_7} 附注所述，该绝对分值与第三章表~\ref{tab:3_12}（AIME 2024 同系列训练 + \texttt{max\_tokens = 10000}）的差异完全源于训练源与最大输出长度协议不同。
 
 \begin{figure}[htbp]
   \centering
@@ -598,7 +613,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 
 \paragraph{（2）独立多随机种子稳定性、关键超参灵敏度与系统可扩展性}
 
-表~\ref{tab:4_10} 汇总了 ORAD 与原生 ARG-Designer（$T=2$）的独立 3-Seed 重训对照及关键超参扫描。在 HumanEval+（124 题）上跨 \texttt{seed} $\in \{42, 43, 44\}$，ORAD 的 Strict Plus 均值达 \textbf{87.37\% $\pm$ 0.38\%}（Base 92.20\% $\pm$ 1.01\%，372 题次零重复），最差种子（87.10\%）亦高于原生基线最佳种子（86.29\%；均值 84.95\% $\pm$ 1.01\%），3-Seed 净胜 \textbf{+2.42\% Plus / +2.69\% Base}（Base 单侧 Cluster Bootstrap $p = 0.0439^*$）。DPOP 正则系数 $\lambda_{\mathrm{pop}} \in \{0.00, 0.05, 0.15\}$ 下团队规模恒定 4.22、精度稳定于 86.29\%--87.90\%（表明其充当温和稳健护栏）；节点--边配比 $\alpha_{\text{node}} \in \{0.2, 0.5, 0.8\}$ 呈现清晰倒 U 型最优峰，均衡点 \textbf{$\alpha_{\text{node}} = 0.5$} 在准确率（87.10\%）、规模（4.22）与成本（0.60M）上同时最优，直接印证命题~\ref{prop:4_2}；代码双域 $T=2$ 亦优于 $T=3$（额外第 3 轮引发边界过度改写，Plus 分别降 2.42\% 与 0.59\% 且多耗 18\%--40\% Token）。
+表~\ref{tab:4_10} 汇总了 ORAD 与原生 ARG-Designer（$T=2$）的独立 3-Seed 重训对照及关键超参扫描。在 HumanEval+（124 题）上跨 \texttt{seed} $\in \{42, 43, 44\}$，ORAD 的 Strict Plus 均值达 \textbf{87.37\% $\pm$ 0.38\%}（Base 92.20\% $\pm$ 1.01\%，372 题次零重复），最差种子（87.10\%）亦高于原生基线最佳种子（86.29\%；均值 84.95\% $\pm$ 1.01\%），3-Seed 净胜 \textbf{+2.42\% Plus / +2.69\% Base}（Base 单侧 Cluster Bootstrap $p = 0.0439^*$）。DPOP 正则系数 $\lambda_{\mathrm{pop}} \in \{0.00, 0.05, 0.15\}$ 下团队规模恒定 4.22、精度稳定于 86.29\%--87.90\%（表明其充当温和稳健的防偏移约束）；节点--边配比 $\alpha_{\text{node}} \in \{0.2, 0.5, 0.8\}$ 呈现清晰倒 U 型最优峰，均衡点 \textbf{$\alpha_{\text{node}} = 0.5$} 在准确率（87.10\%）、规模（4.22）与成本（0.60M）上同时最优，直接印证命题~\ref{prop:4_2}；代码双域 $T=2$ 亦优于 $T=3$（额外第 3 轮引发边界过度改写，Plus 分别降 2.42\% 与 0.59\% 且多耗 18\%--40\% Token）。
 
 \begin{table}[htbp]
   \centering
@@ -650,7 +665,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
   \label{fig:4_8}
 \end{figure}
 
-\textbf{开放词汇未见角色热插拔、等算力饱和对照与发言语义信息密度检验（表~\ref{tab:4_12}、表~\ref{tab:4_13} 与图~\ref{fig:4_9}）。} 在 MMLU-Pro（冻结 10 角色训练后的 2,102,597 参数、零梯度更新）上动态热插入 5 个完全未见的 STEM 专家（Physicist、Chemist、Biologist、Computer Scientist、Electrical Engineer，$|\mathcal{R}|: 10 \to 15$），对比纯直推（$\lambda_{\text{sem}}=0$）与零参数语义余弦残差校准 $\tilde{z}_r = z_r + \lambda_{\text{sem}}(\cos(\mathbf{e}_Q, \mathbf{e}_r) - \bar{s})$（$\lambda_{\text{sem}}=25.0$）；并同步开展单模型 SC@10--20 等算力缩放与发言嵌入谱分析。
+\textbf{开放词汇未见角色热插拔、等算力饱和对照与发言语义信息密度检验（表~\ref{tab:4_12}、表~\ref{tab:4_13} 与图~\ref{fig:4_9}）。} 在 MMLU-Pro（冻结 10 角色训练后的 2,102,597 参数、零梯度更新）上动态热插入 5 个完全未见的 STEM 专家（Physicist、Chemist、Biologist、Computer Scientist、Electrical Engineer，$|\mathcal{R}|: 10 \to 15$），对比未校准推理（$\lambda_{\text{sem}}=0$）与零参数语义余弦残差校准 $\tilde{z}_r = z_r + \lambda_{\text{sem}}(\cos(\mathbf{e}_Q, \mathbf{e}_r) - \bar{s})$（$\lambda_{\text{sem}}=25.0$）；并同步开展单模型 SC@10--20 等算力缩放与发言嵌入谱分析。
 
 \begin{table}[htbp]
   \centering
@@ -664,13 +679,13 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \textbf{实验配置} & \textbf{参数量变化} & \textbf{未见角色招募率 / STEM 命中} & \textbf{STEM 52 题 Acc} & \textbf{全量 Held-Out Acc} & \textbf{重复角色} & \textbf{Eval 总 Token} \\
     \midrule
     原 10 角色冻结基线 (ORAD) & 0 (2.103M) & 0\% / 0\% & —* & \textbf{76.88\%} (123/160) & 0 / 160 & 1.25M \\
-    热插拔 +5 未见 STEM 角色（$\lambda_{\text{sem}} = 0.0$ 直推） & 0 (2.103M) & 1.25\% (2/160) / 0.0\% & 73.08\% & 75.00\% (120/160) & 0 / 160 & \textbf{1.23M} \\
+    热插拔 +5 未见 STEM 角色（$\lambda_{\text{sem}} = 0.0$ 未校准推理） & 0 (2.103M) & 1.25\% (2/160) / 0.0\% & 73.08\% & 75.00\% (120/160) & 0 / 160 & \textbf{1.23M} \\
     \textbf{热插拔 +5 未见 STEM 角色（$\lambda_{\text{sem}} = 25.0$ 校准）} & \textbf{0 (2.103M)} & \textbf{17.50\% (28/160) / 40.4\%} & \textbf{76.92\% (+3.84\%)} & 75.62\% (121/160) & \textbf{0 / 160} & 1.24M \\
     等算力参照：MMLU-Pro SC@10 / 15 vs. ORAD & — & — & — & 70.62\% / 71.25\% vs. \textbf{76.88\%} & — & 1.40M / 2.11M vs. \textbf{1.25M} \\
     等算力参照：AQuA-RAT SC@10 / 15 / 20 vs. ORAD & — & — & — & 81.31\% / 80.84\% / 81.78\% vs. \textbf{90.19\%} & — & 1.34M / 2.03M / 2.70M vs. \textbf{2.62M} \\
     \bottomrule
   \end{tabular}}
-  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：原 10 角色冻结基线表栏按主实验日志汇报全量 160 题总分（76.88\%）；热插拔实验在同一批 160 题中严格对齐 52 道 STEM 子集评测直推（$\lambda_{\text{sem}}=0.0$）与语义校准（$\lambda_{\text{sem}}=25.0$）的净变化。\end{minipage}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：原 10 角色冻结基线表栏按主实验日志汇报全量 160 题总分（76.88\%）；热插拔实验在同一批 160 题中严格对齐 52 道 STEM 子集评测未校准推理（$\lambda_{\text{sem}}=0.0$）与语义校准（$\lambda_{\text{sem}}=25.0$）的净变化。\end{minipage}
 \end{table}
 
 \begin{figure}[htbp]
@@ -680,7 +695,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
   \label{fig:4_9}
 \end{figure}
 
-表~\ref{tab:4_12} 与图~\ref{fig:4_9} 表明：ORAD 无需修改任何参数即可原生兼容开放词汇新角色热插拔并保持严格零重复（0/160）；施加零参数语义校准（$\lambda_{\text{sem}}=25.0$）以 6.2$\times$ 领域选择性解锁未见 STEM 专家，推动 STEM 52 题准确率净增 \textbf{+3.84\%}（73.08\% $\rightarrow$ 76.92\%）。同时需要坦诚指出，零样本热插拔在提升 STEM 垂类表现的同时，对非 STEM 子集存在轻微招募稀释，导致全量 160 题准确率较原 10 角色基线微降 2 题（76.88\% $\rightarrow$ 75.62\%），说明全量部署时宜按领域路由门控启用热插拔校准。在等算力缩放中，ORAD 在 MMLU-Pro 上以少 40.8\% Token 超越饱和的 SC@15 \textbf{+5.63\%}，在 AQuA-RAT 上以少 3.0\% Token 超越 SC@20 \textbf{+8.41\%}。
+表~\ref{tab:4_12} 与图~\ref{fig:4_9} 表明：ORAD 无需修改任何参数即可原生兼容开放词汇新角色热插拔并保持严格零重复（0/160）；施加零参数语义校准（$\lambda_{\text{sem}}=25.0$）以 6.2$\times$ 领域选择性解锁未见 STEM 专家，推动 STEM 52 题准确率净增 \textbf{+3.84\%}（73.08\% $\rightarrow$ 76.92\%）。同时需要客观说明，零样本热插拔在提升 STEM 垂类表现的同时，对非 STEM 子集存在轻微招募稀释，导致全量 160 题准确率较原 10 角色基线微降 2 题（76.88\% $\rightarrow$ 75.62\%），说明全量部署时宜按领域路由门控启用热插拔校准。在等算力缩放中，ORAD 在 MMLU-Pro 上以少 40.8\% Token 超越饱和的 SC@15 \textbf{+5.63\%}，在 AQuA-RAT 上以少 3.0\% Token 超越 SC@20 \textbf{+8.41\%}。
 
 \begin{table}[htbp]
   \centering
@@ -779,6 +794,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 \end{figure}
 
 \section{两类拓扑优化范式跨章综合对比与本章小结}
+\label{sec:4_5_comparison}
 
 为系统阐明第三章（固定规模在线剪枝 ACGP）与第四章（动态规模离线偏好生成 ORAD）的互补机理与工程选型边界，表~\ref{tab:4_16} 给出了两类范式在同一 5 域 996 题严格基准上的全景对比。
 
@@ -795,15 +811,17 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
     \textbf{核心模块体系} & TCGM + CADD (DAGMA) + CE-GRPO + AGPP & TopoCov (BiDAG-Attn + OrthoProj) + Bal-GraphDPO + LexPref-Pool + OrthoMask \\
     \textbf{稀疏与降本机理} & 连续无环边稀疏 + AGPP 物理跳过孤立节点 + 领域锚点 & OrthoProj 覆盖早停 + OrthoMask 硬正交无放回（0/996 零重复） \\
     \textbf{5 域 996 题 EM / F1} & 77.99\% / 80.46\%（超越全部外部基线） & \textbf{79.09\% / 81.82\%}（\textbf{5 域全部单域第 1}） \\
-    \textbf{5 域精确均 Token} & 1.49M（较 G-Designer 省 60.4\%） & \textbf{1.33M}（$T=3$ 对齐 1.40M，全场 MAS 最低） \\
+    \textbf{5 域精确均 Token} & 1.49M（较 G-Designer 省 60.4\%） & \textbf{1.33M}（$T=3$ 对齐 1.40M，全部多智能体最低） \\
     \textbf{双强推理底座验证} & \texttt{qwen-plus} 91.94\% (+4.03\%)；DeepSeek-V4.1-Flash 73.96\% (+2.37\%, API -51.9\%) & \texttt{qwen-plus} 90.32\% (+6.45\%)；DeepSeek-V4.1-Flash 79.59\% (+3.26\%, 省 32.1\% Tok) \\
     \textbf{AIME 25/26 迁移协议*} & 同系列 AIME24 训练 + \texttt{max\_tokens=10000}：71.67\%（+1.67\% vs. G-Designer，省 36.3\% Tok） & 跨域 AQuA-RAT 零样本 + \texttt{max\_tokens=4096}：43.33\%（+10.00\% vs. ARG-Designer，节点 -34.4\%） \\
     \textbf{生成器参数 / CPU 延迟} & 57,793（约 226 KB） / 0.37 ms ($N=5$) $\rightarrow$ 8.02 ms ($N=100$) & 2.103M（对角色池 $|\mathcal{R}|$ 恒定 $O(1)$） / 3.69 ms ($|\mathcal{R}|=5$) $\rightarrow$ 6.35 ms ($|\mathcal{R}|=100$) \\
-    \textbf{对抗容错特点} & MMLU-Pro 掉幅仅 -0.62\%，结构拦截 70.1\% 卧底 & 攻击态宏平均 76.66\% 仍超前沿无攻击基线；问答 2 节点受拜占庭 $2f+1$ 下界约束 \\
-    \textbf{最佳适用场景} & 专家池固定、强调极轻量在线剪枝与高安全抗卧底隔离 & 任务难度跨度大、角色池动态热扩展、追求更高精度与零重复经济协作 \\
+    \textbf{对抗容错特点} & MMLU-Pro 掉幅仅 -0.62\%，结构拦截 70.1\% 故障节点 & 攻击态宏平均 76.66\% 仍超前沿无攻击基线；问答 2 节点受拜占庭 $2f+1$ 下界约束 \\
+    \textbf{最佳适用场景} & 专家池固定、强调极轻量在线剪枝与高安全抗故障节点隔离 & 任务难度跨度大、角色池动态热扩展、追求更高精度与零重复经济协作 \\
     \bottomrule
   \end{tabularx}
   \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：两章 AIME 25/26 实验采用不同训练源与最大输出长度协议，各自均相对同协议同源基线取得稳定提升，绝对值不宜直接跨章比较。\end{minipage}
 \end{table}
 
-\textbf{本章小结。} 针对动态自回归拓扑生成中的前缀拓扑与覆盖失明、节点--边二次梯度失衡及同质角色克隆三项难题，本章提出了正交信息增益与梯度均衡偏好对齐框架 ORAD。借助 TopoCov 前缀编码器、OrthoMask 硬正交无放回解码与 LexPref-Pool + Bal-GraphDPO 离线对齐，ORAD 在 5 域 996 题主对比（79.09\% EM / 81.82\% F1，1.33M Token，0/996 重复）、20 组消融、全 5 域隐蔽对抗、双强底座与跨域零样本迁移以及 3-Seed 重训对照上均取得一致领先。下一章将围绕第三章与第四章两套引擎展开工程化封装，设计与实现多智能体拓扑优化与评测管理平台 TopoOpt-MAS。
+\textbf{跨章范式工程选型准则。} 综合表~\ref{tab:4_16} 可为实际部署给出清晰的范式选择边界：当业务场景具备预先固定的专业角色池、追求极轻量参数体积（约 226 KB）与极少样本在线适配，或处于对非锚点故障节点隔离要求严苛的高风险环境时，应优先选用第三章的 \textbf{ACGP}，借助 AGPP 物理跳过构筑低成本抗干扰屏障。当应用场景的任务难度跨度大（需在 2 人轻量问答与 4--5 人复杂编程间动态伸缩）、候选角色池需免重训热扩充，或追求更高全局精度、最低实测推理开销与严格零重复协作，且具备纯 CPU 离线偏好对齐条件时，则应优先选用第四章的 \textbf{ORAD}。此外，若在对抗风险较高的开放问答场景中部署 ORAD，可结合双节点分歧触发第 3 仲裁节点的按需扩容策略，在保持低平均开销的同时兼顾拜占庭 $2f+1$ 容错下界。
+
+\textbf{本章小结。} 针对动态自回归拓扑生成中的前缀覆盖失明、节点--边二次梯度失衡与同质角色克隆三项难题，本章提出了正交信息增益与梯度均衡偏好对齐框架 ORAD。依托 TopoCov 前缀编码器、OrthoMask 硬正交无放回解码与 LexPref-Pool + Bal-GraphDPO 纯 CPU 离线对齐，ORAD 在 5 域 996 题主对比（79.09\% EM / 81.82\% F1，1.33M Token，0/996 重复）、20 组消融、全 5 域隐蔽对抗、双强底座与跨域零样本迁移及 3-Seed 重训上均取得一致优势，并与第三章 ACGP 构成互补的双引擎范式体系。下一章将围绕这两套引擎展开工程化封装，设计与实现多智能体拓扑优化与评测管理平台 TopoOpt-MAS。

@@ -100,7 +100,7 @@
 
 面对高复杂度算法合成与多跳跨学科推演，单一智能体的独立求解易陷入初始逻辑偏差。拓展单模型能力边界主要有两条路径：一是输出级独立集成（如 SC@$K$ 独立采样后执行多数投票\cite{wang2023sc}），各采样轨迹互不交互，在同质错误分布下边际收益随采样次数增加迅速趋于饱和；二是通过多智能体协同，在中间推理阶段引入异质角色分工与有向信息传递，实现“拆解、核验与修正”的群体增益。按拓扑形态划分，经典交互范式涵盖链式流水线（Chain）、中心星型（Star）、树状层级（Tree）、全连接（Complete）以及多轮全员辩论（LLM-Debate）\cite{du2024debate}等。
 
-为杜绝同轮交互中的循环依赖并支持分层并发调度，多智能体协同推理通常沿有向无环图（DAG）的拓扑分层序展开（见图~\ref{fig:2_1_agent_mas}(b)）。在总交互轮数 $T$ 的第 $t \in \{1, \dots, T\}$ 轮中，每个活跃节点 $v_i$ 接收原始查询 $Q$、本轮空间前驱节点的推理输出集合 $\mathcal{M}_{\mathrm{spa}}^{(t)}(v_i) = \{m_j^{(t)} \mid (v_j, v_i) \in \mathcal{E}_{s,t}\}$ 以及自身上一轮历史记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$，经由提示词上下文装配函数生成当轮响应：
+为避免同轮交互中的循环依赖并支持分层并发调度，多智能体协同推理通常沿有向无环图（DAG）的拓扑分层序展开（见图~\ref{fig:2_1_agent_mas}(b)）。在总交互轮数 $T$ 的第 $t \in \{1, \dots, T\}$ 轮中，每个活跃节点 $v_i$ 接收原始查询 $Q$、本轮空间前驱节点的推理输出集合 $\mathcal{M}_{\mathrm{spa}}^{(t)}(v_i) = \{m_j^{(t)} \mid (v_j, v_i) \in \mathcal{E}_{s,t}\}$ 以及自身上一轮历史记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$，经由提示词上下文装配函数生成当轮响应：
 
 \begin{equation}
 \label{eq:2_agent_exec}
@@ -109,7 +109,7 @@ m_i^{(t)} = \mathrm{Base}_i\!\left(\mathrm{Prompt}\!\left(\mathrm{Role}_i,\; Q,\
 
 全部 $T$ 轮协作结束（或代码域公开单测通过触发早停，实际执行轮数 $T_{\text{exec}} \le T$）后，决策聚合节点 $v_{\text{dec}}$ 统一汇总活跃专家的末轮输出并依任务规范产出最终解答 $\hat{y}$。
 
-由式~\eqref{eq:2_agent_exec} 可见，多智能体系统的计算开销与计费账单由通信拓扑结构直接决定。记第 $t$ 轮活跃参与节点数为 $N_{\text{act}}^{(t)}$、单次发言平均词元长度为 $\bar{L}$，则单题总 API 调用量为 $\sum_{t=1}^{T_{\text{exec}}} N_{\text{act}}^{(t)} + 1$（全员执行时达 $NT + 1$）；每个节点 $v_i$ 的输入提示词长度则随其空间入度 $\mathrm{deg}_{\text{in}}^{(t)}(v_i) = |\mathcal{M}_{\mathrm{spa}}^{(t)}(v_i)|$ 线性增长，整轮 Prompt Token 总额与空间边总数 $|\mathcal{E}_{s,t}|$ 强耦合。一旦通信图过于稠密（如全连接边数达 $O(N^2)$）或孤立节点仍被底层引擎照常调用，上游长推演文本反复拼接将引发 Prompt Token 膨胀与串行延迟激增，这正是后续第三章与第四章实施稀疏有向无环拓扑优化的直接经济动因。
+由式~\eqref{eq:2_agent_exec} 可见，多智能体系统的计算开销与计费账单由通信拓扑结构直接决定。记第 $t$ 轮活跃参与节点数为 $N_{\text{act}}^{(t)}$、单次发言平均词元（Token，后文叙述中词元与 Token 通用，图表窄栏简称 Token/Tok）长度为 $\bar{L}$，则单题总 API 调用量为 $\sum_{t=1}^{T_{\text{exec}}} N_{\text{act}}^{(t)} + 1$（全员执行时达 $NT + 1$）；每个节点 $v_i$ 的输入提示词长度则随其空间入度 $\mathrm{deg}_{\text{in}}^{(t)}(v_i) = |\mathcal{M}_{\mathrm{spa}}^{(t)}(v_i)|$ 线性增长，整轮输入提示词元总额与空间边总数 $|\mathcal{E}_{s,t}|$ 强耦合。一旦通信图过于稠密（如全连接边数达 $O(N^2)$）或孤立节点仍被底层引擎照常调用，上游长推演文本反复拼接将引发输入词元膨胀与串行延迟显著上升，这正是后续第三章与第四章实施稀疏有向无环拓扑优化的直接经济动因。
 
 \subsection{多智能体协同失效机理与拜占庭容错基础}
 \label{sec:2_1_3_failure_bft}
@@ -141,25 +141,25 @@ G = (\mathcal{V}, \mathcal{E}, \phi), \qquad \mathcal{V} = \{v_1, \dots, v_n\}, 
 
 其中 $\phi: \mathcal{V} \to \mathcal{R}$ 为每个活跃节点指派具体专家角色，有向边 $(v_i, v_j) \in \mathcal{E}$ 表示上游发送节点 $v_i$ 的推理输出将作为结构化上下文注入下游接收节点 $v_j$ 的输入提示词中。
 
-在多轮协同执行（总轮数记作 $T$，当前轮次下标记作 $t \in \{1, \dots, T\}$，大语言模型解码采样温度统一记作 $\tau$）过程中，智能体间的消息传递自然展开为一张\textbf{时空通信图（Spatio-Temporal Communication Graph）}：
+结合第~\ref{sec:2_1_2_mas_collab}~节式~\eqref{eq:2_agent_exec} 的分层协同执行过程，在总轮数为 $T$（当前轮次下标 $t \in \{1, \dots, T\}$，解码采样温度统一记作 $\tau$）的多轮协作中，消息传递可紧凑表示为\textbf{时空通信图序列（Spatio-Temporal Communication Graph）} $\{\mathcal{G}_t = (\mathcal{V}, \mathcal{E}_{s,t}, \mathcal{E}_t)\}_{t=1}^{T}$，其中各结构要素满足以下数学约束：
 
 \begin{itemize}
-  \item \textbf{空间边（Spatial Edges, $\mathcal{E}_{s,t}$）}：连接同一交互轮次 $t$ 内的上游发送者与下游接收者，要求每轮空间子图严格无环，从而可沿拓扑序依次完成前向推理并杜绝同轮循环依赖；
-  \item \textbf{时序边（Temporal Edges, $\mathcal{E}_t$）}：将各活跃节点在第 $t-1$ 轮的历史输出延续至第 $t$ 轮上下文，支撑跨轮自我修正与多步推理递进；
-  \item \textbf{最终决策聚合节点（Decision Node, $v_{\text{dec}}$）}：在全部 $T$ 轮协作结束（或代码域公开单测验证通过触发早停）后，统一汇总至少在一轮中被激活的专家最终输出，依任务格式规范产出最终解答 $\hat{y}$。
+  \item \textbf{空间边约束（Spatial Edges, $\mathcal{E}_{s,t} \subseteq \mathcal{V} \times \mathcal{V}$）}：限定第 $t$ 轮同轮前驱依赖，要求每轮空间子图 $(\mathcal{V}, \mathcal{E}_{s,t})$ 满足严格无环性，从结构上排除同轮循环依赖；
+  \item \textbf{时序边约束（Temporal Edges, $\mathcal{E}_t$）}：承载跨轮历史状态记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$ 向第 $t$ 轮的延续，仅在活跃参与节点间传递；
+  \item \textbf{决策聚合约束（Decision Node, $v_{\text{dec}}$）}：于全部轮次结束或代码域公开单测早停后（$T_{\text{exec}} \le T$），仅对至少在一轮中处于活跃态的专家末轮输出执行规范化聚合，产出最终解答 $\hat{y}$。
 \end{itemize}
 
 \subsection{固定模板、定容剪枝与动态生成三类路线比较}
 
-结合第 1.2 节的文献梳理，从建模自由度与推理开销特征来看，多智能体通信拓扑优化可分为三类互补路线，这也直接划定了第三章与第四章的问题边界。静态预设拓扑（如 Chain、Star、Complete、LLM-Debate\cite{du2024debate}）在推理前人工固化成员与连边，没有训练开销，但无法随查询自适应调整，容易带来高 Token 消耗与环路误差扩散。固定规模可学习图剪枝（对应第三章 ACGP）在预设 $N$ 人候选池上学习条件软边概率矩阵 $\mathbf{P} \in [0, 1]^{N \times N}$，参数轻量且便于结合连续无环正则与运行期物理跳过，但在难度跨度大或角色池需要热扩充的场景下受限于固定规模 $N$。动态规模自回归拓扑生成（对应第四章 ORAD）从空图出发逐步预测下一专家角色（或终止符 $\texttt{STOP}$）及至历史前驱的有向连边，天然满足无环约束，能够让活跃规模 $n \in [N_{\min}, N_{\max}]$ 随任务难度动态伸缩。
+结合第一章国内外研究现状（表~\ref{tab:1_1}）的梳理，从建模自由度与推理开销特征来看，多智能体通信拓扑优化可分为三类互补路线，这也直接划定了第三章与第四章的问题边界。静态预设拓扑（如 Chain、Star、Complete、LLM-Debate\cite{du2024debate}）在推理前人工固化成员与连边，没有训练开销，但无法随查询自适应调整，容易带来高词元消耗与环路误差扩散。固定规模可学习图剪枝（对应第三章 ACGP）在预设 $N$ 人候选池上学习条件软边概率矩阵 $\mathbf{P} \in [0, 1]^{N \times N}$，参数轻量且便于结合连续无环正则与运行期物理跳过，但在难度跨度大或角色池需要热扩充的场景下受限于固定规模 $N$。动态规模自回归拓扑生成（对应第四章 ORAD）从空图出发逐步预测下一专家角色（或终止符 $\texttt{STOP}$）及至历史前驱的有向连边，天然满足无环约束，能够让活跃规模 $n \in [N_{\min}, N_{\max}]$ 随任务难度动态伸缩。
 
-\subsection{全书主要符号与缩略语对照表}
+\subsection{全书主要数学符号与记号约定}
 
-为确保第三章（固定规模在线剪枝）与第四章（动态规模自回归生成）之间数学记号全局一致、彻底消除跨章符号重载歧义，表~\ref{tab:2_1} 给出全书统一遵守的主要符号约定。
+为确保第三章（固定规模在线剪枝）与第四章（动态规模自回归生成）之间数学记号全局一致、避免跨章符号重载歧义，表~\ref{tab:2_1} 给出全书统一遵守的主要符号约定。
 
 \begin{table}[htbp]
   \centering
-  \caption[全书主要符号与缩略语对照表]{全书主要符号与缩略语对照表}
+  \caption[全书主要数学符号与记号约定表]{全书主要数学符号与记号约定表}
   \label{tab:2_1}
   \zihao{-5}\renewcommand{\arraystretch}{1.06}
   \setlength{\tabcolsep}{3.5pt}
@@ -210,7 +210,7 @@ e_{ij} = \mathbf{a}^\top \mathrm{LeakyReLU}\!\left(\mathbf{W}_s \mathbf{h}_i + \
 \tilde{\mathbf{h}}_i = \big(\mathbf{1} + \boldsymbol{\gamma}_{\text{FiLM}}(\mathbf{e}_Q)\big) \odot \mathbf{h}_i + \boldsymbol{\beta}_{\text{FiLM}}(\mathbf{e}_Q)
 \end{equation}
 
-当调制参数映射层采用零初始化（Zero-Init）时，训练初期恒有 $\boldsymbol{\gamma}_{\text{FiLM}}(\mathbf{e}_Q) = \mathbf{0}$ 且 $\boldsymbol{\beta}_{\text{FiLM}}(\mathbf{e}_Q) = \mathbf{0}$，使调制层退化为无损恒等映射。这一性质在极少样本强化学习中可有效防止随机门控在训练早期放大策略梯度噪声。
+当调制参数映射层采用零初始化（Zero-Init）时，训练初期恒有 $\boldsymbol{\gamma}_{\text{FiLM}}(\mathbf{e}_Q) = \mathbf{0}$ 且 $\boldsymbol{\beta}_{\text{FiLM}}(\mathbf{e}_Q) = \mathbf{0}$，使调制层保持恒等映射。这一性质在极少样本强化学习中可有效防止随机门控在训练早期放大策略梯度噪声。动态图注意力与零初始化特征线性调制共同构成了第三章任务条件化图调制模块（TCGM）的核心建模基础。
 
 \subsection{有向无环图消息传递与正则正交子空间投影基础}
 
@@ -241,7 +241,7 @@ h_{\text{NOTEARS}}(\mathbf{W}) = \mathrm{tr}\!\left(e^{\mathbf{W} \odot \mathbf{
 h_{\text{DAGMA}}^{s}(\mathbf{W}) = -\log\det\!\left(s \mathbf{I} - \mathbf{W} \odot \mathbf{W}\right) + N \log s
 \end{equation}
 
-当对角移位尺度 $s > 0$ 满足矩阵 $s\mathbf{I} - \mathbf{W} \odot \mathbf{W}$ 严格位于 M-矩阵锥 $\mathbb{M}^N$ 内部时，恒有 $h_{\text{DAGMA}}^{s}(\mathbf{W}) \ge 0$，且等号成立当且仅当 $\mathbf{W}$ 的非零支撑集构成严格有向无环图。相较 NOTEARS，DAGMA 兼具更平滑的梯度流、更强的长环检测灵敏度与 $O(N^3)$ 的精确求解效率。本文第三章将其拓展至软通信概率矩阵 $\mathbf{P} \in [0, 1]^{N \times N}$，并论证选取 $s = N$ 可彻底消除稠密初态下的对数行列式定义域崩溃风险。
+当对角移位尺度 $s > 0$ 满足矩阵 $s\mathbf{I} - \mathbf{W} \odot \mathbf{W}$ 严格位于 M-矩阵锥 $\mathbb{M}^N$ 内部时，恒有 $h_{\text{DAGMA}}^{s}(\mathbf{W}) \ge 0$，且等号成立当且仅当 $\mathbf{W}$ 的非零支撑集构成严格有向无环图。相较 NOTEARS，DAGMA 兼具更平滑的梯度流、更强的长环检测灵敏度与 $O(N^3)$ 的精确求解效率。本文第三章将其拓展至软通信概率矩阵 $\mathbf{P} \in [0, 1]^{N \times N}$，并论证选取 $s = N$ 可从结构上排除稠密初态下的对数行列式定义域崩溃风险。
 
 \section{策略优化与离线偏好对齐理论}
 \label{sec:2_4_rl_dpo}
@@ -273,7 +273,7 @@ GRPO 无需维护独立 Critic 网络即可显著降低同题难度差异引入�
 \mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(Q, G^+, G^-)}\!\left[\log \sigma\!\left(\beta_{\text{DPO}} \log\frac{\pi_\theta(G^+ \mid Q)}{\pi_{\mathrm{ref}}(G^+ \mid Q)} - \beta_{\text{DPO}} \log\frac{\pi_\theta(G^- \mid Q)}{\pi_{\mathrm{ref}}(G^- \mid Q)}\right)\right]
 \end{equation}
 
-在少样本离线图偏好对齐中，标准 DPO 面临两类实际隐患：其一，当正负样本共享部分相似节点或连边时，优化器倾向于同时压低 $\log \pi_\theta(G^+ \mid Q)$ 与 $\log \pi_\theta(G^- \mid Q)$ 来拉大两者相对差值，诱发“正样本似然漂移（Likelihood Displacement）”；其二，大语言模型在非零温度下的偶发随机波动会向离线偏好标签注入轻微噪声。为此，DPOP（DPO-Positive）\cite{pal2024dpop}在隐式奖励差中引入铰链式正样本防偏移惩罚项 $\lambda_{\mathrm{pop}}\,\mathrm{ReLU}(\log\pi_{\mathrm{ref}}(G^+|Q) - \log\pi_\theta(G^+|Q))$，一旦正样本对数似然低于参考策略即施加惩罚护栏；保守标签平滑 cDPO\cite{mitchell2023cdpo}则通过引入平滑系数 $\epsilon_{\text{smooth}} \in (0, 0.5)$ 防止模型对含噪偏好对过度自信。本文第四章将 DPOP-cDPO 与节点--边梯度均衡似然深度结合，构建了纯 CPU 即可高效收敛的离线有向图偏好对齐框架。
+在少样本离线图偏好对齐中，标准 DPO 面临两类实际隐患：其一，当正负样本共享部分相似节点或连边时，优化器倾向于同时压低 $\log \pi_\theta(G^+ \mid Q)$ 与 $\log \pi_\theta(G^- \mid Q)$ 来拉大两者相对差值，诱发“正样本似然漂移（Likelihood Displacement）”；其二，大语言模型在非零温度下的偶发随机波动会向离线偏好标签注入轻微噪声。为此，DPOP（DPO-Positive）\cite{pal2024dpop}在隐式奖励差中引入铰链式正样本防偏移惩罚项 $\lambda_{\mathrm{pop}}\,\mathrm{ReLU}(\log\pi_{\mathrm{ref}}(G^+|Q) - \log\pi_\theta(G^+|Q))$，一旦正样本对数似然低于参考策略即施加防偏移正则项；保守标签平滑 cDPO\cite{mitchell2023cdpo}则通过引入平滑系数 $\epsilon_{\text{smooth}} \in (0, 0.5)$ 防止模型对含噪偏好对过度自信。本文第四章将 DPOP-cDPO 与节点--边梯度均衡似然深度结合，构建了纯 CPU 即可高效收敛的离线有向图偏好对齐框架。
 
 \section{多智能体评测平台工程实现关键技术}
 \label{sec:2_5_platform_tech}
@@ -289,7 +289,7 @@ FastAPI 基于 Python 类型注解、Starlette 异步网关接口（ASGI）与 P
 多智能体通信拓扑本质上是带节点属性（角色、锚点、休眠状态、对抗标记）与有向边权重的分层有向无环图。平台主表现层采用 \textbf{React 18 + Vite 6 + Tailwind CSS v4} 组件化工程架构，并引入两类专业可视化引擎：
 \begin{itemize}
   \item \textbf{React Flow（\texttt{@xyflow/react}）交互式有向图画布}：支持将后端拓扑排序分层算法（Layer Assignment）输出的节点坐标与有向边列表实时渲染为可缩放、可拖拽的 DAG 拓扑视图，直观区分活跃推理节点、AGPP 物理跳过休眠节点、领域锚点及隐蔽对抗注入节点；
-  \item \textbf{ECharts 数据可视化图表}：用于绘制轻量化训练作业的收敛曲线（如 DAGMA 无环惩罚项与边数衰减轨迹、SFT/DPO 损失与隐式奖励间隔曲线）及多维 Token 成本对比看板。
+  \item \textbf{ECharts 数据可视化图表}：用于绘制轻量化训练作业的收敛曲线（如 DAGMA 无环惩罚项与边数衰减轨迹、SFT/DPO 损失与隐式奖励间隔曲线）及多维词元成本对比看板。
 \end{itemize}
 同时，为兼顾无 Node.js 构建环境的轻量演示场景，后端采用静态资源自动探测机制，在未检测到前端编译产物时自动回退至原生 HTML5/CSS3/JavaScript 控制台。
 
@@ -297,7 +297,7 @@ FastAPI 基于 Python 类型注解、Starlette 异步网关接口（ASGI）与 P
 
 在数据存储层，平台选用零配置嵌入式关系数据库 \textbf{SQLite} 存储模型配置、专家角色池、训练作业、权重版本、推理快照与成本审计六类业务实体，在保证 ACID 事务一致性与单文件便携部署的同时，通过结构化 JSON 字段灵活承载变长 DAG 拓扑与逐轮专家发言轨迹。
 
-在代码生成评测安全层，直接调用宿主解释器的 \texttt{exec()} 或 \texttt{eval()} 运行大语言模型生成的不可信 Python 代码存在极高安全与可用性风险：一旦生成代码包含无限循环（如 \texttt{while True: pass}）、递归栈溢出或非法环境变量探测，将直接导致整个 Web 后端事件循环阻塞或崩溃。为此，平台采用\textbf{操作系统级隔离子进程沙箱}技术：将待测代码与自动提取的文档测试（\texttt{>>>}）及断言（\texttt{assert}）写入隔离临时脚本，调用 \texttt{subprocess.run([sys.\allowbreak{}executable, "-I", tmp\_\allowbreak{}path], timeout=timeout\_\allowbreak{}sec)} 在 Python 隔离模式（\texttt{-I} 标志自动禁止加载当前工作目录模块、用户站点包及 \texttt{PYTHONPATH} 环境变量注入）的独立子进程中执行；一旦触发 \texttt{subprocess.\allowbreak{}TimeoutExpired} 异常立即由内核级信号强杀子进程，并在 \texttt{finally} 清理块中销毁临时文件，确保主 Web 服务零阻塞与执行环境无污染。
+在代码生成评测安全层，直接调用宿主解释器的 \texttt{exec()} 或 \texttt{eval()} 运行大语言模型生成的不可信 Python 代码存在极高安全与可用性风险：一旦生成代码包含无限循环、递归栈溢出或非法环境变量探测，将直接导致整个 Web 后端事件循环阻塞或崩溃。为此，平台采用\textbf{操作系统级隔离子进程沙箱}机制：将待测代码与自动提取的文档测试及断言用例封装为独立临时脚本，依托 Python 隔离运行模式在独立子进程中受控执行，默认禁止加载当前工作目录模块、用户站点包及外部路径环境变量；同时结合硬超时监控与内核级进程终止机制，一旦触发死循环或超时挂起即立即强行回收子进程并清理临时文件，确保主 Web 服务零阻塞与宿主运行环境无污染（具体工程实现流程见第五章）。
 
 \section{底座大语言模型与语义嵌入模型选型依据}
 \label{sec:2_6_model_selection}
@@ -306,7 +306,7 @@ FastAPI 基于 Python 类型注解、Starlette 异步网关接口（ASGI）与 P
 
 为在有限实验预算下系统完成覆盖 5 大公开基准（996 道严格留出测试题）、十余组跨代基线、全量消融、多种子复现、隐蔽对抗攻防以及跨模型/跨竞赛迁移的受控验证，本文采用“轻量主测底座 + 双异构强推理迁移底座”的分层选型策略（见表~\ref{tab:2_2}）。全部实验均通过标准化 OpenAI 兼容接口调用，显式关闭思考链隐藏输出（\texttt{enable\_thinking = false}，\texttt{ReasoningTokens = 0}），确保所有方法在同一上下文窗口与解码采样口径下公平对比。
 
-需要特别说明跨章竞赛数学迁移（AIME 2025/2026）的受控协议差异：第三章 ACGP 旨在检验固定规模剪枝在同系列高难竞赛题上的跨年泛化，采用 AIME 2024（30 题）训练并将输出长度上限设为 \texttt{max\_tokens = 10000}；第四章 ORAD 则面向更严苛的跨领域零样本迁移设定，直接冻结在代数选择题 AQuA-RAT 上训练的权重并沿用 \texttt{max\_tokens = 4096} 上限执行 AIME 2025/2026 零样本推理。两者评测协议独立，各自均应与同协议下的同源基线横向比较（第四章第 4.4.4 节表~\ref{tab:4_7} 与第 4.5 节表~\ref{tab:4_16} 将进一步详述）。
+需要特别说明跨章竞赛数学迁移（AIME 2025/2026）的受控协议差异：第三章 ACGP 旨在检验固定规模剪枝在同系列高难竞赛题上的跨年泛化，采用 AIME 2024（30 题）训练并将输出长度上限设为 \texttt{max\_tokens = 10000}；第四章 ORAD 则面向更严苛的跨领域零样本迁移设定，直接冻结在代数选择题 AQuA-RAT 上训练的权重并沿用 \texttt{max\_tokens = 4096} 上限执行 AIME 2025/2026 零样本推理。两者评测协议独立，各自均应与同协议下的同源基线横向比较（第四章第~\ref{sec:4_4_4_transfer}~节表~\ref{tab:4_7} 与第~\ref{sec:4_5_comparison}~节表~\ref{tab:4_16} 将进一步详述）。
 
 \begin{table}[htbp]
   \centering

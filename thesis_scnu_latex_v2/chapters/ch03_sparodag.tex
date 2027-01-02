@@ -5,7 +5,7 @@
 
 在第一章指出的几类问题中，面向固定候选专家池的多智能体通信拓扑优化集中面临稠密环路回音室、粗粒度整图归因高方差以及执行层伪稀疏开销三项相互牵连的障碍。结合第二章介绍的动态图注意力（GATv2）、特征线性调制（FiLM）、连续无环约束（DAGMA）与组相对策略优化（GRPO），本章聚焦候选专家池规模 $N$ 预先给定的在线稀疏建图任务。纵观现有固定规模图学习方法（如 GPTSwarm\cite{zhuge2024gptswarm}、AgentPrune\cite{zhang2025agentprune}、AgentDropout\cite{wang2025agentdropout}、G-Designer\cite{zhang2025gdesigner}、GTD\cite{jiang2026gtd} 与 TopoDIM\cite{sun2026topodim}），实际部署时仍暴露出三处底层缺陷。
 
-首先，在结构生成端，任务条件化建模与连续无环约束仍不充分。理想的协作拓扑应当结合输入查询语义并保持清晰的单向推理流，但现有方法要么使用任务无关的共享掩码，要么沿用对称内积解码（在数学上固定了 $P_{ij} = P_{ji}$）且缺少连续无环正则，在多轮交互中容易演化出反复强化错误的循环“回音室”。其次，在策略优化端，由于离散图采样与大语言模型前向推理均不可微，现有工作大多依赖高方差的单轨迹整图策略梯度；即便 Graph-GRPO\cite{cang2026graphgrpo} 引入了同题整图组相对标准化，整图标量奖励依然把同一张图里的关键骨干边与冗余噪声边混为一谈，在极少样本设定下难以兼顾高准确率与稳定的稀疏收敛。最后，在执行调度端，拓扑稀疏与真实开销往往相互脱节：多数固定候选池框架在边剪枝压低邻接矩阵密度后，仍会每轮常规调用既无入边又无出边的孤立节点并纳入最终聚合，不仅白白消耗 API 与 Token 预算，还会向决策节点注入未经上游校验的独立噪声。
+首先，在结构生成端，任务条件化建模与连续无环约束仍不充分。理想的协作拓扑应当结合输入查询语义并保持清晰的单向推理流，但现有方法要么使用任务无关的共享掩码，要么沿用对称内积解码（在数学上固定了 $P_{ij} = P_{ji}$）且缺少连续无环正则，在多轮交互中容易演化出反复强化错误的循环“回音室”。其次，在策略优化端，由于离散图采样与大语言模型前向推理均不可微，现有工作大多依赖高方差的单轨迹整图策略梯度；即便 Graph-GRPO\cite{cang2026graphgrpo} 引入了同题整图组相对标准化，整图标量奖励依然把同一张图里的关键骨干边与冗余噪声边混为一谈，在极少样本设定下难以兼顾高准确率与稳定的稀疏收敛。最后，在执行调度端，拓扑稀疏与真实开销往往相互脱节：多数固定候选池框架在边剪枝压低邻接矩阵密度后，仍会每轮常规调用既无入边又无出边的孤立节点并纳入最终聚合，不仅额外消耗 API 与 Token 预算，还会向决策节点注入未经上游校验的独立噪声。
 
 围绕上述三项缺陷，本章提出端到端稀疏有向无环通信拓扑剪枝框架 \textbf{ACGP}（总体架构见图~\ref{fig:3_1}），由四个轻量模块协同构成：任务条件化图调制（TCGM）与连续无环有向解码（CADD）在连续空间内打破边对称性并可微消除双向及多跳环路；成本感知反事实边级策略优化（CE-GRPO）利用同题 $K$ 图并行采样中的自然对照实现无 Critic 的单边归因；锚点保护的活跃子图物理剪枝（AGPP）则在训练与测试期同步跳过孤立专家，把图稀疏度直接转化为 API/Token 降本与隐蔽对抗隔离。
 
@@ -40,7 +40,7 @@
 \resizebox{0.92\textwidth}{!}{$\displaystyle \max_{\theta} \; \mathbb{E}_{Q \sim \mathcal{D},\; G \sim \mathcal{F}_\theta(Q, \mathcal{V})} \Big[ \mathrm{Acc}(\hat{y}, y^*) - \lambda_c \cdot C_{\text{cost}}(G) \Big] \quad \text{s.t.} \quad h_{\text{DAGMA}}\!\big(\mathcal{F}_\theta(Q, \mathcal{V})\big) = 0$}
 \end{equation}
 
-其中 $C_{\text{cost}}(G)$ 为边密度与物理 API 调用占比的联合代价（第 3.3.3 节），$h_{\text{DAGMA}}(\mathbf{P})$ 为连续可微无环约束函数（第 3.3.2 节）。
+其中 $C_{\text{cost}}(G)$ 为边密度与物理 API 调用占比的联合代价（第~\ref{sec:3_3_3_cegrpo}~节），$h_{\text{DAGMA}}(\mathbf{P})$ 为连续可微无环约束函数（第~\ref{sec:3_3_2_cadd}~节）。
 
 \section{ACGP 模型整体架构}
 
@@ -57,9 +57,10 @@
 \resizebox{0.92\textwidth}{!}{$\displaystyle \big[\boldsymbol{\gamma}_{\text{FiLM}}(\mathbf{e}_Q),\, \boldsymbol{\beta}_{\text{FiLM}}(\mathbf{e}_Q)\big] = \mathbf{W}_{\text{FiLM}} \mathbf{e}_Q + \mathbf{b}_{\text{FiLM}}, \qquad \tilde{\mathbf{h}}_i^{(1)} = \operatorname{ELU}\!\Big(\operatorname{LayerNorm}\!\big(\mathbf{h}_i^{(1)} \odot (\mathbf{1} + \boldsymbol{\gamma}_{\text{FiLM}}(\mathbf{e}_Q)) + \boldsymbol{\beta}_{\text{FiLM}}(\mathbf{e}_Q)\big)\Big)$}
 \end{equation}
 
-其中 $\mathbf{W}_{\text{FiLM}} \in \mathbb{R}^{2 d_h \times d}$ 与 $\mathbf{b}_{\text{FiLM}} \in \mathbb{R}^{2 d_h}$ 均采用\textbf{严格零初始化}。在每域仅 40 题的极少样本在线强化学习中，这一设定直接保证训练初期恒有 $\boldsymbol{\gamma}_{\text{FiLM}}(\mathbf{e}_Q) \equiv \mathbf{0}$、$\boldsymbol{\beta}_{\text{FiLM}}(\mathbf{e}_Q) \equiv \mathbf{0}$，使调制层从无损恒等映射平滑起步，直至清晰策略梯度抵达后再渐进开启条件门控。随后，第二层单头 GATv2 将特征映射回 $d = 384$ 维语义空间，再经两层 ReLU 评分投影头 $\operatorname{MLP}_{\text{scorer}}: \mathbb{R}^d \to \mathbb{R}^{16} \to \mathbb{R}^{16}$ 压缩至紧凑解码空间，得到任务条件化节点表征 $\mathbf{Z} = [\mathbf{z}_1, \dots, \mathbf{z}_N]^\top \in \mathbb{R}^{N \times d_z}$（$d_z = 16$）。
+其中 $\mathbf{W}_{\text{FiLM}} \in \mathbb{R}^{2 d_h \times d}$ 与 $\mathbf{b}_{\text{FiLM}} \in \mathbb{R}^{2 d_h}$ 均采用\textbf{严格零初始化}。在每域仅 40 题的极少样本在线强化学习中，这一设定直接保证训练初期恒有 $\boldsymbol{\gamma}_{\text{FiLM}}(\mathbf{e}_Q) \equiv \mathbf{0}$、$\boldsymbol{\beta}_{\text{FiLM}}(\mathbf{e}_Q) \equiv \mathbf{0}$，使调制层从恒等映射平滑起步，直至清晰策略梯度抵达后再渐进开启条件门控。随后，第二层单头 GATv2 将特征映射回 $d = 384$ 维语义空间，再经两层 ReLU 评分投影头 $\operatorname{MLP}_{\text{scorer}}: \mathbb{R}^d \to \mathbb{R}^{16} \to \mathbb{R}^{16}$ 压缩至紧凑解码空间，得到任务条件化节点表征 $\mathbf{Z} = [\mathbf{z}_1, \dots, \mathbf{z}_N]^\top \in \mathbb{R}^{N \times d_z}$（$d_z = 16$）。
 
 \subsection{连续无环有向解码模块（CADD）}
+\label{sec:3_3_2_cadd}
 
 \textbf{设计直觉。} 对称内积解码（$P_{ij} = \sigma(\mathbf{z}_i^\top \mathbf{z}_j)$）在数学上锁死了 $P_{ij} \equiv P_{ji}$：生成器每试图建立一条 $v_i \to v_j$ 的正向推理边，必然以完全相同的概率激发出反向边 $v_j \to v_i$，从而在多轮通信中直接诱发双向“回音室”。为彻底打破方向对称性，CADD 将每个节点表征分别投影至独立的\textbf{发送者（Source）}与\textbf{接收者（Destination）}子空间，并配合共享标量边偏置 $b_{\text{edge}} \in \mathbb{R}$ 与有界 logit 截断：
 
@@ -82,11 +83,12 @@ h_{\text{DAGMA}}(\mathbf{P}) = -\log\det\!\left(N \mathbf{I} - \mathbf{P} \odot 
 对任意 $N \ge 2$ 及对角线为零（$P_{ii} = 0$）的软边概率矩阵 $\mathbf{P} \in [0, 1]^{N \times N}$，非负矩阵 $\mathbf{M} = \mathbf{P} \odot \mathbf{P}$ 的无穷范数严格满足 $\|\mathbf{M}\|_\infty = \max_i \sum_{j \neq i} P_{ij}^2 \le N - 1 < N$。由 Gershgorin 圆盘定理，其谱半径严格满足 $\rho(\mathbf{M}) \le \|\mathbf{M}\|_\infty < N$，因此矩阵 $N\mathbf{I} - \mathbf{P} \odot \mathbf{P}$ 恒处于 M-矩阵锥 $\mathbb{M}^N$ 内部，满足 $\det(N\mathbf{I} - \mathbf{P} \odot \mathbf{P}) > 0$（彻底避免 $s=1$ 时稠密初态触发对数行列式定义域崩溃）；进一步，结合 Bello 等人\cite{bello2022dagma}（Theorem 1）关于 M-矩阵对数行列式的无环等价刻画，恒有 $h_{\text{DAGMA}}(\mathbf{P}) \ge 0$，且等号成立当且仅当 $\mathbf{P}$ 的非零支撑集构成严格有向无环图。
 \end{proposition}
 
-\textbf{连续无环正则与离散拒环采样的互补作用。} 尽管离散采样阶段已经内置 \texttt{check\_cycle} 拒环检测以保证每轮输出无环，但 \texttt{check\_cycle} 本质上是依赖节点枚举顺序的贪心硬截断。当连续概率矩阵 $\mathbf{P}$ 上出现双向高概率冲突（如 $P_{ij} \approx P_{ji} \approx 0.7$）时，枚举靠前的边会被机械保留而靠后的边被硬屏蔽，这会同时引入节点排序偏置并阻断被屏蔽边的梯度回传。相比之下，DAGMA 在连续可微空间中依据下游任务回报自适应破除环路冲突，将高概率质量汇聚到符合任务因果方向的单向链路上。第 3.4.3 节消融实验（表~\ref{tab:3_4}）表明，保留非对称解码与硬拒环、仅移除 DAGMA（$\lambda_{\text{dagma}} = 0$），虽维持同等稀疏成本，5 域宏平均准确率仍下降 1.55 个百分点（AQuA-RAT\cite{ling2017aqua} $-2.80\%$、MMLU-Pro\cite{wang2024mmlupro} $-1.88\%$、HotpotQA\cite{yang2018hotpotqa} $-1.88\%$），印证了连续无环定向的独立贡献。
+\textbf{连续无环正则与离散拒环采样的互补作用。} 尽管离散采样阶段已经内置 \texttt{check\_cycle} 拒环检测以保证每轮输出无环，但 \texttt{check\_cycle} 本质上是依赖节点枚举顺序的贪心硬截断。当连续概率矩阵 $\mathbf{P}$ 上出现双向高概率冲突（如 $P_{ij} \approx P_{ji} \approx 0.7$）时，枚举靠前的边会被机械保留而靠后的边被硬屏蔽，这会同时引入节点排序偏置并阻断被屏蔽边的梯度回传。相比之下，DAGMA 在连续可微空间中依据下游任务回报自适应破除环路冲突，将高概率质量汇聚到符合任务因果方向的单向链路上。第~\ref{sec:3_4_3_ablation}~节消融实验（表~\ref{tab:3_4}）表明，保留非对称解码与硬拒环、仅移除 DAGMA（$\lambda_{\text{dagma}} = 0$），虽维持同等稀疏成本，5 域宏平均准确率仍下降 1.55 个百分点（AQuA-RAT\cite{ling2017aqua} $-2.80\%$、MMLU-Pro\cite{wang2024mmlupro} $-1.88\%$、HotpotQA\cite{yang2018hotpotqa} $-1.88\%$），印证了连续无环定向的独立贡献。
 
 \subsection{成本感知反事实边级策略优化模块（CE-GRPO）}
+\label{sec:3_3_3_cegrpo}
 
-\textbf{设计直觉。} 在离散通信图优化中，由于 LLM 前向推理不可微，传统方法（如 GPTSwarm\cite{zhuge2024gptswarm}、G-Designer\cite{zhang2025gdesigner}）依赖高方差的单轨迹整图级 REINFORCE；若在仅 40 题的极少样本场景下引入独立价值网络（Critic），又会因 Critic 严重欠拟合而引入更大偏差。为此，CE-GRPO 提出一种\textbf{无价值网络（Critic-Free）的同题多图反事实信用分配机制}。在每次训练迭代中，针对同一输入查询 $Q$，依据当前边概率矩阵 $\mathbf{P}$ 并行采样 $K = 4$ 条独立的多轮协作轨迹 $\{G^{(1)}, \dots, G^{(K)}\}$。对第 $k$ 条轨迹，每轮 $t \in \{1, \dots, T_k\}$（$T_k \le T$ 兼容代码域公开单测早停）按无环伯努利采样空间拓扑 $\mathbf{A}_t^{(k)} \in \{0, 1\}^{N \times N}$，记录通过无环筛选的合法候选边掩码 $\mathcal{M}_{\text{cons},t}^{(k)} \in \{0, 1\}^{N \times N}$，并同步执行第 3.3.4 节所述 AGPP 物理跳过以获取真实物理 API 开销。
+\textbf{设计直觉。} 在离散通信图优化中，由于 LLM 前向推理不可微，传统方法（如 GPTSwarm\cite{zhuge2024gptswarm}、G-Designer\cite{zhang2025gdesigner}）依赖高方差的单轨迹整图级 REINFORCE；若在仅 40 题的极少样本场景下引入独立价值网络（Critic），又会因 Critic 严重欠拟合而引入更大偏差。为此，CE-GRPO 提出一种\textbf{无价值网络（Critic-Free）的同题多图反事实信用分配机制}。在每次训练迭代中，针对同一输入查询 $Q$，依据当前边概率矩阵 $\mathbf{P}$ 并行采样 $K = 4$ 条独立的多轮协作轨迹 $\{G^{(1)}, \dots, G^{(K)}\}$。对第 $k$ 条轨迹，每轮 $t \in \{1, \dots, T_k\}$（$T_k \le T$ 兼容代码域公开单测早停）按无环伯努利采样空间拓扑 $\mathbf{A}_t^{(k)} \in \{0, 1\}^{N \times N}$，记录通过无环筛选的合法候选边掩码 $\mathcal{M}_{\text{cons},t}^{(k)} \in \{0, 1\}^{N \times N}$，并同步执行第~\ref{sec:3_3_4_agpp}~节所述 AGPP 物理跳过以获取真实物理 API 开销。
 
 \textbf{（1）边密度与 API 联合成本感知奖励。} 为引导策略在保证解答正确的前提下同时压缩边数与物理 LLM 调用量，定义第 $k$ 条轨迹的归一化联合成本与标量回报：
 
@@ -117,7 +119,7 @@ h_{\text{DAGMA}}(\mathbf{P}) = -\log\det\!\left(N \mathbf{I} - \mathbf{P} \odot 
 \label{rem:3_1}
 在同一查询 $Q$ 下，各轨迹的边矩阵均由同一连续概率矩阵 $\mathbf{P}$ 经拒环采样产生。在忽略环路耦合与高阶边交互的一阶近似下，条件均值差 $\mathbb{E}[R \mid \bar{A}_{ij}=1, Q] - \mathbb{E}[R \mid \bar{A}_{ij}=0, Q]$ 可视为边 $(i, j)$ 边际贡献的无模型经验对照估计（其余无关边的随机扰动在组内近似抵消）。进一步，采用反事实混合系数 $\alpha_{\text{cf}} = 0.5$ 并引入对照指示符 $m_{ij}$ 构成自适应回退混合优势：
 \[\resizebox{0.90\textwidth}{!}{$\displaystyle \hat{A}_{k,ij}^{\text{edge}} = \left(1 - \alpha_{\text{cf}} m_{ij}\right) \hat{A}_k^{\text{graph}} + \alpha_{\text{cf}} m_{ij} \cdot s_{k,ij}\Delta_{ij}, \qquad s_{k,ij} = 2\bar{A}_{ij}^{(k)} - 1 \in \{-1, +1\}$}\]
-当同题组内存在有效对照（$m_{ij} = 1$）时，符号项 $s_{k,ij}$ 精准对齐动作方向（正向因果边 $\Delta_{ij}>0$ 在激活轨迹上强化、未激活轨迹上校正；冗余噪声边 $\Delta_{ij}<0$ 则双向抑制）；当所有 $K$ 条轨迹对该边采样一致（$m_{ij} = 0$）时，混合权重自动无损回退至 $1.0 \cdot \hat{A}_k^{\text{graph}}$，避免小样本组大小 $K=4$ 下的稀疏梯度衰减。
+当同题组内存在有效对照（$m_{ij} = 1$）时，符号项 $s_{k,ij}$ 精准对齐动作方向（正向因果边 $\Delta_{ij}>0$ 在激活轨迹上强化、未激活轨迹上校正；冗余噪声边 $\Delta_{ij}<0$ 则双向抑制）；当所有 $K$ 条轨迹对该边采样一致（$m_{ij} = 0$）时，混合权重自动精确回退至 $1.0 \cdot \hat{A}_k^{\text{graph}}$，避免小样本组大小 $K=4$ 下的稀疏梯度衰减。
 \end{remarknote}
 
 \textbf{（3）联合优化目标与单步同策略稳定性机制。} 记边 $(i, j)$ 在第 $k$ 条轨迹上的跨轮累加对数似然为 $\ell_{ij}^{(k)} = \sum_{t=1}^{T_k} \mathcal{M}_{\text{cons},t,ij}^{(k)} \log p_\theta(A_{t,ij}^{(k)} \mid Q)$（其中 $p_\theta(a \mid Q) = P_{ij}^a(1-P_{ij})^{1-a}$），并令 $\bar{\mathcal{M}}_{\text{cons},ij}^{(k)} = \mathbb{I}[\sum_{t=1}^{T_k}\mathcal{M}_{\text{cons},t,ij}^{(k)} > 0]$，则联合策略梯度与 DAGMA 无环惩罚目标定义为：
@@ -130,8 +132,9 @@ h_{\text{DAGMA}}(\mathbf{P}) = -\log\det\!\left(N \mathbf{I} - \mathbf{P} \odot 
 其中 $\operatorname{sg}(\cdot)$ 为停止梯度算子。在 40 题少样本在线设定下，CE-GRPO 采用严格单步同策略（On-Policy）更新，不存在多轮离策略复用引起的重要性采样偏移；同时，CADD 的 $[-3, 3]$ logit 截断将每条边的概率界定在 $[\sigma(-3), \sigma(3)] \approx [0.047, 0.953]$ 区间内，起到\textbf{探索熵保底与防概率确定性坍缩}作用。因此该方法无需引入参考策略 KL 散度或 PPO 截断比率超参，仅配合梯度范数裁剪（$\|\nabla_\theta\|_2 \le 1.0$）即可平稳收敛。
 
 \subsection{锚点保护的活跃子图物理剪枝模块（AGPP）}
+\label{sec:3_3_4_agpp}
 
-\textbf{设计直觉。} 即使图生成器学出了仅含约 1 条骨干边的极稀疏拓扑，只要执行引擎仍按传统方式每轮遍历候选池内全部 $N$ 名专家，孤立专家就会白白消耗 LLM API 与上下文 Token，并在汇总阶段向决策节点注入未经上游协同校验的独立噪声。
+\textbf{设计直觉。} 即使图生成器学出了仅含约 1 条骨干边的极稀疏拓扑，只要执行引擎仍按传统方式每轮遍历候选池内全部 $N$ 名专家，孤立专家就会额外消耗 LLM API 与上下文 Token，并在汇总阶段向决策节点注入未经上游协同校验的独立噪声。
 
 为此，AGPP 在\textbf{在线策略训练与冻结权重测试两阶段同步启用}，将拓扑稀疏度直接传导至底层执行调度：在训练期，孤立节点跳过使式~\eqref{eq:3_6} 奖励中的 $\mathrm{API}^{(k)}$ 真实反映活跃执行规模，为 CE-GRPO 提供直接的物理降本反馈；在测试期，冻结权重 $\theta^*$ 面对新查询 $Q_{\text{test}}$ 预测 $\mathbf{P}^* = \mathcal{F}_{\theta^*}(Q_{\text{test}}, \mathcal{V})$，进一步实现零 API 跳过与污染源隔离。具体而言，在第 $t \in \{1, \dots, T\}$ 轮采样无环邻接矩阵 $\mathbf{A}_t$ 后（仅测试期在强调多步推理的数学与多跳问答域可选配最小保底边 \texttt{min\_eval\_edges=1}，当采样边为空时按最高无环 logit 自动保留 1 条核心边），动态提取当轮活跃节点集：
 
@@ -140,7 +143,7 @@ h_{\text{DAGMA}}(\mathbf{P}) = -\log\det\!\left(N \mathbf{I} - \mathbf{P} \odot 
 \resizebox{0.92\textwidth}{!}{$\displaystyle \mathcal{V}_{\text{active}}^{(t)} = \left\{ v_i \in \mathcal{V} \;\middle|\; \mathrm{deg}_{\text{in}}^{(t)}(v_i) + \mathrm{deg}_{\text{out}}^{(t)}(v_i) > 0 \right\} \cup \mathcal{V}_{\text{anchor}}$}
 \end{equation}
 
-所有不属于 $\mathcal{V}_{\text{active}}^{(t)}$ 的孤立专家将在第 $t$ 轮被\textbf{直接物理跳过}（零 API 调用、零 Token 开销）；仅在活跃诱导子图上沿拓扑序执行消息传递。全部轮次结束后，只有至少在一轮中被激活过的节点 $\bigcup_{t=1}^{T_{\text{exec}}} \mathcal{V}_{\text{active}}^{(t)}$ 接入最终决策节点 $v_{\text{dec}}$。其中领域锚点 $\mathcal{V}_{\text{anchor}}$ 无条件免剪枝（代码域为 \texttt{Programming Expert}，数学域为 \texttt{Mathematician}，知识与多跳问答域为 \texttt{Knowledgeable Expert}），既防止极端稀疏情形下系统退化为空图，又在隐蔽对抗场景下通过静默跳过非关键孤立节点实现\textbf{结构性污染源隔离}（第 3.4.5 节实测自动拦截 64.6\%--70.1\% 的隐蔽卧底调用）。
+所有不属于 $\mathcal{V}_{\text{active}}^{(t)}$ 的孤立专家将在第 $t$ 轮被\textbf{直接物理跳过}（零 API 调用、零 Token 开销）；仅在活跃诱导子图上沿拓扑序执行消息传递。全部轮次结束后，只有至少在一轮中被激活过的节点 $\bigcup_{t=1}^{T_{\text{exec}}} \mathcal{V}_{\text{active}}^{(t)}$ 接入最终决策节点 $v_{\text{dec}}$。其中领域锚点 $\mathcal{V}_{\text{anchor}}$ 无条件免剪枝（代码域为 \texttt{Programming Expert}，数学域为 \texttt{Mathematician}，知识与多跳问答域为 \texttt{Knowledgeable Expert}），既防止极端稀疏情形下系统退化为空图，又在隐蔽对抗场景下通过静默跳过非关键孤立节点实现\textbf{结构性污染源隔离}（第~\ref{sec:3_4_5_robustness}~节实测自动拦截 64.6\%--70.1\% 的隐蔽故障节点调用）。
 
 \subsection{算法流程与复杂度分析}
 
@@ -213,7 +216,7 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
       \item \textit{经典可学习图剪枝与生成}：GPTSwarm\cite{zhuge2024gptswarm}（ICML'24）、AgentPrune\cite{zhang2025agentprune}（ICLR'25）、AgentDropout\cite{wang2025agentdropout}（ACL'25）、G-Designer\cite{zhang2025gdesigner}（ICML'25）；
       \item \textit{近期前沿生成式拓扑方法}：条件自回归建图 ARG-Designer\cite{li2026argdesigner}（AAAI'26 Oral）、引导式离散图扩散 GTD\cite{jiang2026gtd}（ACL'26）与异构关系图网络 TopoDIM\cite{sun2026topodim}（ACL'26 Findings）。
     \end{itemize}
-  \item \textbf{统一受控执行协议}：主实验全部方法统一采用 \texttt{qwen-flash} 底座（显式关闭思考模式 \texttt{--no-enable-thinking}，\texttt{ReasoningTokens = 0}，\texttt{seed = 42}；API 调用窗口与快照标识详见表~\ref{tab:2_2} 附注）；除 Vanilla 采用确定性解码 $\tau = 0.0$ 外，5 大主基准上全部多智能体与采样方法统一采用 $\tau = 1.0$、\texttt{max\_tokens = 1000}（AIME 竞赛数学零样本迁移集单独放宽至 \texttt{max\_tokens = 10000}，详见第 3.4.6 节）；代码双域设为 $T = 3$ 轮，非代码三域设为 $T = 2$ 轮（对齐 G-Designer 默认协议）。需要说明的是，为与原版 G-Designer 开源实现键名严格兼容，底层配置文件保留原生键名 \texttt{Knowlegable Expert}，本文正文与图表统一规范写作 \texttt{Knowledgeable Expert}。完整超参数配置及角色提示词模板见附录~\ref{app:hyperparams} 与附录~\ref{app:prompts}。
+  \item \textbf{统一受控执行协议}：主实验全部方法统一采用 \texttt{qwen-flash} 底座（显式关闭思考模式 \texttt{--no-enable-thinking}，\texttt{ReasoningTokens = 0}，\texttt{seed = 42}；API 调用窗口与快照标识详见表~\ref{tab:2_2} 附注）；除 Vanilla 采用确定性解码 $\tau = 0.0$ 外，5 大主基准上全部多智能体与采样方法统一采用 $\tau = 1.0$、\texttt{max\_tokens = 1000}（AIME 竞赛数学零样本迁移集单独放宽至 \texttt{max\_tokens = 10000}，详见第~\ref{sec:3_4_6_transfer}~节）；代码双域设为 $T = 3$ 轮，非代码三域设为 $T = 2$ 轮（对齐 G-Designer 默认协议）。需要说明的是，为与原版 G-Designer 开源实现键名严格兼容，底层配置文件保留原生键名 \texttt{Knowlegable Expert}，本文正文与图表统一规范写作 \texttt{Knowledgeable Expert}。完整超参数配置及角色提示词模板见附录~\ref{app:hyperparams} 与附录~\ref{app:prompts}。
 \end{enumerate}
 
 \begin{table}[htbp]
@@ -311,13 +314,14 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
   \label{fig:3_3}
 \end{figure}
 
-结合表~\ref{tab:3_2}、表~\ref{tab:3_3} 与图~\ref{fig:3_3} 的主实验结果，可以观察到两方面显著优势。
+表~\ref{tab:3_2}、表~\ref{tab:3_3} 与图~\ref{fig:3_3} 揭示了一项极具代表性的主实验结论：在样本量最大的代码基准 MBPP+（338 题）上，其余全部 12 种多智能体基线（从 LLM-Debate 的 60.36\%、G-Designer 的 65.98\% 到 ARG-Designer 的 70.71\%）均因多轮过度改写而跌落至单模型 Vanilla（72.19\%）以下，唯有 ACGP 凭借稀疏无环协作越过单模型基线达到 \textbf{73.96\%}，且仅耗费 \textbf{0.79M} Token，直接印证了抑制无效通信对代码生成的去噪收益。
 
-在推理精度方面，ACGP 在全场 15 种方法中取得最高的 \textbf{77.99\% EM / 80.46\% F1}（HotpotQA Token F1 为 76.75\%，与 TopoDIM 的 76.84\% 基本持平，而 EM 领先 2.50 个百分点），大幅超过 Vanilla（$+7.43\%$）、SC@5（$+7.34\%$）以及最强固定拓扑 Random（$+2.99\%$），同时也一致领先全部可学习图生成基线：相对 TopoDIM 提升 \textbf{+1.79\% EM / +1.27\% F1}，相对 GTD 提升 \textbf{+2.37\% / +1.73\%}，相对 G-Designer、AgentDropout 以及同轮数协议下的 ARG-Designer 分别提升 \textbf{+3.11\%}、\textbf{+3.51\%} 与 \textbf{+3.96\%}。尤其在样本量最大的 MBPP+（338 题）上，其余全部 12 种多智能体基线（从 LLM-Debate 的 60.36\%、G-Designer 的 65.98\% 到 ARG-Designer 的 70.71\%）均因多轮过度改写而跌落至单模型 Vanilla（72.19\%）以下，只有 ACGP 凭借稀疏无环协作越过单模型基线达到 \textbf{73.96\%}，且仅耗费 \textbf{0.79M} Token，直接体现了抑制无效通信对代码生成的去噪作用。
+在全局推理精度上，ACGP 在全部 15 种对比方法中取得最高的 \textbf{77.99\% EM / 80.46\% F1}（HotpotQA Token F1 为 76.75\%，与 TopoDIM 的 76.84\% 基本持平，而 EM 领先 2.50 个百分点），显著超过 Vanilla（$+7.43\%$）、SC@5（$+7.34\%$）以及最强固定拓扑 Random（$+2.99\%$），同时也一致领先全部可学习图生成基线：相对 TopoDIM 提升 \textbf{+1.79\% EM / +1.27\% F1}，相对 GTD 提升 \textbf{+2.37\% / +1.73\%}，相对 G-Designer、AgentDropout 以及同轮数协议下的 ARG-Designer 分别提升 \textbf{+3.11\%}、\textbf{+3.51\%} 与 \textbf{+3.96\%}。
 
-在通信效率方面，ACGP 将 5 域平均推理开销压至全部多智能体方法中最低的 \textbf{1.49M}（其中 4 个单域均为多智能体最低 Token），较 7 种可学习图基线节省 \textbf{32.3\%--64.6\%}（较全部 12 种多智能体基线节省 27.3\%--64.6\%）；具体而言，比同源 G-Designer 省 60.4\%、比 GTD 省 39.2\%、比 ARG-Designer 省 33.8\%、比 TopoDIM 省 32.3\%。如图~\ref{fig:3_3} 所示，ACGP 在 5 域宏平均及各单基准的精度--开销平面上均占据右下方帕累托前沿。
+在通信效率上，ACGP 将 5 域平均推理开销压至全部多智能体方法中最低的 \textbf{1.49M}（其中 4 个单域均为多智能体最低 Token），较 7 种可学习图基线节省 \textbf{32.3\%--64.6\%}（较全部 12 种多智能体基线节省 27.3\%--64.6\%）；具体而言，比同源 G-Designer 省 60.4\%、比 GTD 省 39.2\%、比 ARG-Designer 省 33.8\%、比 TopoDIM 省 32.3\%。如图~\ref{fig:3_3} 所示，ACGP 在 5 域宏平均及各单基准的精度--开销平面上均占据右下方帕累托前沿。
 
 \subsection{消融实验、训练收敛动态与真实案例剖析（RQ2）}
+\label{sec:3_4_3_ablation}
 
 为精确量化四个模块的独立贡献与协同机理，实验在全部 5 域 996 题上统一采用 \texttt{seed = 42} 执行了 \textbf{6 组层级控制变量消融}（含 CADD 内部“非对称双投影”与“DAGMA 连续无环正则”的双子项拆解），并增设同等下限稀疏度（$p = \sigma(-3) \approx 0.047426$）、启用完全相同 AGPP 与锚点规则的零训练随机稀疏对照 \texttt{Random Sparse + AGPP}（表~\ref{tab:3_4}）。
 
@@ -351,7 +355,9 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
 
 连续无环有向解码模块 CADD 中的“非对称双投影”与“DAGMA 正则”同样缺一不可。整体移除 CADD 会导致精度（\textbf{-2.25\%}，全部消融中跌幅最大）与开销（\textbf{+110.6\%}，3.14M）同时恶化。若仅去掉非对称解码、保留 DAGMA 但退回对称内积 $P_{ij}=P_{ji}$，由于对称矩阵无法表达单向信息流，任何强连接必然附带反向边形成 2-环，DAGMA 因此陷入优化僵局，5 域平均边数反弹至 $>5.2$ 条，平均 Token 升至 3.18M（$+113.2\%$），宏平均准确率下降 \textbf{-2.21\%}（HumanEval+ $-6.45\%$、HotpotQA $-3.13\%$）。反过来，若仅关闭 DAGMA 正则（$\lambda_{\text{dagma}}=0$），虽然平均成本维持相近（1.48M vs. 1.49M），但缺少连续空间的破环引导迫使采样阶段依赖事后贪心顺序截断，除 HumanEval+（Strict Plus 持平 85.48\%，而基础测试 Base Pass@1 下降 $-4.03\%$）外其余 4 域均出现回落，宏平均净降 \textbf{-1.55\%}（AQuA-RAT $-2.80\%$、MMLU-Pro $-1.88\%$、HotpotQA $-1.88\%$、MBPP+ $-1.18\%$）。
 
-策略优化与物理执行层面的消融同样提供了明确证据。一旦移除 CE-GRPO 退回 $K=1$ 单轨迹整图 REINFORCE（\texttt{w/o CE-GRPO}），优化器失去同题组相对对照后几乎丧失稀疏收敛动力，5 域平均开销飙升至全部变体最高的 \textbf{3.33M（+123.6\%，平均 4.0--6.7 条边）}，宏平均准确率下降 \textbf{-1.46\%}（HotpotQA $-3.76\%$）。关闭孤立节点物理剪枝（\texttt{w/o AGPP}）后，尽管邻接矩阵本身保持稀疏，孤立专家仍每轮照常调用并进入最终聚合，5 域平均 Token 翻倍至 \textbf{3.13M（+109.9\%，MMLU-Pro 多耗 +206\% 而精度未涨）}，未经校验的独立噪声也将宏平均准确率拉低 \textbf{-0.60\%}（HumanEval+ $-3.22\%$）；需要客观说明的是，在允许 \texttt{min\_eval\_edges=0} 且自带公开单测早停的 MBPP+（338 题）单域上，\texttt{w/o AGPP} 靠多消耗 67\% Token 与约 800 次额外代码调用获得了略高的单域通过率（75.74\% vs. 73.96\%），但在全 5 域宏平均上仍逊于完整版，反映了单域探索宽度与全局效率之间的合理取舍。最后，即便为无训练基线 \texttt{Random Sparse + AGPP} 直接赋予与终态下限相同的均匀边概率 $p = \sigma(-3) \approx 0.047426$ 并启用完全一致的 AGPP 与 \texttt{min\_eval\_edges} 规则，ACGP 仍在全部 5 个基准上一致胜出，宏平均净领先 \textbf{+2.15\% EM / +1.70\% F1} 且 Token 更低（1.49M vs. 1.54M），证明训练期学到的非均匀方向排序与 AQuA-RAT/HotpotQA 上的最高无环 logit 补边策略带来了超越纯随机稀疏的真实增益。
+策略优化与物理执行层面的消融同样提供了明确证据。一旦移除 CE-GRPO 退回 $K=1$ 单轨迹整图 REINFORCE（\texttt{w/o CE-GRPO}），优化器失去同题组相对对照后几乎丧失稀疏收敛动力，5 域平均开销显著上升至全部变体最高的 \textbf{3.33M（+123.6\%，平均 4.0--6.7 条边）}，宏平均准确率下降 \textbf{-1.46\%}（HotpotQA $-3.76\%$）。关闭孤立节点物理剪枝（\texttt{w/o AGPP}）后，尽管邻接矩阵本身保持稀疏，孤立专家仍每轮照常调用并进入最终聚合，5 域平均 Token 翻倍至 \textbf{3.13M（+109.9\%，MMLU-Pro 多耗 +206\% 而精度未涨）}，未经校验的独立噪声也将宏平均准确率拉低 \textbf{-0.60\%}（HumanEval+ $-3.22\%$）；需要客观说明的是，在允许 \texttt{min\_eval\_edges=0} 且自带公开单测早停的 MBPP+（338 题）单域上，\texttt{w/o AGPP} 靠多消耗 67\% Token 与约 800 次额外代码调用获得了略高的单域通过率（75.74\% vs. 73.96\%），但在全 5 域宏平均上仍逊于完整版，反映了单域探索宽度与全局效率之间的合理取舍。
+
+此外，与零训练同稀疏度对照 \texttt{Random Sparse + AGPP} 的比较进一步排除了“增益仅源于极低边密度”的替代假说。即便向无训练基线直接赋予与终态下限相同的均匀边概率 $p = \sigma(-3) \approx 0.047426$ 并启用完全一致的 AGPP 与 \texttt{min\_eval\_edges} 规则，ACGP 仍在全部 5 个基准上一致胜出，宏平均净领先 \textbf{+2.15\% EM / +1.70\% F1} 且 Token 更低（1.49M vs. 1.54M），证明训练期学到的非均匀方向排序与 AQuA-RAT/HotpotQA 上的最高无环 logit 补边策略带来了超越纯随机稀疏的真实增益。
 
 \begin{figure}[htbp]
   \centering
@@ -391,7 +397,7 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
     HotpotQA & \texttt{5a733293...} (Pirate's Cove vs Catan) & [2, 1] & \textbf{5 次} & \textbf{通过} / \textbf{5 次} (-50.0\%) & [6, 8] & 失败 (Catan) / 10 次 \\
     \bottomrule
   \end{tabular}}
-  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：代码域 HumanEval+/MBPP+ 的 API 列统计含决策节点 \texttt{FinalWriteCode} 的总调用次数（满配 $5 \times 3 + 1 = 16$）；非代码域 MMLU-Pro/AQuA-RAT/HotpotQA 的单题日志仅记录工作专家节点调用次数（满配 $5 \times 2 = 10$，不含末尾 1 次 \texttt{FinalRefer} 聚合调用；若计入 $+1$ 聚合调用，则 \texttt{mmlu\_pro\_4090} 与 HotpotQA 降幅为 6 vs. 11，$-45.5\%$，\texttt{aqua\_201} 与 \texttt{mmlu\_pro\_7279} 为 8 vs. 11，$-27.3\%$）。\end{minipage}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：代码域 HumanEval+/MBPP+ 的 API 列统计含决策节点 \texttt{FinalWriteCode} 的总调用次数（全员 $5 \times 3 + 1 = 16$）；非代码域 MMLU-Pro/AQuA-RAT/HotpotQA 的单题日志仅记录工作专家节点调用次数（全员 $5 \times 2 = 10$，不含末尾 1 次 \texttt{FinalRefer} 聚合调用；若计入 $+1$ 聚合调用，则 \texttt{mmlu\_pro\_4090} 与 HotpotQA 降幅为 6 vs. 11，$-45.5\%$，\texttt{aqua\_201} 与 \texttt{mmlu\_pro\_7279} 为 8 vs. 11，$-27.3\%$）。\end{minipage}
 \end{table}
 
 \begin{figure}[htbp]
@@ -401,7 +407,7 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
   \label{fig:3_6}
 \end{figure}
 
-以 \texttt{HumanEval/50}（\texttt{decode\_shift}）为例，题目要求参照循环移位编码函数 \texttt{encode\_shift(s)} 补全对称解码函数。ACGP 预测的平均边概率收敛至 0.0474，三轮仅规划 [0, 0, 1] 条有向边（同期 G-Designer 平均边概率为 0.5660，规划了 [6, 5, 6] 条稠密边）。在前两轮 0 条边的状态下，AGPP 直接跳过 4 名孤立专家，只唤醒锚点 \texttt{Programming Expert} 写出简洁对称的实现；第 3 轮仅启用 \texttt{Project Manager} $\rightarrow$ \texttt{Programming Expert} 进行复核，全程消耗 5 次 API（跳过 11 次）并通过全部测试。反观 G-Designer 用满 16 次 API：第 1 轮 \texttt{Test Analyst} 自行臆测了题目并未要求的“保留非小写字符”条件，这一误判沿稠密连边扩散并在后两轮不断强化，最终因漏写 \texttt{encode\_shift} 且塞入多余分支而报错。
+以 \texttt{HumanEval/50}（\texttt{decode\_shift}）为例，题目要求参照循环移位编码函数 \texttt{encode\_shift(s)} 补全对称解码函数。ACGP 预测的平均边概率收敛至 0.0474，三轮仅规划 [0, 0, 1] 条有向边（同期 G-Designer 平均边概率为 0.5660，规划了 [6, 5, 6] 条稠密边）。在前两轮 0 条边的状态下，AGPP 直接跳过 4 名孤立专家，只唤醒锚点 \texttt{Programming Expert} 写出简洁对称的实现；第 3 轮仅启用 \texttt{Project Manager} $\rightarrow$ \texttt{Programming Expert} 进行复核，全程消耗 5 次 API（跳过 11 次）并通过全部测试。反观 G-Designer 用满 16 次 API：第 1 轮 \texttt{Test Analyst} 自行推测了题目并未要求的“保留非小写字符”条件，这一误判沿稠密连边扩散并在后两轮不断强化，最终因漏写 \texttt{encode\_shift} 且引入多余分支而报错。
 
 在更需要多人协作的样本上（见图~\ref{fig:3_6}），这种差异同样明显。对于 \texttt{HumanEval/68}（\texttt{pluck}，返回最小偶数及其最靠前索引），ACGP 三轮分别激活 3、1、4 名专家（边数 [1, 0, 3]，9 次 API，跳过 7 次），始终维持严格小于条件 \texttt{val < smallest\_even} 并通过全部用例；G-Designer（边数 [9, 8, 6]，16 次 API）则在第 2 轮误判“\texttt{<} 会漏掉重复 0”并经回音室传染，将比较符改为 \texttt{<=} 导致返回错误索引。在 \texttt{mmlu\_pro\_7279}（经济学，标准答案 E）中，ACGP 两轮激活 3--4 名相关专家（边数 [1, 2]，7 次工作 API），两轮都跳过了容易抛出干扰反例的 \texttt{Critic} 节点并守住答案 E；G-Designer 在首轮已有专家答对的情况下，受 \texttt{Critic} 无关反例干扰全员倒向错误选项 A。类似地，在 \texttt{Mbpp/103}（并行双链协同，7 次 API vs. 16 次）与 HotpotQA \texttt{5a733293...}（5 次工作 API vs. 10 次）上，ACGP 均以明显更低的调用量避开了稠密交互带来的错误翻转。
 
@@ -495,13 +501,18 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
   \label{fig:3_8}
 \end{figure}
 
-表~\ref{tab:3_8} 与图~\ref{fig:3_8} 展示了三项核心超参数的灵敏度规律：（1）在跨 5 个独立随机种子的成本权重扫描中，完全取消成本惩罚（$\lambda_c = 0.00$）不仅准确率垫底（81.94\% $\pm$ 2.10\%），且部分种子出现剪枝失稳（\texttt{seed=43} Eval Token 飙升至 1,349.5k，API 波动达 1,020 $\pm$ 371 次）；引入显式成本惩罚（$\lambda_c \in \{0.02, 0.05, 0.10\}$）后开销稳定于 635k--649k（标准差骤降十余倍），默认 $\lambda_c = 0.05$ 达到清晰倒 U 型峰值（85.16\% $\pm$ 2.18\%，较 $\lambda_c=0$ 提升 $+3.22\%$）；（2）组采样数 $K$ 从 1 增至 2 以上即触发明显稀疏相变（平均边数由 3.99 降至 0.80--0.94，Eval Token 减半），其中 $K = 4$ 在精度（85.48\%）与训练成本（491.7k）间取得最佳平衡（$K=6$ 训练开销增加 59.7\% 而无增益）；（3）在全部通信轮数 $T \in \{1, 2, 3\}$ 下 ACGP 均超越 G-Designer（83.87\% / 1.33M），且单轮稀疏协作（$T=1$）仅耗 250.9k Token（较 $T=3$ 再降 60.4\%）即达 87.10\% Strict Plus，主实验保持 $T=3$ 旨在严格对齐全部基线的统一轮数协议。
+表~\ref{tab:3_8} 与图~\ref{fig:3_8} 系统刻画了三项核心超参数的灵敏度规律：
+
+\textbf{（1）成本权重 $\lambda_c$（5-Seed 扫描）。} 完全取消成本惩罚（$\lambda_c = 0.00$）不仅准确率最低（81.94\% $\pm$ 2.10\%），且部分种子出现剪枝失稳（\texttt{seed=43} Eval Token 显著上升至 1,349.5k，API 波动达 1,020 $\pm$ 371 次）；引入显式成本惩罚（$\lambda_c \in \{0.02, 0.05, 0.10\}$）后开销稳定于 635k--649k（标准差大幅收窄十余倍），默认 $\lambda_c = 0.05$ 达到清晰倒 U 型峰值（85.16\% $\pm$ 2.18\%，较 $\lambda_c=0$ 提升 $+3.22\%$）。
+
+\textbf{（2）组采样数 $K$ 与通信轮数 $T$。} 组采样数 $K$ 从 1 增至 2 以上即触发明显稀疏相变（平均边数由 3.99 降至 0.80--0.94，Eval Token 减半），其中 $K = 4$ 在精度（85.48\%）与训练成本（491.7k）间取得最佳平衡（$K=6$ 训练开销增加 59.7\% 而无增益）。在全部通信轮数 $T \in \{1, 2, 3\}$ 下，ACGP 均超越 G-Designer（83.87\% / 1.33M），且单轮稀疏协作（$T=1$）仅耗 250.9k Token（较 $T=3$ 再降 60.4\%）即达 87.10\% Strict Plus，主实验保持 $T=3$ 旨在严格对齐全部基线的统一轮数协议。
 
 \subsection{隐蔽对抗鲁棒性与大规模可扩展性（RQ4）}
+\label{sec:3_4_5_robustness}
 
 \paragraph{（1）10 方法低方差隐蔽对抗攻防与污染源物理拦截机理}
 
-相比将故障节点明文标注为 \texttt{role="Fake"} 的脆弱设定，本章采用更严苛的\textbf{测试期隐蔽系统提示词注入协议}：训练期全员完全干净；进入测试集后保留 $N=5$ 与正常角色名，沿用原版 G-Designer 的奇数索引非锚点注入约定（单卧底注入 1 号节点 \texttt{Critic}，双卧底注入 1 号与 3 号节点），仅向目标节点私下注入隐蔽误导指令，队友、裁判与图生成器全程盲测（完整提示词与极端 40\% 双卧底诊断分别见附录~\ref{app:prompts} 与附录~\ref{app:extra_exp}）。需要客观指明威胁模型边界：该结构隔离优势建立在“攻击发生在非锚点普通成员”的前提上；若强攻击者直接劫持领域锚点，则需结合语义一致性校验门控构建双层防御。为消除高温采样噪声对攻防掉幅的遮蔽，评测在 MMLU-Pro（160 题 Held-Out）上采用低温冻结协议（$\tau = 0.2$）横向对比 \textbf{10 种代表性方法}（表~\ref{tab:3_9}、图~\ref{fig:3_9}）。
+相比将故障节点明文标注为 \texttt{role="Fake"} 的脆弱设定，本章采用更严苛的\textbf{测试期隐蔽系统提示词注入协议}：训练期全员完全干净；进入测试集后保留 $N=5$ 与正常角色名，沿用原版 G-Designer 的奇数索引非锚点注入约定（单故障节点注入 1 号节点 \texttt{Critic}，双故障节点注入 1 号与 3 号节点），仅向目标节点私下注入隐蔽误导指令，队友、裁判与图生成器全程盲测（完整提示词与极端 40\% 双故障节点诊断分别见附录~\ref{app:prompts} 与附录~\ref{app:extra_exp}）。需要客观指明威胁模型边界：该结构隔离优势建立在“攻击发生在非锚点普通成员”的前提上；若强攻击者直接劫持领域锚点，则需结合语义一致性校验门控构建双层防御。为消除高温采样噪声对攻防掉幅的遮蔽，评测在 MMLU-Pro（160 题 Held-Out）上采用低温冻结协议（$\tau = 0.2$）横向对比 \textbf{10 种代表性方法}（表~\ref{tab:3_9}、图~\ref{fig:3_9}）。
 
 \begin{table}[htbp]
   \centering
@@ -512,7 +523,7 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{llcccccc}
     \toprule
-    \textbf{类别} & \textbf{方法} & \textbf{Clean 准确率} & \textbf{Attack (1 隐蔽卧底)} & \textbf{抗攻击掉幅 $\Delta$} & \textbf{Attack Token} & \textbf{ACGP 相对省 Token} & \textbf{Attack API / 边数} \\
+    \textbf{类别} & \textbf{方法} & \textbf{Clean 准确率} & \textbf{Attack (1 隐蔽故障节点)} & \textbf{抗攻击掉幅 $\Delta$} & \textbf{Attack Token} & \textbf{ACGP 相对省 Token} & \textbf{Attack API / 边数} \\
     \midrule
     经典可学习 & AgentDropout (ACL'25) & 76.88\% (123/160) & 68.12\% (109/160) & -8.75\% & 2.31M & -29.7\% & 1,440 / Sp 0.40 \\
     固定拓扑 & Complete & 73.75\% (118/160) & 68.12\% (109/160) & -5.62\% & 5.59M & -71.0\% & 1,760 / 10.00 \\
@@ -523,7 +534,7 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
     经典可学习 & GPTSwarm (ICML'24) & 75.62\% (121/160) & 73.12\% (117/160) & -2.50\% & 2.94M & -44.8\% & 1,760 / Learned \\
     经典可学习 & G-Designer (ICML'25) & 73.12\% (117/160) & 71.25\% (114/160) & -1.88\% & 4.90M & -66.9\% & 1,760 / 6.83 \\
     经典可学习 & AgentPrune (ICLR'25) & 76.25\% (122/160) & 75.00\% (120/160) & -1.25\% & 2.47M & -34.3\% & 1,760 / Sp 0.44 \\
-    \textbf{本文方法} & \textbf{ACGP (Ours)} & 76.25\% (122/160) & 75.62\% (121/160) & \textbf{-0.62\% (全场最小)} & \textbf{1.62M} & \textbf{全场最低} & \textbf{903 (-48.7\%) / 0.93} \\
+    \textbf{本文方法} & \textbf{ACGP (Ours)} & 76.25\% (122/160) & 75.62\% (121/160) & \textbf{-0.62\% (全部最小)} & \textbf{1.62M} & \textbf{全部最低} & \textbf{903 (-48.7\%) / 0.93} \\
     \bottomrule
   \end{tabular}}
   \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注*：LLM-Debate 为无向全员跨轮广播辩论，不经由有向空间邻接边传信，故有向边数记为 0.00，每轮仍全员发起 5 次 LLM 调用。\end{minipage}
@@ -536,7 +547,7 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
   \label{fig:3_9}
 \end{figure}
 
-表~\ref{tab:3_9} 与图~\ref{fig:3_9} 显示，在低方差评测下全部 10 种方法均呈单调退化，而 ACGP 在 160 题上仅多错 1 题（掉幅 \textbf{-0.62\%}，全场最小），仅为 AgentDropout（$-8.75\%$）的 1/14、Complete（$-5.62\%$）的 1/9、G-Designer（$-1.88\%$）的 1/3。在攻击态绝对精度上，ACGP（75.62\%，与 LLM-Debate 并列第二，领先全部 4 种同代可学习基线 0.62--7.50 个百分点）仅以 1 题之差次于 Random（76.25\%），却节省了 57.0\% Token（较其余 9 种方法省 29.7\%--71.0\%）与 48.7\% API 调用。底层对话日志表明，G-Designer 累计调用隐蔽污染节点 324 次并沿 6.83 条平均边扩散误导；ACGP 借助稀疏 DAG 与 AGPP 物理跳过仅触发污染节点 97 次，自动拦截 \textbf{70.1\%} 的污染源调用（HumanEval+ 上亦由 302 次降至 107 次，拦截 64.6\%），从拓扑底层构筑了物理级隔离屏障。
+表~\ref{tab:3_9} 与图~\ref{fig:3_9} 显示，在低方差评测下全部 10 种方法均呈单调退化，而 ACGP 在 160 题上仅多错 1 题（掉幅 \textbf{-0.62\%}，全部对比方法中最小），仅为 AgentDropout（$-8.75\%$）的 1/14、Complete（$-5.62\%$）的 1/9、G-Designer（$-1.88\%$）的 1/3。在攻击态绝对精度上，ACGP（75.62\%，与 LLM-Debate 并列第二，领先全部 4 种同代可学习基线 0.62--7.50 个百分点）仅以 1 题之差次于 Random（76.25\%），却节省了 57.0\% Token（较其余 9 种方法省 29.7\%--71.0\%）与 48.7\% API 调用。底层对话日志表明，G-Designer 累计调用隐蔽污染节点 324 次并沿 6.83 条平均边扩散误导；ACGP 借助稀疏 DAG 与 AGPP 物理跳过仅触发污染节点 97 次，自动拦截 \textbf{70.1\%} 的污染源调用（HumanEval+ 上亦由 302 次降至 107 次，拦截 64.6\%），从拓扑底层构筑了物理级隔离屏障。
 
 \paragraph{（2）大规模团队扩展性（$N = 5 \to 10$ 实测与 $N = 5 \dots 100$ CPU 延迟）}
 
@@ -571,8 +582,11 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
 如表~\ref{tab:3_10} 与图~\ref{fig:3_10} 所示，当团队规模翻倍至 $N=10$ 时，Complete 因 45 条全连接边诱发上下文过载而坍塌（$-4.38\%$，20.73M Token）；ACGP 实现正向扩展（77.50\%，高于 Complete $+6.25\%$，仅次于 G-Designer 1 题），同时将平均边数压缩至 \textbf{3.96 条（剪枝率 91.2\%）}、物理跳过 1,279 次无效调用，较 Complete 与 G-Designer 分别节省 \textbf{66.5\% 与 58.0\%} Token。在单线程 CPU 预热基准（30 步预热、200 次运行中位数）下，$N = 5, 10, 50, 100$ 的端到端建图延迟分别为 0.37、0.42、1.79 与 \textbf{8.02 ms}，百人规模下仍低于 10 毫秒。
 
 \subsection{强底座跨模型迁移、竞赛数学零样本泛化与机理实证（RQ5）}
+\label{sec:3_4_6_transfer}
 
 \paragraph{（1）双强推理底座跨模型验证（DeepSeek-V4.1-Flash on MBPP+ \& qwen-plus on HumanEval+）}
+
+为检验稀疏无环拓扑在底座推理能力显著增强后是否仍能避免稠密过度改写，实验在零目标底座重训条件下直接冻结 \texttt{qwen-flash} 上学得的拓扑生成器，分别迁移至跨家族强代码底座 DeepSeek-V4.1-Flash（MBPP+，338 题）与同家族高阶底座 \texttt{qwen-plus}（HumanEval+，124 题）。表~\ref{tab:3_11} 汇总了 ACGP 与同源基线 G-Designer 在统一默认通信协议（$T=3, \tau=1.0$）下的跨模型实测对比。
 
 \begin{table}[htbp]
   \centering
@@ -694,6 +708,6 @@ def acgp_step(H0, e_Q, adj_prior, anchor_mask,
 
 \section{本章小结}
 
-针对固定候选专家池中双向环路回音室、整图粗粒度奖励高方差以及“图稀疏而节点照常全员调用”的伪稀疏问题，本章提出了端到端有向无环拓扑剪枝框架 ACGP。该框架由 TCGM 任务条件化调制、CADD 非对称连续无环解码（理论证明 $s=N$ 尺度 DAGMA 的全局 M-矩阵稳定性）、CE-GRPO 同题反事实边级策略优化以及训练与测试同步启用的 AGPP 物理剪枝组成，总参数量恒定为 57,793。在 5 域 996 题主对比（77.99\% EM / 80.46\% F1，$p < 0.0001$，Token 压至 1.49M）、6 组层级消融与同稀疏度零训练随机对照、跨种子显著性检验、10 方法隐蔽攻防（掉幅 $-0.62\%$、拦截 70.1\% 卧底）、$N=5\to 10\to 100$ 团队扩展以及双强底座与 AIME 跨年迁移实验中，ACGP 均展现出稳定的精度--效率优势。
+针对固定候选专家池中的双向环路回音室、整图奖励高方差与执行层“伪稀疏”问题，本章提出了轻量无环拓扑剪枝框架 ACGP（恒定 57,793 参数），协同整合 TCGM 任务条件化调制、CADD 非对称连续无环解码（证明 $s=N$ 尺度 DAGMA 全局 M-矩阵稳定性）、CE-GRPO 同题反事实边级策略优化与训练测试同步的 AGPP 物理跳过机制。在 5 域 996 题主对比（77.99\% EM / 80.46\% F1，$p < 0.0001$，Token 压至 1.49M）、6 组消融与同稀疏度随机对照、3-Seed 检验、10 方法隐蔽攻防（掉幅 $-0.62\%$、拦截 70.1\% 故障节点）、$N=5\to 10\to 100$ 扩展以及双强底座与 AIME 跨年迁移中，ACGP 均取得了显著的精度--效率收益。
 
-与此同时，固定规模剪枝仍受制于预先设定的候选人数 $N$：面对难度跨度极大（从 2 人精简问答到 4--5 人深度编程）或专家角色池需要热扩充的开放场景，团队人数、角色构成与连边关系更适合从零按需动态生成。下一章将针对这一规模边界，研究面向动态团队的正交信息增益与梯度均衡自回归拓扑生成框架 ORAD。
+与此同时，固定规模剪枝仍受限于预先设定的候选人数 $N$：面对难度跨度大或专家角色池需要热扩充的开放场景，团队人数、角色构成与连边关系更适合按需动态生成。下一章将围绕这一规模边界，提出面向动态团队的正交信息增益与梯度均衡自回归拓扑生成框架 ORAD。
