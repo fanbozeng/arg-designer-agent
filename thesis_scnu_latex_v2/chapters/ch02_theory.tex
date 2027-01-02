@@ -1,23 +1,17 @@
 \chapter{理论基础与相关技术}
 \label{ch:ch2}
 
-本章系统介绍本文后续两类多智能体通信拓扑优化方法（第三章 ACGP、第四章 ORAD）与工程管理平台（第五章 TopoOpt-MAS）所依赖的公共理论基础、数学工具与关键软件工程技术，涵盖大语言模型智能体与协同基础、时空通信图形式化与全书符号规范、图学习与连续无环理论、策略优化与离线偏好对齐、Web 平台关键技术以及受控大语言模型与嵌入模型的选型依据。
+本章介绍后续两类多智能体通信拓扑优化方法（第三章 ACGP、第四章 ORAD）与评测管理平台（第五章 TopoOpt-MAS）所依赖的公共理论基础与关键软件工程技术，内容依次涉及大语言模型智能体与协同基础、时空通信图形式化与全书符号表、图神经网络与连续无环理论、策略优化与离线偏好对齐、Web 平台关键技术以及受控底座模型与嵌入模型的选型依据。
 
 \section{大语言模型智能体与多智能体协同基础}
 \label{sec:2_1_agent}
 
-\subsection{大语言模型智能体核心架构与推理闭环}
+\subsection{大语言模型智能体基本组成与推理流程}
 \label{sec:2_1_1_single_agent}
 
-传统大语言模型主要以“单次提示—单次输出”的被动方式响应查询，面对多步逻辑推演、严苛边界校验或需要外部环境交互的复杂任务时，容易受制于静态参数记忆与单次前向生成的注意力分散。基于大语言模型的自主智能体（LLM-based Agent）将大语言模型作为认知推理核心，外接角色规范、状态记忆与可调用工具，使系统能够围绕任务目标自主完成规划、调用外部工具并依据反馈迭代修正\cite{xi2025agentsurvey,yao2023react}。
+常规大语言模型多采用“单次提示—单次输出”的被动响应模式，面对多步逻辑推演、边界校验或需要外部环境反馈的复杂任务时，容易受制于静态参数记忆与单次生成的注意力分散。基于大语言模型的自主智能体（LLM-based Agent）则以大语言模型为推理核心，结合角色约束、状态记忆与外部工具接口，使其能够围绕任务目标完成规划、执行并根据观察结果迭代修正\cite{xi2025agentsurvey,yao2023react}。
 
-结合本文后续多智能体推理建模与工程平台实现需求，单个大语言模型智能体统一形式化为四元组 $v_i = \{\mathrm{Base}_i, \mathrm{Role}_i, \mathrm{State}_i, \mathrm{Plugins}_i\}$（见图~\ref{fig:2_1_agent_mas}(a)），各核心组件及其职责如下：
-\begin{itemize}
-  \item \textbf{底座推理引擎（$\mathrm{Base}_i$）}：参数冻结的生成式大语言模型，在统一受控解码参数（采样温度 $\tau$、最大输出长度等）下承担语义理解、逻辑推演与指令遵循；
-  \item \textbf{角色设定与领域锚点（$\mathrm{Role}_i$）}：通过系统提示词（System Prompt）约束智能体的专业视角、核验职责与输出格式（如编程专家、数学家、批判审查员等），将同构底座特化为异质分工单元；在面向特定领域的专家团队中，承担核心求解职责的基础角色构成领域锚点集合 $\mathcal{V}_{\text{anchor}}$；
-  \item \textbf{多层级状态与记忆（$\mathrm{State}_i$）}：由轮内短期交互上下文与跨轮历史状态组成，既接收当前任务查询与上游协作信息，也维护节点在上一交互轮次生成的自身历史记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$，支撑多轮自我修正；
-  \item \textbf{推理规划与工具插件（$\mathrm{Plugins}_i$）}：在单体内部，智能体可结合思维链（CoT）\cite{wei2022cot}、自洽多数投票（SC@$K$）\cite{wang2023sc}与“推理—行动—观察”交替闭环（ReAct）\cite{yao2023react}分解复杂子目标；面向代码合成等具备确定性外部校验条件的任务，可按需挂载隔离子进程代码执行器（如 \texttt{PyExecutor} 沙箱）运行公开单元测试，将报错信息回传至下一轮调试，或在测试通过后直接触发早停。
-\end{itemize}
+结合后续拓扑建模与平台开发需求，本文将单个大语言模型智能体形式化为四元组 $v_i = \{\mathrm{Base}_i, \mathrm{Role}_i, \mathrm{State}_i, \mathrm{Plugins}_i\}$（见图~\ref{fig:2_1_agent_mas}(a)）。其中，$\mathrm{Base}_i$ 为参数冻结的生成式大语言模型底座，在统一解码参数（采样温度 $\tau$、最大输出长度等）下负责语义理解与推理生成；$\mathrm{Role}_i$ 通过系统提示词（System Prompt）限定智能体的专业视角、审查职责与输出格式（如编程专家、数学家、批判审查员等），将同构底座分化为异质协作单元，特定领域中承担核心求解职责的角色构成领域锚点集合 $\mathcal{V}_{\text{anchor}}$；$\mathrm{State}_i$ 由轮内短期上下文与跨轮历史状态组成，既接收任务查询与上游消息，也保留节点上一轮生成的自身记忆 $\mathcal{M}_{\mathrm{tmp}}^{(t-1)}(v_i)$ 以支持多轮修正；$\mathrm{Plugins}_i$ 表示推理策略与外部工具插件，单体内部可采用思维链（CoT）\cite{wei2022cot}、自洽多数投票（SC@$K$）\cite{wang2023sc}及“推理—行动—观察”交互模式（ReAct）\cite{yao2023react}，代码生成任务还可挂载隔离子进程执行器（如 \texttt{PyExecutor} 沙箱）运行公开单元测试，将报错信息传回下一轮调试或在单测通过后直接早停。
 
 \begin{figure}[htbp]
   \centering
@@ -33,7 +27,7 @@
   ]
     % ==================== Zone (a): Single LLM-Agent ====================
     \draw[zone] (0.0, 4.30) rectangle (14.4, 9.45);
-    \node[ztitle] at (0.25, 9.10) {(a) 单个大语言模型智能体四元组推理闭环 $v_i = \{\mathrm{Base}_i, \mathrm{Role}_i, \mathrm{State}_i, \mathrm{Plugins}_i\}$};
+    \node[ztitle] at (0.25, 9.10) {(a) 单个大语言模型智能体四元组结构 $v_i = \{\mathrm{Base}_i, \mathrm{Role}_i, \mathrm{State}_i, \mathrm{Plugins}_i\}$};
 
     % Left inputs (clean 1.22cm vertical pitch)
     \node[box, text width=3.25cm, minimum height=0.88cm] (role) at (2.00, 8.05) {\textbf{角色设定} $\mathrm{Role}_i$\\系统提示与专业分工};
@@ -97,7 +91,7 @@
     \draw[darr] (12.15, 0.48) -- (12.70, 0.48);
     \node[anchor=west, font=\scriptsize] at (12.73, 0.48) {时序边 $\mathcal{E}_t$};
   \end{tikzpicture}}
-  \caption[大语言模型单智能体四元组闭环与多智能体时空 DAG 协同架构]{大语言模型单智能体四元组闭环与多智能体时空 DAG 分层协同架构}
+  \caption[大语言模型单智能体四元组结构与多智能体时空 DAG 协同架构]{大语言模型单智能体四元组结构与多智能体时空 DAG 分层协同架构}
   \label{fig:2_1_agent_mas}
 \end{figure}
 
@@ -120,18 +114,18 @@ m_i^{(t)} = \mathrm{Base}_i\!\left(\mathrm{Prompt}\!\left(\mathrm{Role}_i,\; Q,\
 \subsection{多智能体协同失效机理与拜占庭容错基础}
 \label{sec:2_1_3_failure_bft}
 
-除经济成本外，不当的通信拓扑与角色编组还会从群体信息动力学与安全边界层面诱发协同失效，主要体现为三类机理：
+除经济成本外，不当的通信拓扑与角色编组还会从信息传播和安全边界角度诱发协同失效，具体表现在以下三个方面。
 
-\begin{enumerate}
-  \item \textbf{回音室效应与过度改写（$\mathrm{C}\!\to\!\mathrm{W}$）}：在含双向环路或稠密广播的拓扑中，个别节点产生的局部幻觉或错误边界假设会随上游上下文反复注入其余节点，在语言模型的上下文顺从倾向下被循环复述放大，演变为群体“回音室”。当底座模型自身能力较强时，冗长交互或同质角色对正确初稿的反复润色，还会诱发将正确解答改错的“过度改写”（$\mathrm{C}\!\to\!\mathrm{W}$ 误伤）与负迁移。
-  \item \textbf{群体发言冗余与有效谱秩度量}：为从真实发言空间定量衡量协同输出的信息多样性，可将单题全部 $N_{\text{call}}$ 条专家发言编码为单位归一化句向量矩阵 $\mathbf{U} \in \mathbb{R}^{N_{\text{call}} \times d}$，构造余弦 Gram 矩阵 $\mathbf{K} = \mathbf{U}\mathbf{U}^\top$ 并对其非负特征值执行归一化 $\tilde{\lambda}_k = \lambda_k / \sum_j \lambda_j$，进而借助谱香农熵 $\mathcal{H}(\tilde{\lambda}) = -\sum_k \tilde{\lambda}_k \ln \tilde{\lambda}_k$ 定义发言矩阵的\textbf{有效谱秩（Effective Rank）}与单位调用语义信息效率：
-  \begin{equation}
-  \label{eq:2_effrank}
-  \mathrm{EffRank} = \exp\!\big(\mathcal{H}(\tilde{\lambda})\big), \qquad \mathcal{H}(\tilde{\lambda}) = -\sum_{k=1}^{N_{\text{call}}} \tilde{\lambda}_k \ln \tilde{\lambda}_k
-  \end{equation}
-  当团队出现同质复读或角色克隆时，两两发言余弦相似度峰值趋近于 $1$，谱能量向主特征值集中，单位调用语义信息效率 $\mathrm{EffRank} / N_{\text{call}}$ 随之下降。
-  \item \textbf{隐蔽提示词注入威胁与拜占庭容错下界}：在开放协作环境中，受损节点无需暴露异常标识，仅通过隐蔽系统提示词注入即可维持正常专家身份，输出看似严谨却指向错误答案的误导推理链。设活跃团队规模为 $N$，其中包含 $f$ 个被劫持的非锚点隐蔽故障智能体。根据分布式系统经典拜占庭容错理论\cite{lamport1982byzantine}，在缺乏外部确定性裁决器的纯群体共识中，抵御 $f$ 个任意故障节点所需满足的多数票容错下界为 $N \ge 2f + 1$。这一理论边界揭示了效率与安全之间的内在张力：稀疏剪枝与孤立节点物理跳过能够减少污染源触发与传播通道；但若团队规模被极致压缩至低于 $2f + 1$（例如 $N = 2$ 面对 $f = 1$ 时污染占比达 50\%），则需在高风险场景中结合按需仲裁节点或外部验证机制保障容错下界。
-\end{enumerate}
+首先是回音室效应与过度改写（$\mathrm{C}\!\to\!\mathrm{W}$）。在含双向环路或稠密广播的拓扑中，个别节点的局部幻觉或错误边界假设会随上游上下文反复注入其余节点，并在语言模型的上下文顺从倾向下被循环放大，形成群体“回音室”。当底座模型自身推理能力较强时，冗长交互或同质角色对正确初稿的反复修改，还会把原本正确的解答改错，产生“过度改写”（$\mathrm{C}\!\to\!\mathrm{W}$ 误伤）和负迁移。
+
+其次是群体发言冗余及其有效谱秩度量。为了在真实发言空间中定量衡量多智能体输出的信息多样性，可将单题全部 $N_{\text{call}}$ 条专家发言编码为单位归一化句向量矩阵 $\mathbf{U} \in \mathbb{R}^{N_{\text{call}} \times d}$，构造余弦 Gram 矩阵 $\mathbf{K} = \mathbf{U}\mathbf{U}^\top$ 并对其非负特征值归一化得到 $\tilde{\lambda}_k = \lambda_k / \sum_j \lambda_j$，再通过谱香农熵 $\mathcal{H}(\tilde{\lambda}) = -\sum_k \tilde{\lambda}_k \ln \tilde{\lambda}_k$ 定义发言矩阵的\textbf{有效谱秩（Effective Rank）}：
+\begin{equation}
+\label{eq:2_effrank}
+\mathrm{EffRank} = \exp\!\big(\mathcal{H}(\tilde{\lambda})\big), \qquad \mathcal{H}(\tilde{\lambda}) = -\sum_{k=1}^{N_{\text{call}}} \tilde{\lambda}_k \ln \tilde{\lambda}_k
+\end{equation}
+一旦团队出现同质复读或角色克隆，两两发言余弦相似度趋近于 $1$，谱能量向主特征值集中，单位调用语义信息效率 $\mathrm{EffRank} / N_{\text{call}}$ 随之下降。
+
+最后是隐蔽提示词注入威胁与拜占庭容错下界。在开放协作环境中，受损节点不必暴露任何异常标记，仅通过隐蔽系统提示词注入就能维持正常专家外观，输出看似合理却导向错误结论的推理链。设活跃团队包含 $N$ 个节点，其中有 $f$ 个被劫持的非锚点隐蔽故障智能体。依据分布式系统经典拜占庭容错理论\cite{lamport1982byzantine}，在缺乏外部确定性裁决器的群体共识中，抵御 $f$ 个任意故障节点需要满足多数票下界 $N \ge 2f + 1$。这一边界揭示了效率与安全之间的权衡：稀疏剪枝和物理跳过孤立节点能够减少污染源触发与传播通道，但如果团队规模被压缩至低于 $2f + 1$（例如 $N = 2$ 面对 $f = 1$ 时污染占比达到 50\%），在高风险场景下就需要配合按需仲裁节点或外部校验机制来守住容错底线。
 
 \section{多智能体时空通信图建模与符号约定}
 \label{sec:2_2_commgraph}
@@ -155,15 +149,9 @@ G = (\mathcal{V}, \mathcal{E}, \phi), \qquad \mathcal{V} = \{v_1, \dots, v_n\}, 
   \item \textbf{最终决策聚合节点（Decision Node, $v_{\text{dec}}$）}：在全部 $T$ 轮协作结束（或代码域公开单测验证通过触发早停）后，统一汇总至少在一轮中被激活的专家最终输出，依任务格式规范产出最终解答 $\hat{y}$。
 \end{itemize}
 
-\subsection{固定模板、定容剪枝与动态生成三类范式比较}
+\subsection{固定模板、定容剪枝与动态生成三类路线比较}
 
-承接第 1.2 节的文献脉络，从数学建模自由度与推理开销特征出发，多智能体通信拓扑优化可归纳为三类互补范式，为本文第三章与第四章的问题划分提供边界依据：
-
-\begin{enumerate}
-  \item \textbf{静态预设拓扑}（如 Chain、Star、Complete、LLM-Debate\cite{du2024debate}）：人数与连边在推理前人工固化，零训练成本，但缺乏查询自适应能力，易引发高 Token 消耗与环路误差扩散；
-  \item \textbf{固定规模可学习图剪枝}（对应第三章 ACGP）：在预设 $N$ 人候选池上学习条件软边概率矩阵 $\mathbf{P} \in [0, 1]^{N \times N}$，参数轻量且易于融合连续无环正则与运行期孤立节点物理跳过，但在难度跨度极大或角色池需热扩充的开放任务中受限于固定规模 $N$；
-  \item \textbf{动态规模自回归拓扑生成}（对应第四章 ORAD）：从空图出发按序联合预测“下一专家角色（或终止符 $\texttt{STOP}$）”与“至历史前驱的有向连边”，在结构上天然满足无环约束，并支持活跃规模 $n \in [N_{\min}, N_{\max}]$ 按任务复杂度动态伸缩。
-\end{enumerate}
+结合第 1.2 节的文献梳理，从建模自由度与推理开销特征来看，多智能体通信拓扑优化可分为三类互补路线，这也直接划定了第三章与第四章的问题边界。静态预设拓扑（如 Chain、Star、Complete、LLM-Debate\cite{du2024debate}）在推理前人工固化成员与连边，没有训练开销，但无法随查询自适应调整，容易带来高 Token 消耗与环路误差扩散。固定规模可学习图剪枝（对应第三章 ACGP）在预设 $N$ 人候选池上学习条件软边概率矩阵 $\mathbf{P} \in [0, 1]^{N \times N}$，参数轻量且便于结合连续无环正则与运行期物理跳过，但在难度跨度大或角色池需要热扩充的场景下受限于固定规模 $N$。动态规模自回归拓扑生成（对应第四章 ORAD）从空图出发逐步预测下一专家角色（或终止符 $\texttt{STOP}$）及至历史前驱的有向连边，天然满足无环约束，能够让活跃规模 $n \in [N_{\min}, N_{\max}]$ 随任务难度动态伸缩。
 
 \subsection{全书主要符号与缩略语对照表}
 
@@ -294,7 +282,7 @@ GRPO 无需维护独立 Critic 网络即可显著降低同题难度差异引入�
 
 \subsection{FastAPI 异步 Web 服务与基于依赖注入的 RBAC 鉴权}
 
-FastAPI 是基于 Python 类型注解、Starlette 异步网关接口（ASGI）与 Pydantic 数据校验模型构建的高性能 Web 后端框架。相较传统同步框架，FastAPI 具备三项契合多智能体评测平台的工程优势：其一，基于 Pydantic 的声明式请求/响应模式校验能够在入口处拦截非法模型参数、越界超时配置与畸形查询载荷；其二，原生支持的依赖注入系统（\texttt{Depends}）可将基于角色的访问控制（Role-Based Access Control, RBAC）解耦为可复用的路由级鉴权依赖（如区分管理员 \texttt{admin}、研发评测人员 \texttt{researcher} 与只读访客 \texttt{viewer}），在接口执行前统一拦截越权请求并返回标准 HTTP 403 状态码；其三，内置与 OpenAPI 规范兼容的接口文档体系，便于前后端并行联调与自动化集成测试（配合 \texttt{TestClient} 实现无需外部端口启动的毫秒级全链路回归）。
+FastAPI 基于 Python 类型注解、Starlette 异步网关接口（ASGI）与 Pydantic 数据校验模型构建，适合作为多智能体评测平台的 Web 后端框架。在工程实现上，Pydantic 的声明式请求/响应模式校验可在入口层直接拦截非法模型参数、越界超时配置与畸形查询载荷；原生依赖注入机制（\texttt{Depends}）能够将基于角色的访问控制（Role-Based Access Control, RBAC）抽离为可复用的路由鉴权依赖，区分管理员（\texttt{admin}）、研发评测人员（\texttt{researcher}）与只读访客（\texttt{viewer}），在业务逻辑执行前统一拦截越权操作并返回标准 HTTP 403 状态码；内置的 OpenAPI 文档体系与 \texttt{TestClient} 也便于前后端联调以及无需启动外部端口的毫秒级端到端回归测试。
 
 \subsection{React 18、React Flow 有向图渲染与 ECharts 可视化技术}
 
@@ -362,4 +350,4 @@ FastAPI 是基于 Python 类型注解、Starlette 异步网关接口（ASGI）�
 
 \section{本章小结}
 
-本章首先从大语言模型自主智能体四元组架构出发，阐明了单智能体推理闭环、多智能体 DAG 时空上下文装配与通信代价模型，以及回音室效应、有效谱秩冗余度量、隐蔽提示词注入与拜占庭 $N \ge 2f+1$ 容错下界等协同失效机理（第~\ref{sec:2_1_agent}~节）。随后，形式化定义了多智能体时空通信图并建立《全书主要符号与缩略语对照表》（表~\ref{tab:2_1}），消除后续各章的记号重载冲突（第~\ref{sec:2_2_commgraph}~节）。在此基础上，本章系统梳理了图神经网络与动态调制（GCN、GATv2、FiLM）、有向图消息传递与 Tikhonov--Cholesky 正则正交投影、连续可微无环约束（NOTEARS、DAGMA）以及强化学习与离线偏好对齐（REINFORCE、GRPO、DPO、DPOP/cDPO）等公共数学工具（第~\ref{sec:2_3_gnn}--\ref{sec:2_4_rl_dpo}~节）。最后，结合工程落地需求，阐明了 FastAPI/RBAC、React Flow 与隔离子进程代码安全沙箱等关键软件技术，并明确了全书大语言模型分层选型与受控推理协议（第~\ref{sec:2_5_platform_tech}--\ref{sec:2_6_model_selection}~节），为第三、四章的方法设计与第五章的平台实现提供了统一的理论工具与工程基础。
+本章为后续算法设计与平台开发建立了统一的理论与工程基础。第~\ref{sec:2_1_agent}--\ref{sec:2_2_commgraph}~节界定了大语言模型智能体四元组结构、多智能体 DAG 时空上下文装配与通信代价模型，剖析了回音室、有效谱秩冗余和拜占庭 $N \ge 2f+1$ 容错下界等协同失效机理，并通过表~\ref{tab:2_1} 统一全书数学符号。第~\ref{sec:2_3_gnn}--\ref{sec:2_4_rl_dpo}~节梳理了 GATv2、FiLM、有向图消息传递、Tikhonov--Cholesky 正则正交投影、NOTEARS/DAGMA 连续无环约束，以及 REINFORCE、GRPO 与 DPO/DPOP/cDPO 等核心数学工具。第~\ref{sec:2_5_platform_tech}--\ref{sec:2_6_model_selection}~节明确了 FastAPI/RBAC、React Flow 与隔离子进程代码沙箱等软件工程底座，并论证了全书大语言模型分层选型、受控推理协议与本地轻量句向量编码器的选择依据。
