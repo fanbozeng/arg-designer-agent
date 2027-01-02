@@ -85,7 +85,7 @@
 
 \newtheorem{proposition}{Proposition}
 
-\title{ORAD: Orthogonal Role Autoregressive Decoding for Multi-Agent Topology Generation with Balanced Preference Alignment}
+\title{ORAD: Orthogonal Role Autoregressive Decoding for Preference-Aligned LLM Multi-Agent Topologies}
 
 \author{
     Anonymous Submission
@@ -146,7 +146,7 @@ Figure~\ref{fig:f2} overviews \odag. Using frozen \texttt{all-MiniLM-L6-v2}~\cit
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.72\textwidth]{figures/fig_framework_architecture.png}
-\caption{Overview of \odag: (top) TopoCov prefix encoder fusing BiDAG-Attn and OrthoProj into hierarchical node--edge decoding with OrthoMask; (bottom) offline LexPref-Pool construction and gradient-balanced Bal-GraphDPO alignment on CPU.}
+\caption{\odag{} unifies non-redundant decoding and CPU preference alignment. \textbf{Top:} \textbf{TopoCov} fuses \textbf{BiDAG-Attn} (directed frontier attention) and \textbf{OrthoProj} (orthogonal residual coverage) into node--edge decoding with \textbf{OrthoMask} (clone masking). \textbf{Bottom:} \textbf{LexPref-Pool} (accuracy-then-cost pairs) trains \textbf{Bal-GraphDPO} ($\alpha=0.5$).}
 \label{fig:f2}
 \end{figure*}
 
@@ -215,7 +215,7 @@ This shared semantic head avoids a fixed $|\mathcal{R}|$-way classifier, keeping
 
 \begin{table*}[!t]
 \centering
-\caption{Main performance comparison across five benchmarks (996 held-out items; 16 methods). \textbf{Mul.}, \textbf{Ada.}, and \textbf{Dyn.} indicate multi-agent collaboration, task-adaptive topology generation, and dynamic team sizing (\cmark/\pmark/\xmark: full/partial/none). \textbf{Bold} denotes best and \underline{underline} denotes runner-up per column (\textbf{Tok.} bold/underline mark lowest/second-lowest among multi-agent methods); small subscripts denote gains/drops vs.\ Vanilla ($T=0.0$). \textbf{Tok.} reports 5-domain mean inference tokens (per-domain MAS tokens in Figure~\ref{fig:pareto} and Technical Appendix, Table~S3). Unified 5-role HotpotQA native ARG reaches 62.50\% EM / 76.71\% F1 at 1.58M tokens (Technical Appendix, Table~S8b).}
+\caption{\odag{} ranks first on all five benchmarks (996 held-out items; 16 methods) at the lowest multi-agent token cost. \textbf{Mul.}/\textbf{Ada.}/\textbf{Dyn.}: multi-agent, task-adaptive topology, dynamic sizing (\cmark/\pmark/\xmark: full/partial/none); $K$: rounds; $T$: temperature. \textbf{Bold}/\underline{underline}: best/runner-up per column (\textbf{Tok.}: lowest/second-lowest among multi-agent methods); subscripts show deltas vs.\ Vanilla ($T=0.0$). \textbf{Tok.} is 5-domain mean inference tokens (per-domain in Fig.~\ref{fig:pareto} and Technical Appendix, Table~S3). Unified 5-role HotpotQA native ARG scores 62.50\% EM / 76.71\% F1 at 1.58M tokens (Technical Appendix, Table~S8b).}
 \label{tab:main}
 {\fontsize{7.8}{9.2}\selectfont
 \setlength{\tabcolsep}{2.2pt}
@@ -257,7 +257,7 @@ TopoDIM (ACL'26F) & \cmark & \cmark & \xmark & \underline{85.48}\up{3.2} & \unde
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.66\textwidth]{figures/fig_pareto_mas_per_dataset.pdf}
-\caption{Accuracy (EM / Pass@1) vs.\ Token Pareto frontier across all 14 multi-agent methods from Table~\ref{tab:main} on five benchmarks and the 5-domain macro average.}
+\caption{\odag{} anchors the lower-right accuracy-vs.-token Pareto frontier (higher accuracy, fewer tokens) across all 14 multi-agent methods from Table~\ref{tab:main} on five benchmarks and the 5-domain macro average (bubble area $\propto$ tokens).}
 \label{fig:pareto}
 \end{figure*}
 
@@ -312,7 +312,7 @@ Per-step cost is $O(i d_s^2+(|\mathcal{E}_{<i}|+(i-1)^2)d_s+(i-1)^3)$ plus $O(|\
 
 \begin{table*}[!t]
 \centering
-\caption{Ablation study (top, 4 variants $\times$ 5 domains = 20 runs) and fairness controls (bottom) across 996 held-out items. \textbf{Bold} marks the best duplicate-free result. \texttt{*} marks w/o OrthoMask on HE+, which inflates to 5.00 nodes (100\% dup.) as Best-of-N resampling against public tests (+13.5\% tokens overall, 79.5\% dup.).}
+\caption{Removing any \odag{} component drops macro EM by 1.71--4.17~pp, and fairness controls rule out single-trick shortcuts (4 ablations $\times$ 5 domains = 20 runs; 996 held-out items). \textbf{Bold}: best duplicate-free score; $\Delta$: vs.\ Full. \texttt{*}: w/o OrthoMask on HE+ inflates to 5.00 nodes (100\% dup.) via Best-of-$N$ resampling against public tests (+13.5\% tokens overall, 79.5\% dup.).}
 \label{tab:ablation}
 {\fontsize{8.2}{9.8}\selectfont
 \setlength{\tabcolsep}{3.5pt}
@@ -323,7 +323,7 @@ Per-step cost is $O(i d_s^2+(|\mathcal{E}_{<i}|+(i-1)^2)d_s+(i-1)^3)$ plus $O(|\
 \midrule
 \multicolumn{10}{c}{\textit{Component Ablations}} \\
 \midrule
-\rowcolor{oursbg}\textbf{\odag{} (Full)} & \textbf{87.10} & \textbf{76.92} & \textbf{90.19} & \textbf{76.88} & \textbf{64.38} & \textbf{78.03} & \textbf{79.09} & \textbf{81.82} & --- \\
+\rowcolor{oursbg}\textbf{\odag{} (Full)} & \textbf{87.10} & \textbf{76.92} & \textbf{90.19} & \textbf{76.88} & \textbf{64.38} & \textbf{78.03} & \textbf{79.09} & \textbf{81.82} & -- \\
 w/o TopoCov (1D GRU) & 86.29 & 75.74 & 86.92 & 73.12 & 60.62 & 76.21 & 76.54 & 79.66 & $-$2.55 \\
 w/o Bal-GraphDPO (SFT only) & 82.26 & 74.26 & 87.38 & 76.25 & 63.12 & 77.43 & 76.65 & 79.52 & $-$2.44 \\
 w/o LexPref-Pool (3-template) & 83.87 & 68.64 & 86.45 & 72.50 & 63.12 & 77.86 & 74.92 & 77.86 & $-$4.17 \\
@@ -355,8 +355,8 @@ Native ARG (LexPref SFT) & 87.10 & 74.26 & 83.18 & 74.38 & 60.62 & 76.59 & 75.91
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.69\textwidth]{figures/fig_robustness_5domains_true.pdf}
-\caption{Covert test-time adversarial robustness ($f=1$ stealth prompt injection): (a) all 5 domains / 996 tasks (\odag{} 76.66\% EM / $-$13.4\% tokens / 0\% dup., exceeding clean generative baselines); (b) 11-method adversarial Pareto on MMLU-Pro ($T=0.2$, 3-seed; full table in Technical Appendix, Table~S10).}
+\includegraphics[width=0.65\textwidth]{figures/fig_robustness_5domains_true.pdf}
+\caption{\odag{} leads 5-domain macro covert adversarial accuracy under $f=1$ compromised agent and anchors the MMLU-Pro cost-robustness Pareto frontier at the lowest token cost: (a) 5 domains / 996 tasks (76.66\% EM, $-$13.4\% tokens, 0\% duplicates, exceeding clean generative baselines); (b) 11-method MMLU-Pro adversarial Pareto ($T=0.2$, 3-seed; Technical Appendix, Table~S10).}
 \label{fig:robust}
 \end{figure*}
 
@@ -365,8 +365,8 @@ Injecting a covert misleading prompt into one random worker (Technical Appendix,
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.67\textwidth]{figures/fig_transfer_generalization.pdf}
-\caption{Zero-shot generalization (0 target retraining): (a) dual stronger backbones qwen-plus (+6.45~pp) and DeepSeek-V4.1-Flash (+3.26~pp, $-$32.1\% tokens); (b) cross-code MBPP+$\rightarrow$HumanEval+ (86.29\% at 0.48M tokens); (c) competition math OOD AQuA$\rightarrow$AIME~2025/2026 (+10.00~pp both years, $-$34.4\% nodes).}
+\includegraphics[width=0.60\textwidth]{figures/fig_transfer_generalization.pdf}
+\caption{\odag{} beats ARG-Designer zero-shot (0 target retraining) across backbones and OOD tasks: (a) stronger backbones Qwen-Plus (+6.45~pp) and DeepSeek-V4.1-Flash (+3.26~pp, $-$32.1\% tokens); (b) cross-code MBPP+$\rightarrow$HumanEval+ (86.29\% at 0.48M tokens); (c) competition math AQuA$\rightarrow$AIME~2025/2026 (+10.00~pp both years, $-$34.4\% nodes).}
 \label{fig:transfer}
 \end{figure*}
 
@@ -376,7 +376,7 @@ Fig.~\ref{fig:transfer} and Table~\ref{tab:extra} confirm zero-retraining transf
 
 \begin{table}[!t]
 \centering
-\caption{Stronger-backbone transfer (DeepSeek-V4.1-Flash, MBPP+ 338; \odag{} Plus Pass@1: 80.18\%), 3-seed stability (HE+ 124; $^*$Base $p=0.0439$, Strict Plus $p=0.0723$), CPU $O(1)$ role scaling ($|\mathcal{R}|:5\to 100$; compact $d_s=64$: 2.103M vs.\ 3.014M default ARG, +0.35M over 1.753M matched width), and output semantic rank (MMLU-Pro).}
+\caption{\odag{} sustains gains in zero-shot backbone transfer (DeepSeek-V4.1-Flash, MBPP+ 338; Plus Pass@1 80.18\%), 3-seed stability (HE+ 124; $^*$Base $p=0.0439$, Strict Plus $p=0.0723$), CPU $O(1)$ role scaling ($|\mathcal{R}|:5\to 100$; $d_s=64$: 2.103M vs.\ 3.014M default / 1.753M matched-width ARG), and MMLU-Pro output rank. \textbf{Bold}: best; \textbf{p.}: params; \textbf{Utt.}: utterances $N$.}
 \label{tab:extra}
 {\fontsize{7.4}{8.9}\selectfont
 \setlength{\tabcolsep}{1.8pt}
@@ -391,7 +391,7 @@ Fig.~\ref{fig:transfer} and Table~\ref{tab:extra} confirm zero-retraining transf
 \multirow{2}{*}{\shortstack[l]{HE+ 3-Seed\\\scriptsize (\texttt{42/43/44})}} & ARG ($K=2$) & 84.95$\pm$1.01 & 0.64M & $>$50\% \\
  & \cellcolor{oursbg}\textbf{\odag} & \cellcolor{oursbg}\textbf{87.37$\pm$0.38$^*$} & \cellcolor{oursbg}0.69M & \cellcolor{oursbg}\textbf{0/372} \\
 \midrule
-\multirow{2}{*}{\shortstack[l]{CPU Scaling\\\scriptsize ($5\to 100$ roles)}} & ARG (default) & 3.014M p. & 10.89~ms & --- \\
+\multirow{2}{*}{\shortstack[l]{CPU Scaling\\\scriptsize ($5\to 100$ roles)}} & ARG (default) & 3.014M p. & 10.89~ms & -- \\
  & \cellcolor{oursbg}\textbf{\odag} & \cellcolor{oursbg}\textbf{2.103M p.} & \cellcolor{oursbg}\textbf{3.69--6.35~ms} & \cellcolor{oursbg}\textbf{0} \\
 \midrule
 \multirow{2}{*}{\shortstack[l]{Semantic Rank\\\scriptsize (\texttt{EffRank/N})}} & ARG/+Mask & 0.754/0.741 & 1.92/1.79M & 3.16/3.00 \\
@@ -403,14 +403,14 @@ Fig.~\ref{fig:transfer} and Table~\ref{tab:extra} confirm zero-retraining transf
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.58\textwidth]{figures/fig_isotoken_orthogonality.pdf}
-\caption{Compute-matched scaling and open-vocabulary generalization: (a--b) \odag{} surpasses saturated single-model SC@15/20 at equal or lower tokens; (c) frozen-weight zero-shot hot-plugging of 5 unseen STEM roles ($|\mathcal{R}|:10\to 15$, +3.84~pp STEM Acc).}
+\includegraphics[width=0.49\textwidth]{figures/fig_isotoken_orthogonality.pdf}
+\caption{\odag{} outperforms compute-matched self-consistency and generalizes zero-shot to unseen roles: (a--b) surpasses saturated single-model SC@15 on MMLU-Pro and SC@20 on AQuA-RAT at equal or lower tokens; (c) frozen-weight hot-plugging of 5 unseen STEM roles ($|\mathcal{R}|:10\to 15$, +3.84~pp STEM Acc over uncalibrated $\lambda=0$).}
 \label{fig:isotoken}
 \end{figure*}
 
 \subsection{Iso-Token Scaling, Role Hot-Plugging, and Transitions}
 
-\noindent\textbf{Gains stem from orthogonal diversity, not extra compute.} Fig.~\ref{fig:isotoken}a--b rules out compute scaling: single-model SC plateaus after SC@10, while \odag{} beats SC@15 on MMLU-Pro by +5.63~pp ($-$40.8\% tokens) and SC@20 on AQuA-RAT by +8.41~pp ($-$3.0\% tokens). Freezing all 2.103M weights and hot-plugging 5 unseen STEM roles ($|\mathcal{R}|:10\to 15$, Fig.~\ref{fig:isotoken}c), cosine calibration ($\lambda=25$) lifts unseen recruitment 14$\times$ to 17.50\% (6.2$\times$ STEM selectivity), boosting STEM Acc +3.84~pp (73.08\%$\to$76.92\%, 0/160 dup.). Closing Prop.~\ref{prop:ortho}'s loop, blocking input clones raises output \texttt{EffRank/N} (+4.1\%--5.9\%, Table~\ref{tab:extra}; \textit{Tables~S12--S13}). \textbf{Adaptive sizing rescues hard failures.} \odag{} scales from 2-node pairs on HotpotQA (2.00) and MMLU-Pro (2.01) to 3.45 on MBPP+ and 4.04--4.22 on AQuA-RAT/HumanEval+, turning cloned failures into passes (5$\times$ Bug Fixer on \texttt{Mbpp/130}, 3$\times$ Critic on \texttt{aqua\_236}, \texttt{hotpotqa\_105}), with a \textbf{4.00$\times$ rescue-to-harm ratio} vs.\ Vanilla (104 W$\rightarrow$C vs.\ 26 C$\rightarrow$W; 18.0$\times$ MMLU-Pro, 14.0$\times$ AQuA-RAT; \textit{Table~S15, Fig.~S6}). On Vanilla-stratified easy ($n=709$) and hard ($n=287$) subsets, \odag{} preserves 96.33\% vs.\ 93.37\% (+2.96~pp) and rescues 36.24\% vs.\ 29.97\% (+6.27~pp) over ARG-Designer (paired 2.30$\times$). Remaining errors stem from HotpotQA near-misses (50.9\% EM misses have F1$\ge$0.50), rare 2-node omission, and EvalPlus corner cases (4.0\%--14.5\% Base-vs-Plus gap).
+\noindent\textbf{Gains stem from orthogonal diversity, not extra compute.} Fig.~\ref{fig:isotoken}a--b rules out compute scaling: single-model SC plateaus after SC@10, while \odag{} beats SC@15 on MMLU-Pro by +5.63~pp ($-$40.8\% tokens) and SC@20 on AQuA-RAT by +8.41~pp ($-$3.0\% tokens). Freezing all 2.103M weights and hot-plugging 5 unseen STEM roles ($|\mathcal{R}|:10\to 15$, Fig.~\ref{fig:isotoken}c), cosine calibration ($\lambda=25$) lifts unseen recruitment 14$\times$ to 17.50\% (6.2$\times$ STEM selectivity), boosting STEM Acc +3.84~pp over uncalibrated hot-plugging ($\lambda=0$: 73.08\%$\to$76.92\%, full-set 75.00\%$\to$75.62\% vs.\ 76.88\% 10-role baseline, 0/160 dup.). Closing Prop.~\ref{prop:ortho}'s loop, blocking input clones raises output \texttt{EffRank/N} (+4.1\%--5.9\%, Table~\ref{tab:extra}; \textit{Tables~S12--S13}). \textbf{Adaptive sizing rescues hard failures.} \odag{} scales from 2-node pairs on HotpotQA (2.00) and MMLU-Pro (2.01) to 3.45 on MBPP+ and 4.04--4.22 on AQuA-RAT/HumanEval+, turning cloned failures into passes (5$\times$ Bug Fixer on \texttt{Mbpp/130}, 3$\times$ Critic on \texttt{aqua\_236}, \texttt{hotpotqa\_105}), with a \textbf{4.00$\times$ rescue-to-harm ratio} vs.\ Vanilla (104 W$\rightarrow$C vs.\ 26 C$\rightarrow$W; 18.0$\times$ MMLU-Pro, 14.0$\times$ AQuA-RAT; \textit{Table~S15, Fig.~S6}). On Vanilla-stratified easy ($n=709$) and hard ($n=287$) subsets, \odag{} preserves 96.33\% vs.\ 93.37\% (+2.96~pp) and rescues 36.24\% vs.\ 29.97\% (+6.27~pp) over ARG-Designer (paired 2.30$\times$). Remaining errors stem from HotpotQA near-misses (50.9\% EM misses have F1$\ge$0.50), rare 2-node omission, and EvalPlus corner cases (4.0\%--14.5\% Base-vs-Plus gap).
 
 
 \section{Related Work}
@@ -429,17 +429,17 @@ We presented \odag{}, reframing autoregressive topology generation as orthogonal
 Four limitations remain: (1)~Prop.~\ref{prop:ortho} acts in frozen embedding space, whereas verifier-backed coding (HumanEval+) can gain from Best-of-$N$ retries; (2)~2-node QA teams fall below the Byzantine $2f+1$ bound and risk 2-round conformity, motivating decoupled rounds and arbitration; (3)~DAGs are fixed pre-execution over preset pools via one-time cold-start exploration (6--8 candidates/query), leaving runtime expansion and role induction open; and (4)~teams share one backbone over 124--338 items/domain, motivating multi-model routing and larger evaluations.
 
 \paragraph{\textbf{Reproducibility.}}
-Zero-leakage splits (30 cold-start queries/domain; 996 test items), hyperparameters, seeds, prompts, proofs, and Algorithm~1 appear in \S\ref{sec:exp} and Technical Appendix~A--G. The 2.103M-parameter generator trains in 15.36~s on 1 CPU core (\texttt{all-MiniLM-L6-v2}) and decodes in 3.69--6.35~ms; LLM agents use frozen snapshots (Nov--Dec 2026). Anonymized code is attached.
+Splits (30/domain; 996 test), configs, seeds, prompts, proofs, and Algorithm~1 appear in \S\ref{sec:exp} and Technical Appendix~A--G. The 2.103M-parameter generator trains in 15.36~s on 1 CPU core (\texttt{all-MiniLM-L6-v2}) and decodes in 3.69--6.35~ms (Nov--Dec 2026 snapshots); anonymized code is attached.
 
 
 \clearpage
 \section*{Ethics Statement}
 
-All experiments use publicly available academic benchmarks (HumanEval+, MBPP+, MMLU-Pro, AQuA-RAT, HotpotQA, and AIME~2025--2026) containing no personal, private, or sensitive user data. The covert system-prompt injection experiments in Section~\ref{sec:robust} and Technical Appendix, Sections~B and~J are strictly confined to controlled offline academic benchmarks for evaluating fault tolerance and robustness in multi-agent topologies; they involve no live systems, external services, or harmful deployment. Real-world deployments of compact multi-agent workflows should still integrate semantic consistency checks and disagreement-triggered arbitration, especially when team size falls below the Byzantine $2f+1$ majority bound.
+All experiments use publicly released academic benchmarks (HumanEval+, MBPP+, MMLU-Pro, AQuA-RAT, HotpotQA, and AIME~2025--2026) under standard research licenses, involving no human subjects or personal data. Generated Python solutions run locally inside timeout-bounded subprocesses without external network access. The covert system-prompt injection tests in Section~\ref{sec:robust} and Technical Appendix, Sections~B and~J use synthetic, benchmark-bound fault prompts strictly for offline fault-tolerance analysis and target no live systems or external services. Practical deployments of compact multi-agent workflows should still incorporate consistency checks and disagreement-triggered arbitration, particularly below the Byzantine $2f+1$ majority bound. Offline generator alignment takes 15.36~s on one CPU core (zero GPU) and cuts multi-agent inference tokens by 17.9\%--68.4\%.
 
 \section*{Use of AI Statement}
 
-Commercial large language model APIs (\texttt{qwen-flash}, \texttt{qwen-plus}, and \texttt{DeepSeek-V4.1-Flash}) were used as the frozen underlying reasoning agents evaluated within our multi-agent experiments, as documented in Section~\ref{sec:exp}. AI writing assistance was also used strictly for English language polishing and formatting verification during manuscript preparation. All methodological designs, theoretical derivations, experimental implementations, data verification, and scientific conclusions were independently conducted and verified by the authors, who take full responsibility for the work.
+Commercial LLM APIs (\texttt{qwen-flash}, \texttt{qwen-plus}, and \texttt{DeepSeek-V4.1-Flash}) serve solely as the frozen reasoning agents evaluated in our experiments (Section~\ref{sec:exp}). AI writing assistants were used only for minor English copyediting and LaTeX formatting checks. All methodological designs, proofs, implementations, data audits, and scientific conclusions were independently conducted and verified by the authors, who take full responsibility for the work.
 
 \bibliographystyle{named}
 \bibliography{custom}

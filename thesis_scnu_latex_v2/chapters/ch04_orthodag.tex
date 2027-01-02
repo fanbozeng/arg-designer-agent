@@ -60,7 +60,7 @@ O(G, Q) = \mathrm{Aggregate}\!\left(\{m_i^{(T)} \mid v_i \in \mathcal{V}\},\; Q\
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.78\textheight,keepaspectratio]{fig_framework_architecture.png}
-  \caption[ORAD 总体方法框架架构图]{ORAD 总体方法框架架构图（输入编码与同题偏好池、TopoCov 前缀拓扑与正交覆盖解码、Bal-GraphDPO 梯度均衡离线偏好对齐、正交异构多智能体执行与聚合）}
+  \caption[ORAD 总体方法框架架构图]{ORAD 总体方法框架架构图（输入编码与同题偏好池、TopoCov 前缀拓扑与正交覆盖解码、Bal-GraphDPO 梯度均衡离线偏好对齐、正交异构多智能体执行与聚合；注：图中 $K$ 对应正文多轮交互轮数 $T$，$P_{<i}$ 对应正文正交投影算子 $\boldsymbol{\Pi}_{<i}$）}
   \label{fig:4_2}
 \end{figure}
 
@@ -381,7 +381,7 @@ def bal_graph_dpo_loss(logp_pos, logp_neg, ref_pos, ref_neg, w,
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.78\textheight,keepaspectratio]{fig_pareto_mas_per_dataset.pdf}
-  \caption[全部 14 组多智能体方法分 5 大基准与 5 域宏平均（EM）帕累托气泡对比图]{全部 14 组多智能体方法（不含单模型 Vanilla 与 SC@5）分 5 大基准与 5 域宏平均（EM）Accuracy vs. Token 帕累托气泡对比图}
+  \caption[全部 14 组多智能体方法分 5 大基准与 5 域宏平均（EM）帕累托气泡对比图]{全部 14 组多智能体方法（不含单模型 Vanilla 与 SC@5）分 5 大基准与 5 域宏平均（EM）Accuracy vs. Token 帕累托气泡对比图（注：图中图例 $K$ 对应正文交互轮数 $T$）}
   \label{fig:4_3}
 \end{figure}
 

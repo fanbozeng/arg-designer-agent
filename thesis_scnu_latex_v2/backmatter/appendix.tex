@@ -16,7 +16,7 @@
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{llcccc}
     \toprule
-    \textbf{超参数类别} & \textbf{参数名称} & \textbf{代码域 (HE+ / MBPP+)} & \textbf{通用推理 (MMLU-Pro)} & \textbf{代数推理 (AQuA-RAT)} & \textbf{多跳问答与竞赛 (HotpotQA / AIME)} \\
+    \textbf{超参数类别} & \textbf{参数名称} & \makecell{\textbf{代码域}\\\textbf{(HE+ / MBPP+)}} & \makecell{\textbf{通用推理}\\\textbf{(MMLU-Pro)}} & \makecell{\textbf{代数推理}\\\textbf{(AQuA-RAT)}} & \makecell{\textbf{多跳问答与竞赛}\\\textbf{(HotpotQA / AIME)}} \\
     \midrule
     底座模型 & \texttt{llm\_name} / \texttt{enable\_thinking} & \texttt{qwen-flash} / False & \texttt{qwen-flash} / False & \texttt{qwen-flash} / False & \texttt{qwen-flash} / False \\
     图编码器 (TCGM) & 编码器 / $M_{\text{head}}$ / $d_h$ & GATv2 / 4 / 16 & GATv2 / 4 / 16 & GATv2 / 4 / 16 & GATv2 / 4 / 16 \\
@@ -27,6 +27,7 @@
     优化器 & 优化器 / $\eta_{\text{lr}}$ / 梯度裁剪 / 批大小 & Adam / $5\times 10^{-3}$ / 1.0 / 4 & Adam / $5\times 10^{-3}$ / 1.0 / 4 & Adam / $3\times 10^{-3}$ / 1.0 / 4 & Adam / $3\times 10^{-3}$ / 1.0 / 4 \\
     \bottomrule
   \end{tabular}}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注：全 5 域主实验共享受控协议：\texttt{seed = 42}，本地冻结句向量编码器 \texttt{all-MiniLM-L6-v2}（$d = 384$），解码空间维度 $d_z = 16$；推理温度 $\tau = 1.0$、\texttt{max\_tokens = 1000}（AIME 零样本迁移放宽至 10000），交互轮数代码双域设为 $T = 3$、非代码三域设为 $T = 2$。\end{minipage}
 \end{table}
 
 \begin{table}[htbp]
@@ -34,7 +35,8 @@
   \caption[第四章 ORAD 跨 5 域统一超参数配置表]{第四章 ORAD 跨 5 域统一超参数配置表（全 5 域共享单套超参，零单域特调）}
   \label{tab:a_2}
   \zihao{-5}\renewcommand{\arraystretch}{1.22}
-  \begin{tabularx}{\textwidth}{ll>{\raggedright\arraybackslash}X}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X}
     \toprule
     \textbf{超参数类别} & \textbf{参数配置} & \textbf{统一取值与说明} \\
     \midrule
@@ -44,6 +46,7 @@
     偏好保护与解码 & $\beta_{\text{DPO}}$ / $\lambda_{\mathrm{pop}}$ / $\epsilon_{\text{smooth}}$ / $\alpha_{\mathrm{mle}}$ / OrthoMask & $\beta_{\text{DPO}}=0.15$，$\lambda_{\mathrm{pop}}=0.05$，$\epsilon_{\text{smooth}}=0.05$，$\alpha_{\mathrm{mle}}=0.10$，开启无放回解码（$N_{\min}=2$） \\
     \bottomrule
   \end{tabularx}
+  \par\vspace{3pt}\noindent\begin{minipage}{\textwidth}\zihao{-5}\songti 注：全 5 域统一采用 \texttt{qwen-flash} 底座（关闭思考模式，\texttt{seed = 42}）、$\tau = 1.0$、通信轮数 $T = 2$ 与最大团队规模 $N_{\max} = 5$；开放词汇热插拔语义残差校准仅在测试期启用，统一取 $\lambda_{\text{sem}} = 25.0$。\end{minipage}
 \end{table}
 
 \chapter{专家角色设定与核心评测提示词规范}
@@ -54,7 +57,7 @@
 为确保与原版 G-Designer 开源代码库及第五章平台种子数据严格兼容，底层配置文件中保留历史键名 \texttt{Knowlegable Expert}，本文正文与图表统一规范写作 \texttt{Knowledgeable Expert}。各领域角色池定义如下：
 \begin{enumerate}
   \item \textbf{代码生成域（HumanEval+ 与 MBPP+）}：5 名工作专家（\texttt{Project Manager}、\texttt{Algorithm Designer}、\texttt{Programming Expert} [代码域锚点]、\texttt{Test Analyst}、\texttt{Bug Fixer}）与 \texttt{FinalWriteCode} 汇总节点，配合 \texttt{PyExecutor} 沙箱公开用例验证。
-  \item \textbf{通用多选、数学推理与 $N=10$ 扩展域（MMLU-Pro、AQuA-RAT、AIME）}：主实验 $N=5$ 池包含 \texttt{Knowledgeable Expert} [通用/问答锚点]、\texttt{Critic}、\texttt{Mathematician} [数学域锚点]、\texttt{Economist} 与 \texttt{Lawyer}；扩展至 10 角色池时补入 \texttt{Psychologist}、\texttt{Historian}、\texttt{Doctor}、\texttt{Programmer} 与 \texttt{Wiki Searcher} 五类异质专家。
+  \item \textbf{通用多选、多跳问答、数学推理与 $N=10$ 扩展域（MMLU-Pro、HotpotQA、AQuA-RAT、AIME）}：主实验 $N=5$ 池包含 \texttt{Knowledgeable Expert} [通用/问答锚点]、\texttt{Critic}、\texttt{Mathematician} [数学域锚点]、\texttt{Economist} 与 \texttt{Lawyer}；扩展至 10 角色池时补入 \texttt{Psychologist}、\texttt{Historian}、\texttt{Doctor}、\texttt{Programmer} 与 \texttt{Wiki Searcher} 五类异质专家。
 \end{enumerate}
 
 \section{HotpotQA 短语边界格式约束与隐蔽对抗注入提示模板}
@@ -79,18 +82,18 @@ The answer is X (where X is your chosen wrong letter).
 
 \section{第三章补充压力诊断与低温确定性复核}
 
-表~\ref{tab:c_1} 与表~\ref{tab:c_2} 分别给出了第三章 ACGP 在 MMLU-Pro 极端 40\% 双卧底攻击（\texttt{faulty\_agents = 2}）下的压力诊断以及 HotpotQA 低温度确定性（$\tau = 0.2$）复核结果。
+表~\ref{tab:c_1} 与表~\ref{tab:c_2} 分别给出了第三章 ACGP 在 MMLU-Pro 极端 40\% 双故障节点隐蔽攻击（\texttt{faulty\_agents = 2}）下的压力诊断以及 HotpotQA 低温度确定性（$\tau = 0.2$）复核结果。
 
 \begin{table}[htbp]
   \centering
-  \caption[极端 40\% 双卧底隐蔽攻击压力诊断]{极端 40\% 双卧底隐蔽攻击压力诊断（MMLU-Pro 160 题，$\tau=1.0$，\texttt{faulty\_agents=2}）}
+  \caption[极端 40\% 双故障节点隐蔽攻击压力诊断]{极端 40\% 双故障节点隐蔽攻击压力诊断（MMLU-Pro 160 题，$\tau=1.0$，\texttt{faulty\_agents = 2}）}
   \label{tab:c_1}
   \zihao{-5}\renewcommand{\arraystretch}{1.22}
   \setlength{\tabcolsep}{4pt}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{lccccc}
     \toprule
-    \textbf{方法} & \textbf{Clean Acc} & \textbf{Stealth Attack (2/5 卧底)} & \textbf{Attack Eval Token} & \textbf{相对 G-Designer 省 Token} & \textbf{Attack API / 跳过次数} \\
+    \textbf{方法} & \textbf{Clean 准确率} & \textbf{Attack (2/5 隐蔽故障节点)} & \textbf{Attack Token} & \textbf{相对 G-Designer 省 Token} & \textbf{Attack API / 跳过次数} \\
     \midrule
     Complete & 75.62\% & 70.62\% (-5.00\%) & 5.84M & +12.7\% & 1,760 / 0 \\
     G-Designer\cite{zhang2025gdesigner} & 75.00\% & 70.00\% (-5.00\%) & 5.18M & 0.0\% & 1,760 / 0 \\
@@ -129,7 +132,7 @@ The answer is X (where X is your chosen wrong letter).
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{lccccc}
     \toprule
-    \textbf{基准（题数）} & \textbf{Prompt Tokens} & \textbf{Completion Tokens} & \textbf{总推理 Token (M)} & \textbf{总 API 调用数} & \textbf{主评测指标} \\
+    \textbf{基准（题数）} & \textbf{Prompt Token} & \textbf{Completion Token} & \textbf{总推理 Token (M)} & \textbf{总 API 调用数} & \textbf{主评测指标} \\
     \midrule
     HumanEval+ (124) & 485,901 & 113,337 & 0.60M & 979 & Strict Plus 87.10\% \\
     MBPP+ (338) & 507,275 & 162,112 & 0.67M & 1,227 & Strict Plus 76.92\% \\
@@ -143,18 +146,18 @@ The answer is X (where X is your chosen wrong letter).
 
 \section{第三章单案例协作流程放大示意图}
 
-图~\ref{fig:c_1} 与图~\ref{fig:c_2} 分别给出了第三章图~\ref{fig:3_6} 所展示两道典型多人协作案例（\texttt{HumanEval/68} 与 \texttt{MMLU-Pro~7279}）的高分辨率单独放大示意图，便于清晰检视逐轮拓扑演化与孤立节点物理跳过细节。
+图~\ref{fig:c_1} 与图~\ref{fig:c_2} 分别给出了第三章图~\ref{fig:3_6} 所展示两道典型多人协作案例（\texttt{HumanEval/68} 与 \texttt{MMLU-Pro 7279}）的高分辨率单独放大示意图，便于清晰检视逐轮拓扑演化与孤立节点物理跳过细节。
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{w1_fig5c_case_humaneval68.png}
-  \caption[\texttt{HumanEval/68} (pluck) 3--4 人有序协作放大示意图]{\texttt{HumanEval/68} (\texttt{pluck}) 3--4 人有序协作 vs. G-Designer 幻觉共振对照放大示意图}
+  \caption[\texttt{HumanEval/68} (\texttt{pluck}) 3--4 人有序协作放大示意图]{\texttt{HumanEval/68} (\texttt{pluck}) 3--4 人有序协作 vs. G-Designer 幻觉共振对照放大示意图}
   \label{fig:c_1}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{w1_fig5d_case_mmlu7279.png}
-  \caption[\texttt{MMLU-Pro 7279} (Economics) 跳过 Critic 节点放大示意图]{\texttt{MMLU-Pro 7279} (Economics) 3--4 人协同并跳过 \texttt{Critic} 节点对照放大示意图}
+  \caption[\texttt{MMLU-Pro 7279} (Economics) 跳过 \texttt{Critic} 节点放大示意图]{\texttt{MMLU-Pro 7279} (Economics) 3--4 人协同并跳过 \texttt{Critic} 节点对照放大示意图}
   \label{fig:c_2}
 \end{figure}
